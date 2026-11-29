@@ -94,6 +94,31 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 .lglink{display:block;margin:2px 0 0;text-align:center;color:#A9C1CD;font-size:13px;background:none;border:0;font-family:inherit;cursor:pointer;text-decoration:none}
 .lglink b{color:#4CDCD6;font-weight:600}
 .lgsteps{margin:0;padding-left:20px;color:#F1F7F9;font-size:14px;line-height:1.6}
+/* install: the button, and the steps that open from it */
+.lginst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0 4px;padding:12px;border-radius:12px;
+  border:1px solid rgba(76,220,214,.55);background:rgba(76,220,214,.1);color:#4CDCD6;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;cursor:pointer}
+#vinst{position:fixed;inset:0;z-index:140;background:rgba(6,18,26,.72);display:flex;align-items:flex-end;justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;color:#F1F7F9}
+#vinst .ib{width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#1D3B4C;border:1px solid #386E88;border-radius:22px 22px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom))}
+#vinst h2{margin:0 0 4px;font-size:21px}
+#vinst .is{margin:0 0 16px;color:#A9C1CD;font-size:14px;line-height:1.5}
+#vinst .st{display:flex;gap:13px;align-items:center;padding:12px;margin-bottom:9px;border-radius:14px;background:rgba(47,90,114,.55);border:1px solid rgba(255,255,255,.1)}
+#vinst .sn{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#4CDCD6;color:#0A3B39;display:grid;place-items:center;font-weight:800;font-size:15px}
+#vinst .sx{flex:1;min-width:0;font-size:15px;line-height:1.45}
+#vinst .sx b{color:#F1F7F9}
+#vinst .sx small{display:block;color:#A9C1CD;font-size:12.5px;margin-top:2px}
+#vinst .si{flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:#F1F7F9;color:#0A84FF;display:grid;place-items:center}
+#vinst .si svg{width:24px;height:24px}
+#vinsteps{text-align:start;margin:4px 0 10px}
+#vinsteps .st{display:flex;gap:12px;align-items:center;padding:11px;margin-bottom:8px;border-radius:13px;background:rgba(47,90,114,.55);border:1px solid rgba(255,255,255,.1)}
+#vinsteps .sn{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#4CDCD6;color:#0A3B39;display:grid;place-items:center;font-weight:800}
+#vinsteps .sx{flex:1;min-width:0;font-size:14.5px;line-height:1.45;color:#F1F7F9}
+#vinsteps .sx small{display:block;color:#A9C1CD;font-size:12.5px}
+#vinsteps .si{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#F1F7F9;color:#0A84FF;display:grid;place-items:center}
+#vinsteps .si svg{width:23px;height:23px}
+#vinst .ic{width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1px solid #386E88;background:transparent;color:#F1F7F9;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+#vinst[dir=rtl] .ib{text-align:right}
+#vinst .ig{width:100%;margin:4px 0 6px;padding:16px;border:0;border-radius:14px;background:#4CDCD6;color:#0A3B39;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer}
 .lgghost{font-weight:600;font-size:15px;font-family:inherit;padding:10px;border-radius:10px;border:1px solid #386E88;background:none;color:#A9C1CD;cursor:pointer}
 .vfoot{margin:22px 0 6px;text-align:center;color:#A9C1CD;font-size:11.5px;line-height:1.6;opacity:.85}
 .vfoot b{color:#F1F7F9;font-weight:600}
@@ -1242,7 +1267,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.11.29-4";
+const APP_V="2026.11.29-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1372,6 +1397,7 @@ function applyLang(){
   const r=ROOT(); if(r){ r.setAttribute("dir",isAR()?"rtl":"ltr"); r.setAttribute("lang",isAR()?"ar":"en"); }
   const n=$("g4note"); if(n) n.setAttribute("dir",isAR()?"rtl":"ltr");
   const sv=$("g4saved"); if(sv) sv.textContent=tr("Saved","اتحفظ");
+  txWatch();
 }
 const WEEK_AR=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 /* a day's name: a weekday he did not rename is said in Arabic too */
@@ -1425,6 +1451,178 @@ const EXAR={"flat bench press":"بنش مستوي بالبار","incline bench p
 "pallof press":"بالوف بريس","reverse crunch":"كرانش عكسي"};
 const exKey=n=>String(n||"").toLowerCase().replace(/\s+/g," ").trim();
 const exName=n=>isAR()?(EXAR[exKey(n)]||n):n;
+
+/* ---- phase 2: the rest of the screens, translated on screen ----
+   Food, plan, body, stats, muscles and the smaller sheets are translated after
+   they are drawn: each text piece is looked up whole (or by a pattern when it
+   carries a number). Mix never runs it. Names he typed (foods, labels) are not
+   in the dictionary, so they stay as typed. */
+const TX_AR={"+ Add a food":"+ ضيف أكلة","+ Add a new food":"+ ضيف أكلة جديدة","+ New combo":"+ وجبة مجمّعة جديدة",
+"/100ml":"/100مل","/piece":"/قطعة","Add food":"ضيف أكل","Arm L (cm)":"الدراع الشمال (سم)","Arm R (cm)":"الدراع اليمين (سم)",
+"At least 6 characters.":"6 حروف على الأقل.","Average change":"متوسط التغيير","Balanced or pull-dominant.":"متوازن أو السحب أكتر.",
+"Best:":"الأحسن:","Body":"الجسم","Body weight":"وزن الجسم","Calf L (cm)":"السمانة الشمال (سم)","Calf R (cm)":"السمانة اليمين (سم)",
+"Calories":"السعرات","Calories — leave it empty and it works it out":"السعرات — سيبها فاضية وهتتحسب لوحدها","Carbs":"كارب","Category":"النوع",
+"Change":"التغيير","Change password":"غيّر الباسورد","Chest (cm)":"الصدر (سم)","Close this day and start a new one":"اقفل اليوم ده وابدأ يوم جديد",
+"Closed days":"أيام اتقفلت","Combos":"وجبات مجمّعة","Copy the numbers straight off the label":"انقل الأرقام من على العلبة",
+"Current password":"الباسورد الحالي","Dairy":"ألبان","Down":"نزل","Each chart has its own scale, so read the shape and not the height.":"كل رسمة ليها مقياس لوحدها، فبص على الشكل مش على الارتفاع.",
+"Eaten":"أكلت","Edit":"تعديل","Every exercise":"كل التمارين","Every number is for the food as eaten, after cooking":"كل الأرقام للأكل زي ما بيتاكل، بعد الطبخ",
+"Exercises compared":"التمارين اللي اتقارنت","Fat":"دهون","Food":"الأكل","Front":"قدام","Fruit & veg":"فاكهة وخضار","Goal":"الهدف",
+"Good, that is the safe side for shoulders.":"كويس، ده الجانب الآمن للكتف.","Heavy day · carbs up":"يوم تقيل · كارب أعلى","Lighter day · carbs down":"يوم خفيف · كارب أقل",
+"Height (cm), set once":"الطول (سم)، مرة واحدة","Hip (cm)":"الأرداف (سم)","Improved":"اتحسن","Last 4 weeks vs the 4 before":"آخر 4 أسابيع قصاد الـ 4 اللي قبلهم",
+"Last 7 days":"آخر 7 أيام","Last 7 days · working sets per muscle":"آخر 7 أيام · الستات لكل عضلة","Latest session vs the one before":"آخر مرة قصاد اللي قبلها",
+"Log":"سجّل","Lower abs (cm)":"البطن تحت (سم)","Measured":"بيتقاس بـ","Measurements, weekly":"المقاسات، كل أسبوع","Muscles":"العضلات","Name":"الاسم",
+"Neck (cm)":"الرقبة (سم)","New food":"أكلة جديدة","New password":"الباسورد الجديد","New password again":"الباسورد الجديد تاني",
+"No restore points yet. The first one is taken the next time you open the app on a new day.":"لسه مفيش نقط استرجاع. أول واحدة بتتعمل أول ما تفتح التطبيق في يوم جديد.",
+"Nuts & fats":"مكسرات ودهون","On target.":"ماشي صح.","One pack — optional":"عبوة واحدة — اختياري","Open day":"اليوم المفتوح","Open since":"مفتوح من","Other":"تاني",
+"Pick a backup file. Anything missing here is added. Nothing already saved is changed or deleted, and nothing is duplicated.":"اختار ملف نسخة احتياطية. أي حاجة ناقصة هتتضاف، ومفيش حاجة متحفظة هتتغير أو تتمسح أو تتكرر.",
+"Pick from the list":"اختار من القايمة","Plan":"الخطة","Protein":"بروتين","Protein · Fat · Carbs":"بروتين · دهون · كارب","Pull sets":"ستات السحب",
+"Pull ÷ push":"السحب ÷ الدفع","Push / pull balance this week":"توازن الدفع والسحب الأسبوع ده","Push sets":"ستات الدفع","Real progress.":"تقدّم حقيقي.","A month-on-month gain is the only trend worth reading — week to week is mostly noise.":"الزيادة من شهر للتاني هي الاتجاه الوحيد اللي يستاهل تقراه — من أسبوع لأسبوع أغلبه دوشة.",
+"Records, volume, balance":"الأرقام، الحجم، التوازن","Repeat":"كرّر","Restore from a day":"رجّع ليوم قديم","Restore from a file":"رجّع من ملف","STALL":"واقف",
+"Same":"زي ما هو","Save measurements":"احفظ المقاسات","Save these as a combo":"احفظهم كوجبة مجمّعة","Save to the list":"احفظ في القايمة",
+"Saved per 100 g:":"متحفظ لكل 100 جم:","Saved per 100 ml:":"متحفظ لكل 100 مل:","Saved per piece:":"متحفظ للقطعة:","Sets this week, per muscle":"الستات الأسبوع ده لكل عضلة",
+"Shoulders (cm)":"الكتف (سم)","Snacks":"سناكس","Stalled 3 sessions:":"واقف 3 مرات:","Stats":"الإحصائيات","Tap a muscle":"دوس على عضلة",
+"Tap any exercise for its full history and chart.":"دوس على أي تمرين تشوف تاريخه كله ورسمته.",
+"The coloured bar splits each muscle by which part of it you trained. For your back that is width versus thickness, and width is the one you wanted more of.":"البار الملوّن بيقسم كل عضلة حسب الجزء اللي شغّلته منها. في الضهر ده العرض قصاد التُخن، والعرض هو اللي كنت عايز تزوّده.",
+"The food list behind the Add button. Changing or deleting an item here never touches a day you have already logged. Your targets live in":"قايمة الأكل اللي ورا زرار الإضافة. تغيير أو مسح أي صنف هنا عمره ما بيلمس يوم سجلته قبل كده. أهدافك موجودة في",
+"The line is your best set each session, scored by weight and reps together. Orange dot = record.":"الخط هو أحسن ست ليك كل مرة، محسوب بالوزن والعدّات مع بعض. النقطة البرتقاني = رقم قياسي.",
+"These are the buttons above Add food, in this order. Pin a food from its weight screen.":"دي الزراير اللي فوق «ضيف أكل»، بنفس الترتيب. ثبّت أي أكلة من شاشة الوزن بتاعتها.",
+"Thigh L (cm)":"الفخذ الشمال (سم)","Thigh R (cm)":"الفخذ اليمين (سم)","Trend":"الاتجاه","Waist (cm)":"الوسط (سم)","Week before":"الأسبوع اللي قبله",
+"Weight (kg)":"الوزن (كجم)","Weight and measurements":"الوزن والمقاسات",
+"Working sets in the last 7 days, counted from your log. Body drawing: react-native-body-highlighter (MIT).":"الستات في آخر 7 أيام، محسوبة من تسجيلك. رسمة الجسم: react-native-body-highlighter (MIT).",
+"a lot":"كتير","cm":"سم","first":"أول مرة","kcal":"سعر","kcal left":"سعر فاضل","kcal over":"سعر زيادة","kg":"كجم","low":"ناقص","not trained":"متشتغلتش",
+"on target":"مظبوط","per 100 g":"لكل 100 جم","per 100 ml":"لكل 100 مل","per piece":"للقطعة","rep":"عدّة","total":"الإجمالي","Search":"دوّر",
+"P":"ب","F":"د","C":"ك","PR":"رقم قياسي","kg lifted":"كيلو اتشال","Session":"التمرين","Sets":"الستات","Reps":"العدّات","Reps / set":"عدّات / ست",
+"last time":"المرة اللي فاتت","Session complete":"التمرين خلص","Done":"تم","Delete":"امسح","Save":"احفظ","Add":"ضيف","Replace":"بدّل",
+"Save the changes":"احفظ التعديلات","Save the combo":"احفظ الوجبة","New combo":"وجبة مجمّعة جديدة","Edit the combo":"عدّل الوجبة",
+"Save as a combo":"احفظ كوجبة مجمّعة","Delete this day":"امسح اليوم ده","How many pieces":"كام قطعة","Weight in grams":"الوزن بالجرام",
+"Point at the barcode on the pack":"وجّه الكاميرا على الباركود اللي على العلبة","Scan a barcode":"امسح باركود",
+"Hold it steady, the whole barcode inside the frame.":"ثبّت الموبايل، والباركود كله جوه الإطار.",
+"Could not load the scanner. Type the number instead.":"الماسح مش راضي يفتح. اكتب الرقم بدله.",
+"No answer from the food database. Check the connection, or type it in.":"قاعدة الأكل مش بترد. شوف النت، أو اكتبه بنفسك.",
+"That is not a barcode — it should be 6 to 13 digits.":"ده مش باركود — لازم يبقى من 6 لـ 13 رقم.",
+"The camera is blocked for this site. Allow it in Safari settings, or type the number.":"الكاميرا مقفولة للموقع ده. افتحها من إعدادات Safari، أو اكتب الرقم.",
+"The camera would not start. Type the number instead.":"الكاميرا مش راضية تشتغل. اكتب الرقم بدلها.",
+"This browser will not open the camera here. Type the number instead.":"المتصفح ده مش هيفتح الكاميرا هنا. اكتب الرقم بدلها.",
+"Fill in all three boxes.":"املا الخانات التلاتة.","The new password needs at least 6 characters.":"الباسورد الجديد لازم 6 حروف على الأقل.",
+"The two new passwords are not the same.":"الباسوردين الجداد مش زي بعض.","The new password is the same as the current one.":"الباسورد الجديد زي الحالي بالظبط.",
+"The current password is wrong.":"الباسورد الحالي غلط.","That password is too weak. Try a longer one.":"الباسورد ده ضعيف. جرّب واحد أطول.",
+"Too many tries. Wait a few minutes.":"محاولات كتير. استنى كام دقيقة.","No internet. Check your connection.":"مفيش نت. شوف الاتصال.","Changing…":"بيتغير…",
+"Password changed ✓":"الباسورد اتغير ✓","Could not change it. Try again.":"مقدرتش أغيّره. جرّب تاني.","Could not read that file.":"مقدرتش أقرا الملف ده.",
+"That file is not a valid backup.":"الملف ده مش نسخة احتياطية سليمة.","That backup was already here. Nothing changed.":"النسخة دي موجودة أصلاً. مفيش حاجة اتغيرت.",
+"Restore points need you to be signed in.":"نقط الاسترجاع محتاجة تكون داخل على حسابك.","Sure? Tap again":"متأكد؟ دوس تاني",
+"Tap again to confirm reset":"دوس تاني عشان تأكد","Saved ✓":"اتحفظ ✓","Could not save the file":"مقدرتش أحفظ الملف",
+"That is eight already — unpin one first":"دول 8 خلاص — شيل واحدة الأول","★ Pinned — tap to unpin":"★ متثبتة — دوس عشان تشيلها",
+"☆ Keep this on the quick row":"☆ ثبّتها في الصف السريع","Over by":"زيادة بـ","Left":"فاضل","Nothing logged yet.":"لسه مسجلتش حاجة.",
+"Drifting up.":"بيطلع شوية.","Drifting down.":"بينزل شوية.","Gaining too fast.":"بتزيد بسرعة زيادة.","Gaining too slowly.":"بتزيد ببطء.",
+"Losing too fast.":"بتخس بسرعة زيادة.","Losing too slowly.":"بتخس ببطء.","Not gaining.":"مش بتزيد.","Not losing.":"مش بتخس.","Holding steady.":"ثابت.",
+"Going backwards.":"بترجع لورا.","Push-heavy.":"الدفع أكتر.","Slightly push-heavy.":"الدفع أكتر شوية.",
+"Sign in":"تسجيل دخول","Email":"الإيميل","Password":"الباسورد","Forgot password?":"نسيت الباسورد؟","Loading…":"بيحمّل…","Signing in…":"بيدخل…",
+"Enter your email and password.":"اكتب الإيميل والباسورد.","Wrong email or password.":"الإيميل أو الباسورد غلط.","Connection is slow.":"النت بطيء.","Try again":"جرّب تاني",
+"Contact Coach":"كلّم الكوتش","Not saved to your account. Check your internet.":"متحفظش في حسابك. شوف النت.","Install Ventor":"نزّل Ventor",
+"On iPhone, Ventor works from its own icon on your home screen.":"على الآيفون، Ventor بيشتغل من الأيقونة بتاعته على الشاشة الرئيسية.",
+"Open this page in":"افتح الصفحة دي في",". From WhatsApp, open the link, then tap":". من الواتساب، افتح اللينك ودوس","Tap the":"دوس على زرار",
+"button, then":"وبعدين","Open":"افتح","from your home screen and sign in there.":"من الشاشة الرئيسية وادخل من هناك.","No internet":"مفيش نت",
+"Ventor needs the internet to check your account. Connect and try again.":"Ventor محتاج نت عشان يتأكد من حسابك. اتصل وجرّب تاني.","Subscription ended":"الاشتراك انتهى",
+"Your subscription has ended. Contact your coach to renew. Your data is safe and comes back as soon as you renew.":"اشتراكك انتهى. كلّم الكوتش عشان تجدّد. بياناتك في أمان وهترجع أول ما تجدّد.",
+"Account not active":"الحساب مش شغال","Your account is not active right now. Contact your coach to turn it on.":"حسابك مش شغال دلوقتي. كلّم الكوتش عشان يشغّله.",
+"Another device":"جهاز تاني","This account is linked to another device. If you changed your phone, ask your coach to reset your device.":"الحساب ده متربط بجهاز تاني. لو غيّرت موبايلك، اطلب من الكوتش يصفّر الجهاز.",
+"Coach account":"حساب كوتش","This account manages your subscribers. Open the coach page to see them.":"الحساب ده بيدير مشتركينك. افتح صفحة الكوتش عشان تشوفهم.",
+"Open coach page":"افتح صفحة الكوتش","Not found":"مش موجود","Read only – your subscription ended. Nothing was saved.":"قراءة بس – اشتراكك انتهى. مفيش حاجة اتحفظت.",
+"Your subscription ends today.":"اشتراكك بينتهي النهارده.","If you delete the icon later, your coach will need to reset your device.":"لو مسحت الأيقونة بعدين، الكوتش هيحتاج يصفّر جهازك.",
+"Owner —":"صاحب التطبيق —","sign in here":"ادخل من هنا","Installed ✓":"اتثبّت ✓","Your subscription ends tomorrow.":"اشتراكك بينتهي بكرة.","New version available":"في نسخة جديدة","Update":"حدّث"};
+const TX_EN={"آخر":"Last","أثبت":"Hold","أزيد":"Gain","أنشّف":"Cut","أيام تقيلة":"Heavy days","أيام خفيفة":"Light days",
+"أيامك التقيلة بتاخد كارب زيادة، والخفيفة بترجّعه، والأسبوع يفضل زي ما هو. دوس على أي يوم عشان تغيّره.":"Heavy days get extra carbs, light days give them back, and the week stays the same. Tap any day to change it.",
+"إنت":"You","إنت بتاكل اللي خططته. والميزان موافق. سيبها زي ما هي.":"You are eating what you planned, and the scale agrees. Leave it as it is.",
+"الأسبوع":"The week","البروتين":"Protein","البروتين لكل كيلو من وزنك":"Protein per kg of body weight","الخطة":"Plan","الدهون ثابتة":"Fat is fixed at",
+"اللي الميزان عمله":"what the scale did","المعايرة":"Calibration","الوزن":"Weight","الوزن بيتسجل في نفس مكان تبويت":"Weight is logged in the same place as the",
+"الوضع الحقيقي · آخر":"The real picture · last","بأي سرعة":"How fast","بتحرق كام في اليوم":"How much you burn a day","بروتين جم":"g protein",
+"تضخيم ·":"Gaining ·","تنشيف ·":"Cutting ·","ثابت ·":"Holding ·","تضخيم":"Gaining","تنشيف":"Cutting","ثابت":"Holding","تقيل":"Heavy","خفيف":"Light",
+"توزيع الكارب":"Carb cycling","جم كارب":"g carbs","جم لكل كيلو":"g per kg",
+"جم لكل كيلو — حد أدنى للهرمونات. والكارب بياخد الباقي. الرقم الوحيد اللي ليك فيه رأي هو البروتين.":"g per kg — the floor for hormones. Carbs take the rest. The only number you have a say in is protein.",
+"أحد":"Sun","اتنين":"Mon","تلات":"Tue","أربع":"Wed","خميس":"Thu","جمعة":"Fri","سبت":"Sat",
+"خطتك":"Your plan","خليهم أهدافي":"Make them my targets","دهون جم":"g fat","رجّع رقمي أنا":"Use my own number","سجّل وزن النهاردة":"Log today's weight",
+"عايز إيه":"What you want","عايز توصل كام":"Goal weight","على مدار":"Over","قافل":"Closed","كارب جم":"g carbs","كالوري":"kcal","كالوري ·":"kcal ·",
+"كالوري أكلتهم في اليوم":"kcal eaten a day","كالوري، زي ما هو":"kcal, as it is","كجم":"kg","كجم في":"kg in","كجم كل أسبوع":"kg a week","كجم في الأسبوع":"kg a week",
+"كُل كده في اليوم":"Eat this much a day","متوسط أكلك":"Your average intake",
+"محسوب من اللي سجلته ومن اللي الميزان عمله — مش من ساعة.":"Worked out from what you logged and what the scale did — not from a watch.",
+"محسوب من اللي سجلته ومن اللي الميزان عمله، مش من معادلة. وبيدق أكتر كل ما تسجل، وبيتحرك لوحده وإنت بتخف.":"Worked out from what you logged and what the scale did, not from a formula. It gets sharper the more you log, and moves on its own as you get lighter.",
+"وزنك النهاردة":"Your weight today","يعني بتحرق حوالي":"So you burn about","يوم":"days","يوم مسجلة":"days logged","— مش مكان تاني.":"— not a separate place.",
+"● شغال على أرقامك إنت":"● Running on your own numbers","إنت وصلت.":"You made it.","حوّل على «أثبت» عشان تحافظ عليه.":"Switch to «Hold» to keep it.",
+"فاضل":"Left","كيلو":"kg","· حوالي":"· about","بسرعتك الحالية — التاريخ بيتحرك وإنت بتخف.":"at your current pace — the date moves as you get lighter.",
+"— بس في الاتجاه المعاكس للهدف اللي اخترته.":"— but in the opposite direction to the goal you picked.",
+"رقم مبدئي. محدش عارف الرقم ده بالظبط، ولا الساعة بتاعتك.":"A starting number. Nobody knows this exactly, not even your watch.",
+"هيتبدل":"It will be replaced","برقمك الحقيقي أول ما الميزان يتكلم.":"by your real number as soon as the scale has spoken.","استخدم":"Use","المحسوب":"the worked-out number",
+"كده هينزل تحت":"That goes below","كالوري، وده مبقاش كلام ينفذ.":"kcal, which is not doable.","اختار سرعة أبطأ.":"Pick a slower pace.",
+"كده الكارب هيبقى":"That leaves carbs at","جم بس — مش كفاية تلعب بيها.":"g only — not enough to train on.","جرّب":"Try",
+"✓ دول أهدافك فعلاً.":"✓ These are your targets already.","اكتب بتحرق كام في اليوم والباقي هيتملي لوحده.":"Type how much you burn a day and the rest fills in.",
+"لو مش عارف،":"If you don't know,","لـ":"to","كالوري لكل كيلو من وزنك هو التخمين المعتاد —":"kcal per kg of body weight is the usual guess —",
+"يعني حوالي":"so about","ليك.":"for you.","ازن نفسك فوق وهيقولك.":"Weigh yourself above and it will tell you.",
+"ازن نفسك فوق الأول. البروتين والدهون بيتحسبوا لكل كيلو من وزنك،":"Weigh yourself above first. Protein and fat are counted per kg of your weight,",
+"فمن غير وزن مفيش حاجة نبني عليها.":"so without a weight there is nothing to build on.","من وزنك — أعلى حد يحافظ على العضل.":"of your weight — the most that still keeps muscle.",
+"لو حسيت الجيم بقى تقيل، انزل للـ":"If the gym starts to feel heavy, drop to","اقفل":"Close","كمان":"more",
+"وهاحسبلك بتحرق كام فعلاً من أرقامك إنت.":"and I will work out what you really burn from your own numbers.","عندك":"You have","دلوقتي.":"now.",
+"ازن نفسك فوق. محتاج":"Weigh yourself above. It needs","وزنتين":"two weigh-ins","بينهم":"apart","على الأقل عشان يقرا الاتجاه.":"at least to read the trend.",
+"· بينهم":"· apart","أيام كتير ناقصة بين وزنتين —":"Too many days missing between two weigh-ins —","مسجلة من":"logged out of",
+"كمل قفل أيامك وهيقرا الاتجاه.":"Keep closing your days and it will read the trend.","مسجلة":"logged","من":"from","صباح الخير":"Good morning","مساء الخير":"Good evening"};
+const TXRX_AR=[
+ [/^Editing, (\d+) items?$/,"تعديل، $1 صنف"],[/^Food list, (\d+) items?$/,"قايمة الأكل، $1 صنف"],[/^Combos, (\d+)$/,"وجبات مجمّعة، $1"],
+ [/^Quick row, (\d+)$/,"الصف السريع، $1"],[/^([\d.]+)P · ([\d.]+)F · ([\d.]+)C · (\d+) items?$/,"$1 بروتين · $2 دهون · $3 كارب · $4 صنف"],
+ [/^([\d,.]+) kcal$/,"$1 سعر"],[/^(\d+)-day avg$/,"متوسط $1 يوم"],[/^([\d/]+) · ([\d,.]+) kcal · ([\d.]+)g protein$/,"$1 · $2 سعر · $3 جم بروتين"],
+ [/^([\d.]+) kg$/,"$1 كجم"],[/^best ([\d.]+kg × \d+) · (\d+) sessions?$/,"أحسن $1 · $2 مرة"],[/^in range ([\d-]+)$/,"المطلوب $1"],[/^below (\d+)$/,"أقل من $1"],
+ [/^on ([\d/]+) · (\d+) sessions? logged · 4-week change$/,"يوم $1 · $2 مرة متسجلة · التغيير في 4 أسابيع"],
+ [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\d\d:\d\d)$/,m=>WEEK_AR[["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(m[1])]+" "+m[2]],
+ [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Any day)( · (.+))?$/,m=>dayName({day:m[1]})+(m[2]?" · "+m[3]:"")],
+ [/^You are (gaining|losing) (\d+) g a week, in line with your plan\. Keep the same intake\.$/,m=>"بت"+(m[1]==="gaining"?"زيد ":"خس ")+m[2]+" جم في الأسبوع، ماشي مع خطتك. كمّل على نفس الأكل."],
+ [/^Personal records: (.+)$/,m=>"أرقام قياسية: "+m[1].split(", ").map(exName).join("، ")],
+ [/^(.+)\. Deload these or swap them out\.$/,m=>m[1].split(", ").map(exName).join("، ")+". اعملهم أسبوع خفيف أو بدّلهم."],
+ [/^(Level with|Heavier than|Lighter than) last (.+?) —$/,m=>({"Level with":"زي","Heavier than":"أتقل من","Lighter than":"أخف من"})[m[1]]+" آخر "+dayName({day:m[2]})+" —"],
+ [/^against ([\d,]+) kg\.$/,"قصاد $1 كيلو."],[/^([\d,]+) last time$/,"$1 المرة اللي فاتت"],
+ [/^, ([\d.]+) kcal · ([\d.]+)P · ([\d.]+)F · ([\d.]+)C\. Fill in the pack size above to save it as one pack instead\.$/,"، $1 سعر · $2 بروتين · $3 دهون · $4 كارب. اكتب حجم العبوة فوق عشان تتحفظ كعبوة واحدة."],
+ [/^This day has been open for (\d+) hours\. If you forgot to close it, the totals above are adding up more than one day\.$/,"اليوم ده مفتوح من $1 ساعة. لو نسيت تقفله، الأرقام اللي فوق بتجمع أكتر من يوم."],
+ [/^Added (.+)\. Nothing was deleted\.$/,"اتضاف $1. مفيش حاجة اتمسحت."]];
+function txFind(t){
+  if(isAR()){
+    if(TX_AR[t]!==undefined) return TX_AR[t];
+    const ex=EXAR[exKey(t)]; if(ex) return ex;
+    const mk=Object.keys(MUSCLES).find(k=>MUSCLES[k]===t); if(mk) return MUSCLES_AR[mk];
+    for(const r of TXRX_AR){ const m=t.match(r[0]); if(m) return typeof r[1]==="function"?r[1](m):t.replace(r[0],r[1]); }
+    return null;
+  }
+  return TX_EN[t]!==undefined?TX_EN[t]:null;
+}
+function txNode(root){
+  if(LANG==="mix"||!root) return;
+  const doText=n=>{ const v=n.nodeValue, t=v.trim(); if(!t) return;
+    const pe=n.parentNode; if(pe&&pe.closest&&pe.closest("#vinst,#vinsteps")) return;
+    const o=txFind(t); if(o!==null&&o!==t) n.nodeValue=v.replace(t,o); };
+  if(root.nodeType===3){ doText(root); return; }
+  if(root.nodeType!==1) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=w.nextNode())) L.push(n);
+  L.forEach(doText);
+  [root].concat([].slice.call(root.querySelectorAll("[placeholder]"))).forEach(e=>{
+    if(!e.getAttribute||!e.getAttribute("placeholder")) return;
+    const t=e.getAttribute("placeholder").trim(), o=txFind(t); if(o!==null) e.setAttribute("placeholder",o); });
+}
+/* everything drawn into the app (and the little message bar) passes through it */
+let txObs=null;
+/* sign-in and the gate screens come before any account: they follow the last
+   language picked on this phone */
+function txLogin(){
+  let l="mix"; try{ l=localStorage.getItem("ventor.lang")||"mix"; }catch(e){}
+  if(l!=="ar") return;
+  const run=el=>{ if(!el) return; const was=LANG; LANG="ar"; try{ txNode(el); }finally{ LANG=was; } };
+  [$("lg"),$("vgate")].forEach(el=>{ if(!el) return; el.setAttribute("dir","rtl"); run(el);
+    if(window.MutationObserver) new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(x=>run(x.nodeType===3?x.parentNode:x)))).observe(el,{childList:true,subtree:true}); });
+  const u=$("g4upd"); if(u) run(u);
+}
+function txWatch(){
+  if(txObs||!window.MutationObserver) return;
+  const r=ROOT(); if(!r) return;
+  txObs=new MutationObserver(ms=>{ if(LANG==="mix") return;
+    ms.forEach(m=>m.addedNodes.forEach(x=>txNode(x.nodeType===3?x:x))); });
+  txObs.observe(r,{childList:true,subtree:true});
+  const nb=$("g4note"); if(nb) txObs.observe(nb,{childList:true,subtree:true});
+}
 
 /* ================= taxonomy ================= */
 const MUSCLES={chest:"Chest",back:"Back",delts:"Shoulders",biceps:"Biceps",triceps:"Triceps",
@@ -3135,7 +3333,7 @@ function render(){
         (pc.rate?' \u00b7 '+AN(pc.rate)+' \u0643\u062c\u0645 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639':'')
       : (pc.goal==="hold"?"\u062b\u0627\u0628\u062a":pc.goal==="gain"?"\u062a\u0636\u062e\u064a\u0645":"\u062a\u0646\u0634\u064a\u0641")+
         (pc.rate?' \u00b7 '+AN(pc.rate)+' \u0643\u062c\u0645 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639':'');
-    $("g4h1").setAttribute("dir","rtl"); $("g4h2").setAttribute("dir","rtl");
+    if(LANG!=="en"){ $("g4h1").setAttribute("dir","rtl"); $("g4h2").setAttribute("dir","rtl"); }
     m.innerHTML=warn+backupBanner()+planView(); return;
   }
   if(day==="bd"){
@@ -3610,7 +3808,7 @@ function planRealView(pc){
 function planView(){
   const pc=planCalc(), g=dietBase(), B=pc.burn;
   const kg=pc.kg, tgt=+g.tgtkg||0;
-  let h='<div class="plar" dir="rtl">'+planRealView(pc);
+  let h=(LANG==="en"?'<div class="plen" dir="ltr">':'<div class="plar" dir="rtl">')+planRealView(pc);
 
   /* ---- him ---- */
   h+='<h3 class="plh">إنت</h3><div class="plwrow">'+
@@ -4867,12 +5065,23 @@ const API={
         .map(x=>'<button class="lnopt'+(LANG===x[0]?" on":"")+'" onclick="GYM4.setLang(\''+x[0]+'\',1)">'+
           '<b>'+x[1]+(LANG===x[0]?' ✓':'')+'</b></button>').join(""));
   },
+  /* Android with Chrome's prompt ready: install in one tap; otherwise the steps */
+  install(){
+    if(instEvt){
+      const e=instEvt; instEvt=null;
+      e.prompt();
+      if(e.userChoice) e.userChoice.then(function(c){ if(c&&c.outcome!=="accepted"){ instEvt=e; if(instGateOn) installGate(); } else installDone(); instPaint(); }).catch(function(){});
+      return;
+    }
+    instGuide();
+  },
   /* the language: kept with the account, or on this phone while viewing someone */
   setLang(l,fromSettings){
     l=(l==="en"||l==="ar")?l:"mix";
     const g=$("g4lang"); if(g) g.remove();
     if(ACC.mode==="view"){ try{ localStorage.setItem("gym4.vlang",l); }catch(e){} }
     else{ if(l==="mix") delete store.lang; else store.lang=l; delete store.askLang; save(); }
+    try{ localStorage.setItem("ventor.lang",l); }catch(e){}
     render();
     if(fromSettings){ closeAll(); API.settings(); }
   },
@@ -6070,6 +6279,7 @@ const API={
       coach:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 6.5a3 3 0 0 1 0 6M21 20a5 5 0 0 0-4-4.9"/>',
       reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>',
       out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
+      inst:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M11 18h2"/>',
       back:'<path d="M15 6l-6 6 6 6"/>'};
     /* one row: the label sits in .stl so the old actions that rename their button keep working */
     const row=(icon,label,value,on,cls)=>'<button class="sgr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+ic(icon)+
@@ -6089,6 +6299,7 @@ const API={
     const dl=dlNow();
     const body=
       '<div class="sgp"><span class="sga">'+esc(navMark())+'</span><span class="sgn"><b>'+esc(who)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'+
+      (isStandalone()?'':grp(tr("App","التطبيق"),row(I.inst,tr("Install the app on your phone","ثبّت التطبيق على موبايلك"),"","GYM4.install()")))+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),dl?"GYM4.dlEnd()":"GYM4.dlSheet(10,\'all\')"))+
@@ -6514,13 +6725,69 @@ function showLogin(){
   $("lg").hidden=false; $("lgLoad").hidden=true; $("lgFields").hidden=false;
   /* on iPhone a subscriber may only use the home-screen icon: Safari and the
      icon keep separate storage, and the device key lives in that storage */
-  if(isIOS()&&!isStandalone()) installGate();
+  if(mustInstall()) installGate();
 }
 
 /* ================= Ventor accounts ================= */
 const GRACE=3*864e5;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+/* ---- install: one tap where the browser allows it, clear steps where it does not ----
+   Chrome on Android offers its own install prompt (beforeinstallprompt); the
+   button calls it. Safari on iPhone has no such thing - Apple only allows Share >
+   Add to Home Screen - so the button shows those steps, drawn. The button is
+   gone once the app runs from its icon. */
+let instEvt=null;
+addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); instEvt=e; instPaint(); if($("vinst")) instGuide(); if(instGateOn&&!$("vgate").hidden) installGate(); });
+addEventListener("appinstalled",function(){ instEvt=null; instPaint(); const g=$("vinst"); if(g) g.remove(); installDone(); });
+/* before sign-in there is no account yet: the language last picked on this phone */
+function instAR(){ if(LANG==="ar") return true; let l=""; try{ l=localStorage.getItem("ventor.lang")||""; }catch(e){} return l==="ar"; }
+const itr=(en,ar)=>instAR()?ar:en;
+function instPaint(){
+  const f=$("lgForm"); if(!f) return;
+  let b=$("lgInst");
+  if(isStandalone()){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement("button"); b.type="button"; b.id="lgInst"; b.className="lginst";
+    b.onclick=function(){ API.install(); }; f.insertBefore(b,f.querySelector(".vfoot")); }
+  b.textContent="\ud83d\udcf2 "+itr("Install the app on your phone","ثبّت التطبيق على موبايلك");
+}
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+/* the steps, drawn: iPhone starts at Safari's Share button, Android at Chrome's menu */
+function instSteps(){
+  const svg=d=>'<span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
+  const SHARE=svg('<path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>');
+  const ADD=svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>');
+  const DOTS=svg('<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>');
+  const APP='<span class="si" style="background:linear-gradient(160deg,#1d6a66,#124a48);color:#F1F7F9;font-weight:800">V</span>';
+  const st=(n,txt,sub,ic)=>'<div class="st"><span class="sn">'+n+'</span><span class="sx">'+txt+(sub?'<small>'+sub+'</small>':'')+'</span>'+(ic||'')+'</div>';
+  return isIOS()
+    ? st(1,itr("Tap the <b>Share</b> button","دوس على زرار <b>المشاركة</b>"),itr("In Safari, at the bottom of the screen","في Safari، تحت في الشاشة"),SHARE)+
+      st(2,itr("Scroll down and tap <b>Add to Home Screen</b>","انزل لتحت ودوس <b>Add to Home Screen</b>"),itr("","أو «إضافة إلى الشاشة الرئيسية»"),ADD)+
+      st(3,itr("Tap <b>Add</b>, top right","دوس <b>Add</b> فوق على اليمين"),itr("","أو «إضافة»"))+
+      st(4,itr("Open <b>Ventor</b> from its new icon","افتح <b>Ventor</b> من الأيقونة الجديدة"),itr("and sign in there","وادخل من هناك"),APP)
+    : st(1,itr("Tap <b>⋮</b> at the top right of Chrome","دوس على <b>⋮</b> فوق على اليمين في Chrome"),"",DOTS)+
+      st(2,itr("Tap <b>Install app</b> or <b>Add to Home screen</b>","اختار <b>Install app</b> أو <b>Add to Home screen</b>"),itr("","أو «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»"),ADD)+
+      st(3,itr("Tap <b>Install</b>","دوس <b>Install</b>"),itr("","أو «تثبيت»"))+
+      st(4,itr("Open <b>Ventor</b> from its new icon","افتح <b>Ventor</b> من الأيقونة الجديدة"),"",APP);
+}
+/* The install page. first = it opened by itself on arrival (Android): it can be
+   put aside to carry on in the browser. With Chrome's prompt ready it is one button. */
+let instFirst=false;
+function instGuide(first){
+  if(first!==undefined) instFirst=!!first;
+  const old=$("vinst"); if(old) old.remove();
+  const one=!!instEvt;
+  const w=document.createElement("div"); w.id="vinst"; if(instAR()) w.setAttribute("dir","rtl");
+  w.innerHTML='<div class="ib"><h2>'+itr(isIOS()?"Install Ventor on your iPhone":"Install Ventor on your phone",isIOS()?"ثبّت Ventor على الآيفون":"ثبّت Ventor على موبايلك")+'</h2>'+
+    '<p class="is">'+itr("It opens from its own icon, full screen, like any app.","هيفتح من الأيقونة بتاعته، شاشة كاملة، زي أي تطبيق.")+'</p>'+
+    (one?'<button class="ig" type="button">📲 '+itr("Install the app","ثبّت التطبيق")+'</button>':instSteps())+
+    '<button class="ic" type="button">'+(instFirst?itr("Continue in the browser","كمّل من المتصفح"):itr("Got it","تمام"))+'</button></div>';
+  w.onclick=function(e){
+    if(e.target.closest&&e.target.closest(".ig")){ API.install(); return; }
+    if(e.target===w||e.target.classList.contains("ic")){ w.remove(); try{ sessionStorage.setItem("vInstSeen","1"); }catch(x){} }
+  };
+  document.body.appendChild(w);
+}
 /* Full-screen message in the sign-in style: install steps, account off,
    subscription ended, another device, no internet. */
 function gate(title,body,opt){
@@ -6537,12 +6804,25 @@ function gate(title,body,opt){
   const c=$("vgCoach"); if(c) c.onclick=function(){ $("vgate").hidden=true; $("lg").hidden=false; };
 }
 const P_=t=>'<p class="lgl">'+t+'</p>';
+/* a phone in a browser: iPhone (Safari keeps its own storage, apart from the icon)
+   and Android (by choice: the app is used from its icon) */
+const mustInstall=()=>(isIOS()||isAndroid())&&!isStandalone();
+let instGateOn=false;
 function installGate(){
-  gate("Install Ventor",P_("On iPhone, Ventor works from its own icon on your home screen.")+
-    '<ol class="lgsteps"><li>Open this page in <b>Safari</b>. From WhatsApp, open the link, then tap <b>Open in Safari</b>.</li>'+
-    '<li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>'+
-    '<li>Open <b>Ventor</b> from your home screen and sign in there.</li></ol>'+
-    '<p class="lgl" style="font-size:12.5px">If you delete the icon later, your coach will need to reset your device.</p>',{coach:true});
+  instGateOn=true;
+  const ios=isIOS(), ready=!!instEvt;
+  gate(itr(ios?"Install Ventor on your iPhone":"Install Ventor on your phone",ios?"ثبّت Ventor على الآيفون":"ثبّت Ventor على موبايلك"),
+    (ready
+      ? P_(itr("Ventor works from its own icon on your home screen. One tap:","Ventor بيشتغل من الأيقونة بتاعته على الشاشة الرئيسية. لمسة واحدة:"))+
+        '<button type="button" class="lgbtn" onclick="GYM4.install()">\ud83d\udcf2 '+itr("Install the app","ثبّت التطبيق")+'</button>'
+      : P_(itr("Ventor works from its own icon on your home screen. Four steps:","Ventor بيشتغل من الأيقونة بتاعته على الشاشة الرئيسية. 4 خطوات:"))+
+        '<div id="vinsteps">'+instSteps()+'</div>')+
+    '<p class="lgl" style="font-size:12.5px">If you delete the icon later, your coach will need to reset your device.</p>',{coach:true,noCoach:true});
+}
+/* installed from this tab: what is left is opening it from the icon */
+function installDone(){
+  if(!instGateOn) return;
+  gate(itr("Installed ✓","اتثبّت ✓"),P_(itr("Now open <b>Ventor</b> from its icon on your home screen and sign in there.","دلوقتي افتح <b>Ventor</b> من الأيقونة على الشاشة الرئيسية وادخل من هناك.")),{coach:true,noCoach:true});
 }
 const gateNet=()=>gate("No internet",P_("Ventor needs the internet to check your account. Connect and try again."),{retry:true});
 const gateEnded=()=>gate("Subscription ended",P_("Your subscription has ended. Contact your coach to renew. Your data is safe and comes back as soon as you renew."),{out:true});
@@ -6629,7 +6909,7 @@ async function startTpl(me,id){
 
 async function startUser(u){
   const uid=u.uid, U="users/"+uid;
-  if(isIOS()&&!isStandalone()){ window.FB.signOut(); return; }
+  if(mustInstall()){ window.FB.signOut(); return; }
   $("lg").hidden=true;
   let prof=null, offline=false;
   try{ prof=await window.FB.getSrv(U); }
@@ -6829,6 +7109,8 @@ async function openLog(o){
   window.FB.write(raw,store.ts||Date.now()).catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
 }
+txLogin();
+instPaint();
 window.addEventListener("fbauth",function(e){
   if(e.detail) start();
   else { if(started){ location.reload(); return; } showLogin(); }

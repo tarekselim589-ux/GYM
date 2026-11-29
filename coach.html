@@ -327,5 +327,85 @@ async function applyTpl(uid,t){
   await setDoc(D(w.path),{s:JSON.stringify(o),ts:o.ts});
 }
 </script>
+<script>
+/* Language for this page: Mix and English show it as it is; Arabic translates it
+   (Egyptian) and reads right to left. The choice lives on this device only
+   (localStorage "ventor.lang", shared with the app), so no account data or
+   Firebase rule is involved. */
+(function(){
+  var L="mix"; try{ L=localStorage.getItem("ventor.lang")||"mix"; }catch(e){}
+  var AR={"Ventor Coach":"Ventor كوتش","Ventor Admin":"Ventor أدمن","Coach":"كوتش","Admin":"أدمن","My app":"تطبيقي","Sign out":"تسجيل خروج","Sign in":"تسجيل دخول",
+  "Coach sign in":"دخول الكوتش","Email":"الإيميل","Password":"الباسورد","Loading…":"بيحمّل…","Name":"الاسم","Delete":"امسح","Edit":"تعديل","Open":"افتح",
+  "Create":"اعمل","Creating…":"بيتعمل…","Failed":"فشل","Free":"مجاني","Off":"مقفول","Any":"أي يوم","Any day":"أي يوم","Day":"يوم","Day 1":"يوم 1",
+  "My subscribers":"مشتركيني","Ready programs":"البرامج الجاهزة","+ New ready program":"+ برنامج جاهز جديد","Start from":"ابدأ من","Tap":"دوس",
+  "Give to subscribers":"اديه للمشتركين","Giving…":"بيتدّي…","Tick at least one subscriber.":"علّم على مشترك واحد على الأقل.",
+  "Give the program a name.":"اكتب اسم للبرنامج.","You already have a program with this name.":"عندك برنامج بنفس الاسم.","That has no training days yet.":"ده لسه مفيهوش أيام تمرين.",
+  "Could not create. Check your internet.":"معرفش يعمله. شوف النت.","Could not load. Check your internet.":"معرفش يحمّل. شوف النت.","No ready programs yet.":"لسه مفيش برامج جاهزة.",
+  "No subscribers yet.":"لسه مفيش مشتركين.","No subscribers yet. Tarek adds them for you.":"لسه مفيش مشتركين. طارق بيضيفهم لك.","Empty (one day, add the rest in the app)":"فاضي (يوم واحد، والباقي ضيفه من التطبيق)",
+  "Program of: my own log (this phone)":"برنامج: حسابي أنا (الموبايل ده)","Their current program moves to":"برنامجهم الحالي هيتنقل لـ","Archived days":"الأيام المؤرشفة",
+  "in the app, with all its history. Do this when they are not using the app.":"في التطبيق، بكل تاريخه. اعمل ده وهم مش فاتحين التطبيق.",
+  "Ends today":"بينتهي النهارده","Ends tomorrow":"بينتهي بكرة","Ended · read only":"انتهى · قراءة بس","just now":"دلوقتي","Sure? Tap again":"متأكد؟ دوس تاني",
+  "Coach account is off":"حساب الكوتش مقفول","Not a coach account":"ده مش حساب كوتش","This account is turned off.":"الحساب ده مقفول.","This page is for coaches.":"الصفحة دي للكوتشات.",
+  "Your coach account is turned off. Contact Tarek.":"حساب الكوتش بتاعك مقفول. كلّم طارق.","Too many tries. Wait a few minutes.":"محاولات كتير. استنى كام دقيقة.",
+  "Wrong email or password.":"الإيميل أو الباسورد غلط.","Sign-in is not allowed from this address.":"الدخول مش مسموح من العنوان ده.","by Tarek Selim":"by Tarek Selim",
+  "Make a program once, edit it in the app with":"اعمل البرنامج مرة واحدة، وعدّله في التطبيق بـ",", then give it to your subscribers in one tap.":"، وبعدين اديه لمشتركينك بلمسة.",
+  "to set their exercises and food. Edit when they are not using the app.":"عشان تظبط تمارينهم وأكلهم. عدّل وهم مش فاتحين التطبيق.","Edit it now":"عدّله دلوقتي","empty program":"برنامج فاضي",
+  "Admin":"أدمن","Subscribers":"المشتركين","Coaches":"الكوتشات","Deleted subscribers":"مشتركين اتمسحوا","+ Add user":"+ ضيف مستخدم","Add user":"ضيف مستخدم","Adding…":"بيضيف…",
+  "Account type":"نوع الحساب","Subscriber":"مشترك","User UID":"User UID","Belongs to":"تبع","Me (Tarek)":"أنا (طارق)","Subscription":"الاشتراك","Until a date":"لحد تاريخ",
+  "First subscription":"أول اشتراك","Free account":"حساب مجاني","Exercises":"التمارين","Copy my program":"انسخ برنامجي","Empty program (Day 1 to Day 4)":"برنامج فاضي (يوم 1 لحد يوم 4)",
+  "Food: they always get your foods and meals. Weights, attendance and food logs are never copied.":"الأكل: دايماً بياخدوا أكلك ووجباتك. الأوزان والحضور وسجل الأكل عمرهم ما بيتنسخوا.",
+  "Amount paid (optional)":"المبلغ المدفوع (اختياري)","Amount paid":"المبلغ المدفوع","Currency":"العملة","Note (optional)":"ملاحظة (اختياري)","Last day (ends 11:59 PM Riyadh)":"آخر يوم (بينتهي 11:59 بالليل بتوقيت الرياض)",
+  "New last day (ends 11:59 PM Riyadh)":"آخر يوم جديد (بينتهي 11:59 بالليل بتوقيت الرياض)","Renew":"جدّد","Payments":"المدفوعات","Notes":"ملاحظات","Export":"صدّر","Reset device":"صفّر الجهاز",
+  "Reset? Tap again":"تصفير؟ دوس تاني","Save":"احفظ","Save notes":"احفظ الملاحظات","Private notes":"ملاحظات خاصة","Delete forever":"امسح نهائي","Deleting…":"بيمسح…","Saved ✓":"اتحفظ ✓","Done ✓":"تم ✓",
+  "Phone linked":"موبايل متربط","No phone linked":"مفيش موبايل متربط","No phone linked yet":"لسه مفيش موبايل متربط","No data yet":"لسه مفيش بيانات","Grace · read only":"فترة سماح · قراءة بس",
+  "Everyone":"الكل","Yours":"بتوعك","Not allowed":"مش مسموح","Moving…":"بينقل…","No subscribers here yet.":"لسه مفيش مشتركين هنا.","Write a name.":"اكتب اسم.",
+  "Pick the last day, or choose Free.":"اختار آخر يوم، أو اختار مجاني.","Pick the new last day.":"اختار آخر يوم جديد.","That day has already passed.":"اليوم ده عدّى خلاص.",
+  "That is your own account.":"ده حسابك انت.","This UID is already added.":"الـ UID ده متضاف أصلاً.","The name does not match.":"الاسم مش مطابق.",
+  "That does not look like a User UID. Copy it from Authentication → Users.":"ده مش شكل User UID. انسخه من Authentication ← Users.",
+  "Could not add. Check your internet.":"معرفش يضيف. شوف النت.","Could not save. Check your internet.":"معرفش يحفظ. شوف النت.","Could not load.":"معرفش يحمّل.",
+  "Could not make the backup, so nothing was deleted. Check your internet.":"معرفش يعمل نسخة احتياطية، فمفيش حاجة اتمسحت. شوف النت.","Saving a backup…":"بيحفظ نسخة احتياطية…",
+  "Stopped part way. Tap again to finish. Check your internet.":"وقف في النص. دوس تاني عشان يكمّل. شوف النت.","Failed — nothing removed":"فشل — مفيش حاجة اتشالت",
+  "Added ✓ Send them the app link with their email and password.":"اتضاف ✓ ابعتله لينك التطبيق مع الإيميل والباسورد.","Kept only for their payment log.":"متخزن بس عشان سجل المدفوعات.",
+  "No payments recorded yet. They are added when you renew.":"لسه مفيش مدفوعات متسجلة. بتتضاف لما تجدّد.","This cannot be undone.":"ده مينفعش يترجع.",
+  "Their log, restore points and your notes are removed. The payment log is kept.":"سجلهم ونقط الاسترجاع وملاحظاتك هيتمسحوا. سجل المدفوعات هيفضل.",
+  "A coach manages the exercises and food of the subscribers you put under them. The account stays on until you turn it off.":"الكوتش بيدير تمارين وأكل المشتركين اللي تحطهم تحته. الحساب بيفضل شغال لحد ما تقفله.",
+  "The coach also trains in the app (own log)":"الكوتش بيتمرن كمان في التطبيق (حساب خاص بيه)","Also trains in the app (own log)":"بيتمرن كمان في التطبيق (حساب خاص بيه)",
+  "trains in the app":"بيتمرن في التطبيق","does not train in the app":"مش بيتمرن في التطبيق","Off (data kept)":"مقفول (البيانات محفوظة)","(removed coach)":"(كوتش اتشال)",
+  "Their subscribers move to you, and their ready programs are removed.":"مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح.","the coach page":"صفحة الكوتش",
+  "This page is for the owner only. Coaches use":"الصفحة دي لصاحب التطبيق بس. الكوتشات بيستخدموا",
+  "First make the account in Firebase Console (Authentication → Users → Add user), then copy its User UID here.":"اعمل الحساب الأول من Firebase Console (Authentication ← Users ← Add user)، وبعدين انسخ الـ User UID هنا.",
+  "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
+  "Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
+  var RX=[[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
+    [/^Last day: (.+)$/,"آخر يوم: $1"],[/^Given to (.+)$/,"اتدّى لـ $1"],[/^Failed for: (.+)$/,"فشل لـ: $1"],[/^Ended (.+)$/,"انتهى $1"],[/^Coach: (.+)$/,"الكوتش: $1"],
+    [/^· Last opened: (.+)$/,"· آخر فتح: $1"],[/^Last opened: (.+)$/,"آخر فتح: $1"],[/^Copy of: (.+)$/,"نسخة من: $1"],[/^Program of: (.+)$/,"برنامج: $1"],[/^Day (\d+)$/,"يوم $1"],
+    [/^Delete (.+)$/,"امسح $1"],[/^Give "(.+)"$/,"اديه “$1”"],[/^Coach added ✓ Send them the coach page link: (.*)$/,"الكوتش اتضاف ✓ ابعتله لينك صفحة الكوتش: $1"],
+    [/^Deleted ✓ (.*)$/,"اتمسح ✓ $1"]];
+  function find(t){ if(AR[t]!==undefined) return AR[t]; for(var i=0;i<RX.length;i++){ var m=t.match(RX[i][0]); if(m) return t.replace(RX[i][0],RX[i][1]); } return null; }
+  function tx(root){
+    if(L!=="ar"||!root) return;
+    if(root.nodeType===3){ var v=root.nodeValue,t=v.trim(); if(t){ var o=find(t); if(o!==null) root.nodeValue=v.replace(t,o); } return; }
+    if(root.nodeType!==1||root.tagName==="SCRIPT"||root.tagName==="STYLE") return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,a=[]; while((n=w.nextNode())) a.push(n);
+    a.forEach(function(x){ if(x.parentNode&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.tagName)) return; tx(x); });
+    [root].concat([].slice.call(root.querySelectorAll("[placeholder]"))).forEach(function(e){ if(!e.getAttribute) return; var p=e.getAttribute("placeholder"); if(!p) return; var o=find(p.trim()); if(o!==null) e.setAttribute("placeholder",o); });
+  }
+  /* the switch, in the page header */
+  var hdr=document.querySelector("header .wrap");
+  if(hdr){
+    var s=document.createElement("select"); s.id="vLang"; s.setAttribute("aria-label","Language");
+    s.style.cssText="background:transparent;color:#A9C1CD;border:1px solid #386E88;border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;margin-inline-start:auto;width:auto;min-width:0;max-width:96px;flex:0 0 auto;margin-top:0";
+    [["mix","Mix"],["en","English"],["ar","عربي"]].forEach(function(x){ var o=document.createElement("option"); o.value=x[0]; o.textContent=x[1]; if(x[0]===L) o.selected=true; s.appendChild(o); });
+    s.onchange=function(){ try{ localStorage.setItem("ventor.lang",s.value); }catch(e){} location.reload(); };
+    var h1=hdr.querySelector("h1"); if(h1&&h1.nextSibling) hdr.insertBefore(s,h1.nextSibling); else hdr.appendChild(s);
+  }
+  if(L==="ar"){
+    document.documentElement.setAttribute("dir","rtl"); document.documentElement.setAttribute("lang","ar");
+    tx(document.body);
+    if(window.MutationObserver) new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(x){ tx(x); }); }); })
+      .observe(document.body,{childList:true,subtree:true});
+  }
+})();
+</script>
 </body>
 </html>
