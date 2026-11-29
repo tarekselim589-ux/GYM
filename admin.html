@@ -563,7 +563,7 @@ async function writeStarter(uid,copy){
     ? (o.program||[]).map(p=>clone(p))
     : [1,2,3,4].map(n=>({id:"d"+n,day:"Any day",short:"Any",label:"Day "+n,wd:null,ex:[],bench:[]}));
   const starter={program:prog,archive:[],lib:clone(o.lib||[]),combo:clone(o.combo||[]),
-    pins:clone(o.pins||[]),mig:clone(o.mig||{}),ts:Date.now()};
+    pins:clone(o.pins||[]),mig:clone(o.mig||{}),askLang:1,ts:Date.now()};
   await setDoc(D("users/"+uid+"/hold/state"),{s:JSON.stringify(starter),ts:starter.ts});
 }
 $("addToggle").onclick=()=>{ $("addForm").hidden=!$("addForm").hidden; };
