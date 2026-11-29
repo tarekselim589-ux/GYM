@@ -275,6 +275,12 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .rmbtn{width:100%;background:rgba(234,171,159,.12);border:1px solid rgba(234,171,159,.5);
     color:var(--rose);border-radius:9px;padding:12px;font-family:inherit;font-size:13.5px;
     font-weight:650;cursor:pointer}
+  /* rest timer button; running, it fills left to right */
+  #g4 .rtbtn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px dashed var(--line);
+    background:transparent;color:var(--muted);font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
+    font-variant-numeric:tabular-nums}
+  #g4 .rtbtn.on{border:1px solid rgba(76,220,214,.6);color:var(--aqua);
+    background:linear-gradient(90deg,rgba(76,220,214,.2) var(--p,0%),transparent var(--p,0%))}
   /* muscle map: the week's sets per muscle, drawn on the body */
   #g4 .mzcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:12px 0 0;padding:12px 14px;
     border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(47,90,114,.55);color:var(--chalk);
@@ -1165,7 +1171,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.11.29-1";
+const APP_V="2026.11.29-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2457,6 +2463,42 @@ function ssClean(p){
   });
   (Array.isArray(p.bench)?p.bench:[]).forEach(b=>{ if(b) delete b.ss; });
 }
+/* ---- rest timer: only on an exercise he gave a time (e.rt, seconds) ----
+   A button under the open exercise: tap to count down, tap again to stop, and
+   when it reaches zero it simply goes back. Nothing is saved; the time left is
+   read off the clock, so a locked screen does not throw it off. */
+const rtFmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function rtParse(v){
+  v=String(v||"").trim(); if(!v) return 0;
+  const m=v.match(/^(\d{1,2}):(\d{1,2})$/);
+  const s=m?(+m[1])*60+(+m[2]):Math.round(parseFloat(v));
+  return (isFinite(s)&&s>=5)?Math.min(s,900):0;
+}
+let rtRun=null;
+function rtLeft(){ return rtRun?Math.max(0,Math.ceil((rtRun.end-Date.now())/1000)):0; }
+function rtBtn(e){
+  if(!(+e.rt>0)) return "";
+  const on=!!(rtRun&&rtRun.id===e.id);
+  const pct=on?Math.round((1-rtLeft()/rtRun.sec)*100):0;
+  return '<button class="rtbtn'+(on?' on':'')+'" id="g4rt-'+e.id+'" style="--p:'+pct+'%" onclick="GYM4.rest(\''+e.id+'\')">'+
+    (on?'⏱ '+rtFmt(rtLeft())+' · tap to stop':'⏱ Rest '+rtFmt(+e.rt))+'</button>';
+}
+function rtShow(){
+  if(!rtRun) return;
+  const b=$("g4rt-"+rtRun.id); if(!b) return;
+  b.classList.add("on");
+  b.style.setProperty("--p",Math.round((1-rtLeft()/rtRun.sec)*100)+"%");
+  b.textContent="⏱ "+rtFmt(rtLeft())+" · tap to stop";
+}
+function rtStop(){
+  if(!rtRun) return;
+  clearInterval(rtRun.h);
+  const b=$("g4rt-"+rtRun.id), sec=rtRun.sec;
+  rtRun=null;
+  if(b){ b.classList.remove("on"); b.style.setProperty("--p","0%"); b.textContent="⏱ Rest "+rtFmt(sec); }
+}
+function rtTick(){ if(!rtRun) return; if(rtLeft()<=0) rtStop(); else rtShow(); }
+
 /* taking one exercise of a pair out, or swapping it, unlinks the pair */
 function ssBreak(ex,i){
   const u=ssUnits(ex).find(x=>x.indexOf(i)>=0);
@@ -3089,7 +3131,7 @@ function logView(e,ei,pv,s,tag){
     '<span class="target">'+e.s+' × '+esc(e.r)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+cue+
-    '<div class="sets">'+rows+'</div>'+
+    '<div class="sets">'+rows+'</div>'+rtBtn(e)+
     '</section>';
 }
 
@@ -3172,6 +3214,10 @@ function editView(e,i,total,tag){
     '<div class="egrid two">'+
       '<div><label>Muscle</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
       '<div><label>Head / focus</label><input type="text" value="'+esc(e.h||"")+'" placeholder="e.g. width" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
+    '</div>'+
+    /* empty = no timer on this exercise; only one he fills in shows the button */
+    '<div class="egrid">'+
+      '<div><label>Rest timer</label><input type="text" inputmode="numeric" value="'+(+e.rt>0?rtFmt(+e.rt):"")+'" placeholder="off · e.g. 90 or 1:30" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
     '</div>'+
     '<div class="egrid two">'+
       '<div><label>Weight step</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
@@ -4652,6 +4698,14 @@ const API={
 
   /* Open one exercise by hand. Tapping the open one again lets the day go back
      to following whichever exercise is next. */
+  /* the rest button: start, or stop the one running */
+  rest(id){
+    if(rtRun&&rtRun.id===id){ rtStop(); return; }
+    rtStop();
+    const e=(plan().ex||[]).find(x=>x.id===id); if(!e||!(+e.rt>0)) return;
+    rtRun={id:id,sec:+e.rt,end:Date.now()+(+e.rt)*1000,h:setInterval(rtTick,250)};
+    rtShow();
+  },
   openOne(id){
     openId=(openId===id)?null:id;
     render();
@@ -4764,6 +4818,7 @@ const API={
     else if(key==="h") e.h=String(val).trim()||"general";
     else if(key==="step"){ const v=parseFloat(val); if(v>0) e.step=v; else delete e.step; }
     else if(key==="cap"){ const v=parseFloat(val); if(v>0) e.cap=v; else delete e.cap; }
+    else if(key==="rt"){ const v=rtParse(val); if(v) e.rt=v; else delete e.rt; }
     else if(key==="rungs"){
       const v=String(val||"").replace(/[^0-9.]+/g," ").trim();
       if(v) e.rungs=v; else delete e.rungs;
