@@ -1165,7 +1165,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.11.28-12";
+const APP_V="2026.11.29-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2915,7 +2915,7 @@ function render(){
     $("g4h2").textContent=(hh<12?"Good morning":hh<18?"Good afternoon":"Good evening")+
       " \u00b7 "+fmt(iso());
     $("g4edit").style.display="none";
-    m.innerHTML=warn+subBanner()+backupBanner()+homeView()+FOOT;
+    m.innerHTML=warn+subBanner()+sizeBanner()+backupBanner()+homeView()+FOOT;
     return;
   }
   const eb=$("g4edit");
@@ -4065,8 +4065,72 @@ function fsheet(title,sub,top,body){
   return w;
 }
 
+/* Whatever is loaded - this phone's copy, the account copy, a backup file, or a
+   subscriber's log the owner opens - is cleaned before anything is drawn, because
+   a log can be written by hand outside the app. Ids go into onclick handlers and
+   numbers, dates and codes into the page as they are, so:
+   - an id that is not plain letters, digits, - or _ gets a new safe id, and the
+     sessions, skips and deload marks that pointed at it follow it;
+   - every other string loses < > " ' ` and \, except the free text he types
+     (names, notes, labels), which is always escaped where it is shown.
+   Real data never holds those characters there, so a normal log is untouched. */
+const SAFE_ID=/^[A-Za-z0-9_-]{1,80}$/;
+const FREE_TEXT={n:1,why:1,label:1,day:1,short:1,c:1,h:1,name:1};
+function cleanStore(){
+  if(!store||typeof store!=="object"||Array.isArray(store)){ store={}; return; }
+  const days=(store.days&&typeof store.days==="object")?store.days:null;
+  const fix=(o,onNew)=>{ if(o&&typeof o==="object"&&!SAFE_ID.test(String(o.id))){ const old=o.id; o.id=uid(); if(onNew) onNew(old,o.id); } };
+  const plans=[].concat(Array.isArray(store.program)?store.program:[],Array.isArray(store.archive)?store.archive:[]);
+  plans.forEach(p=>{
+    if(!p||typeof p!=="object") return;
+    fix(p,(old,nw)=>{ if(days&&days[old]){ days[nw]=days[old]; delete days[old]; } });
+    const ss=days&&days[p.id]&&Array.isArray(days[p.id].sessions)?days[p.id].sessions:[];
+    [].concat(Array.isArray(p.ex)?p.ex:[],Array.isArray(p.bench)?p.bench:[]).forEach(e=>fix(e,(old,nw)=>{
+      ss.forEach(s=>{
+        if(!s||typeof s!=="object") return;
+        if(s.ex&&s.ex[old]){ s.ex[nw]=s.ex[old]; delete s.ex[old]; }
+        if(Array.isArray(s.skip)) s.skip=s.skip.map(x=>x===old?nw:x);
+        if(s.dl&&Array.isArray(s.dl.x)) s.dl.x=s.dl.x.map(x=>x===old?nw:x);
+      });
+      if(store.deload&&Array.isArray(store.deload.only)) store.deload.only=store.deload.only.map(x=>x===old?nw:x);
+    }));
+  });
+  (Array.isArray(store.lib)?store.lib:[]).forEach(x=>fix(x));
+  (Array.isArray(store.combo)?store.combo:[]).forEach(x=>fix(x));
+  const walk=(v,key)=>{
+    if(typeof v==="string") return FREE_TEXT[key]?v:v.replace(/[<>"'`\\]/g,"");
+    if(Array.isArray(v)){ for(let i=0;i<v.length;i++) v[i]=walk(v[i],key); return v; }
+    if(v&&typeof v==="object"){ Object.keys(v).forEach(k=>{ v[k]=walk(v[k],k); }); return v; }
+    return v;
+  };
+  walk(store,"");
+}
+
+/* How full the account copy is. One Firestore document holds at most 1 MiB and the
+   whole log is one document (restore points too), so past that saving to the
+   account stops. Measured in UTF-8 bytes, cached until the next save. */
+const DOC_MAX=1048576-1024;
+let sizeAt=null, sizeB=0;
+function dataBytes(){
+  if(sizeAt!==store.ts){
+    const s=JSON.stringify(store);
+    try{ sizeB=new TextEncoder().encode(s).length; }catch(e){ sizeB=s.length*2; }
+    sizeAt=store.ts;
+  }
+  return sizeB;
+}
+const dataPct=()=>Math.min(100,Math.round(dataBytes()/DOC_MAX*100));
+/* home, from 80%: early enough to act on */
+function sizeBanner(){
+  if(!Store.cloud) return "";
+  const p=dataPct(); if(p<80) return "";
+  return '<div class="warn">Your log is at <b>'+p+'%</b> of what one account can hold. Save a backup file now'+
+    (ACC.mode==="user"?' and tell your coach.':'.')+'</div>';
+}
+
 let migWrote=false;
 function normalize(){
+  cleanStore();
   if(!store.program||!store.program.length) store.program=seed();
   store.program.forEach(p=>{ if(!Array.isArray(p.bench)) p.bench=[]; });
   /* days taken out of the program wait here with their exercises; a day can
@@ -5763,7 +5827,9 @@ const API={
       'Saving to: <b style="color:#4CDCD6">'+Store.label+'</b><br>'+
       (ACC.mode==="user"?'Saved to your account. It works on this phone only.<br>'
         :Store.cloud?'Saved to your account and on this phone. Open it from any device.<br>':'Everything stays on this device. Nothing is sent anywhere.<br>')+
-      'Last backup: <b style="color:'+((store.bk&&Date.now()-store.bk<14*864e5)?'#4CDCD6':'#ECB053')+'">'+when+'</b></p>'+
+      'Last backup: <b style="color:'+((store.bk&&Date.now()-store.bk<14*864e5)?'#4CDCD6':'#ECB053')+'">'+when+'</b>'+
+      (Store.cloud?'<br>Storage: <b style="color:'+(dataPct()>=90?'#EAAB9F':dataPct()>=70?'#ECB053':'#4CDCD6')+'">'+dataPct()+'%</b> of one account'+
+        ' ('+Math.round(dataBytes()/1024)+' KB of 1 MB)':'')+'</p>'+
       '<button class="btn go" onclick="GYM4.saveBackup(this)">Save backup file</button>'+
       '<button class="btn" onclick="GYM4.restoreSheet()">Restore from a file</button>'+
       (dlNow()?'<button class="btn" onclick="GYM4.dlEnd()">End the deload week</button>'
