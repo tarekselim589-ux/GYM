@@ -125,7 +125,7 @@
           <label>Exercises</label>
           <div class="radio">
             <label><input type="radio" name="aProg" value="copy" checked> Copy my program</label>
-            <label><input type="radio" name="aProg" value="empty"> Empty program</label>
+            <label><input type="radio" name="aProg" value="empty"> Empty program (Day 1 to Day 4)</label>
           </div>
           <p class="msg">Food: they always get your foods and meals. Weights, attendance and food logs are never copied.</p>
         </div>
@@ -551,16 +551,17 @@ async function resetDevice(u,b){
 }
 
 /* ---------- add user ---------- */
-/* The starter log, made from yours: program (or just its days), foods, meals
-   and pinned foods. mig marks your one-off fixes as done so they do not run
+/* The starter log, made from yours: your program, or four empty days (Day 1 to
+   Day 4, no weekday, no exercises - the coach or the subscriber fills them in),
+   plus your foods, meals and pinned foods. mig marks your one-off fixes as done so they do not run
    again on a copy. Nothing you logged goes with it. */
 async function writeStarter(uid,copy){
   const mine=await get("gym/state");
   let o={}; try{ o=mine&&mine.s?JSON.parse(mine.s):{}; }catch(x){ o={}; }
   const clone=v=>JSON.parse(JSON.stringify(v));
-  const prog=(o.program||[]).map(p=>copy
-    ? clone(p)
-    : {id:p.id,day:p.day,short:p.short,label:p.label,wd:p.wd,ex:[],bench:[]});
+  const prog=copy
+    ? (o.program||[]).map(p=>clone(p))
+    : [1,2,3,4].map(n=>({id:"d"+n,day:"Any day",short:"Any",label:"Day "+n,wd:null,ex:[],bench:[]}));
   const starter={program:prog,archive:[],lib:clone(o.lib||[]),combo:clone(o.combo||[]),
     pins:clone(o.pins||[]),mig:clone(o.mig||{}),ts:Date.now()};
   await setDoc(D("users/"+uid+"/hold/state"),{s:JSON.stringify(starter),ts:starter.ts});
