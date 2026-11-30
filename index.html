@@ -1267,7 +1267,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.01-1";
+const APP_V="2026.12.01-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3907,7 +3907,7 @@ function planView(){
 }
 /* the days he has closed, newest first */
 const CLOSE_LABEL="Close this day and start a new one";
-function fdHist(){
+function fdHist(edit){
   const L=store.eatLog||[];
   if(!L.length) return "";
   const start=Math.max(0,L.length-14);
@@ -3922,7 +3922,8 @@ function fdHist(){
         '<div class="hm">'+r1(t.p)+'P \u00b7 '+r1(t.f)+'F \u00b7 '+r1(t.b)+'C \u00b7 '+
           x.rows.length+' item'+(x.rows.length===1?"":"s")+'</div></div>'+
         '<span class="hk">'+Math.round(t.k)+'<em>kcal</em></span>'+
-        '<button class="hrep" onclick="GYM4.fdRepeat('+o.i+')">Repeat</button></div>';
+        (edit?'<button class="hrep" onclick="GYM4.fdDateAsk('+o.i+')">\ud83d\udcc5 '+tr("Change date","غيّر التاريخ")+'</button>'
+             :'<button class="hrep" onclick="GYM4.fdRepeat('+o.i+')">Repeat</button>')+'</div>';
     }).join("");
 }
 
@@ -3992,6 +3993,8 @@ function foodEditView(){
   }else h+='<h3>Combos</h3><div class="hint">A combo is a set of foods kept under one '+
     'name \u2014 a sandwich, a shake \u2014 so logging it is one tap instead of four.</div>';
   h+='<button class="addex" onclick="GYM4.fdComboBuild(null)">+ New combo</button>';
+  /* last: the closed days, so a day that landed on the wrong date can be moved */
+  h+=fdHist(true);
   return h;
 }
 
@@ -5094,6 +5097,40 @@ const API={
       return;
     }
     instGuide();
+  },
+  /* a closed food day on the wrong date: pick the right one; a date that already
+     has a day joins them, so there are never two days on one date */
+  fdDateAsk(i){
+    const x=(store.eatLog||[])[i]; if(!x) return;
+    closeAll();
+    sheet('<h2>'+tr("Change the date","غيّر التاريخ")+'</h2>'+
+      '<p class="sub">'+tr("Now on ","دلوقتي على ")+'<b>'+fmt(x.d)+'</b> · '+x.rows.length+tr(" items"," صنف")+'. '+
+        tr("Only the date changes; everything eaten stays as it is.","التاريخ بس اللي بيتغير، والأكل كله زي ما هو.")+'</p>'+
+      '<input class="ftext" type="date" id="g4dd" value="'+x.d+'" max="'+gymIso()+'">'+
+      '<p class="sub" id="g4ddm" style="margin-top:10px"></p>'+
+      '<div id="g4ddb"><button class="btn go" onclick="GYM4.fdDateSet('+i+')">'+tr("Save","احفظ")+'</button></div>');
+  },
+  fdDateSet(i,join){
+    const L=store.eatLog||[], x=L[i]; if(!x) return;
+    const v=(($("g4dd")||{}).value||"").trim(), m=$("g4ddm");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ if(m) m.textContent=tr("Pick a date.","اختار تاريخ."); return; }
+    if(v>gymIso()){ if(m) m.textContent=tr("That date has not come yet.","التاريخ ده لسه مجاش."); return; }
+    if(v===x.d){ closeAll(); return; }
+    const y=L.find(z=>z&&z!==x&&z.d===v);
+    if(y&&!join){
+      if(m) m.innerHTML=tr("<b>"+fmt(v)+"</b> already has a day. Put the two together?","<b>"+fmt(v)+"</b> فيه أكل متسجل أصلاً. تدمجهم مع بعض؟");
+      const b=$("g4ddb"); if(b) b.innerHTML='<button class="btn go" onclick="GYM4.fdDateSet('+i+',1)">'+tr("Put them together","ادمجهم")+'</button>';
+      return;
+    }
+    if(y){
+      y.rows=(y.rows||[]).concat(x.rows||[]);
+      if(x.start) y.start=Math.min(y.start||x.start,x.start);
+      y.end=Math.max(y.end||0,x.end||0);
+      L.splice(L.indexOf(x),1);
+    }else x.d=v;
+    L.sort((a,b)=>a&&b?(a.d<b.d?-1:a.d>b.d?1:0):0);
+    closeAll(); save(); render();
+    note(tr("Moved to ","اتنقل لـ ")+fmt(v));
   },
   /* the language: kept with the account, or on this phone while viewing someone */
   setLang(l,fromSettings){
