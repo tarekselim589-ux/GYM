@@ -1267,7 +1267,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.11.29-6";
+const APP_V="2026.12.01-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4890,6 +4890,26 @@ function normalize(){
     store.mig.split2=1;
     if(n) migWrote=true;
   }
+  /* One-off: food days closed before the 5am rule were dated by the calendar, so a
+     day whose first entry was typed between midnight and 5am landed on the next
+     date. It goes back to the day before, joining that day if there is one. */
+  if(!store.mig.eat2){
+    let n=0;
+    const L=Array.isArray(store.eatLog)?store.eatLog:[];
+    for(let i=L.length-1;i>=0;i--){
+      const x=L[i]; if(!x||!x.start||!x.d) continue;
+      const t=new Date(x.start);
+      if(t.getHours()>=GYMH||iso(t)!==x.d) continue;
+      const nd=iso(new Date(x.start-GYMH*3600*1000));
+      const y=L.find(z=>z&&z!==x&&z.d===nd);
+      if(y){ y.rows=(y.rows||[]).concat(x.rows||[]); y.start=Math.min(y.start||x.start,x.start); y.end=Math.max(y.end||0,x.end||0); L.splice(i,1); }
+      else x.d=nd;
+      n++;
+    }
+    L.sort((a,b)=>a&&b?(a.d<b.d?-1:a.d>b.d?1:0):0);
+    store.mig.eat2=1;
+    if(n) migWrote=true;
+  }
 }
 
 /* Merge a backup into what is already here: add what is missing, never
@@ -6068,9 +6088,11 @@ const API={
     const cur=eatNowW();
     if(cur.rows.length){
       store.eatLog=Array.isArray(store.eatLog)?store.eatLog:[];
-      /* a day that runs past midnight is still that day, so date it by its start */
+      /* a day that runs past midnight is still that day, so date it by its start;
+         and like training, a day begins at 5am: a first bite after midnight is
+         the night before */
       const st=cur.start||Date.now();
-      const d=iso(new Date(st));
+      const d=iso(new Date(st-GYMH*3600*1000));
       const had=store.eatLog.find(x=>x&&x.d===d);
       /* two records on one date would be counted as one enormous day by every
          average, so the rows join the day that is already there */
@@ -6884,7 +6906,7 @@ async function start(){
 /* A coach's ready program opened in the app's own editor (index.html?tpl=ID).
    It is a log of its own with nothing logged; only its training days are
    ever given to subscribers. No phone copy, no restore points. */
-const MIG_ALL=()=>({days1:1,food1:1,food2:1,food3:1,food4:1,food5:1,food6:1,food7:1,food8:1,sess1:1,eat1:1,arm1:1,order1:1,reps1:1,split1:1,split2:1});
+const MIG_ALL=()=>({days1:1,food1:1,food2:1,food3:1,food4:1,food5:1,food6:1,food7:1,food8:1,sess1:1,eat1:1,arm1:1,order1:1,reps1:1,split1:1,split2:1,eat2:1});
 async function startTpl(me,id){
   Store.noLocal=true; KEY="gym4.tpl";
   $("lg").hidden=true;
