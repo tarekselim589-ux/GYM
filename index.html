@@ -1523,6 +1523,11 @@ const TX_AR={"+ Add a food":"+ ضيف أكلة","+ Add a new food":"+ ضيف أ�
 "Drifting up.":"بيطلع شوية.","Drifting down.":"بينزل شوية.","Gaining too fast.":"بتزيد بسرعة زيادة.","Gaining too slowly.":"بتزيد ببطء.",
 "Losing too fast.":"بتخس بسرعة زيادة.","Losing too slowly.":"بتخس ببطء.","Not gaining.":"مش بتزيد.","Not losing.":"مش بتخس.","Holding steady.":"ثابت.",
 "Going backwards.":"بترجع لورا.","Push-heavy.":"الدفع أكتر.","Slightly push-heavy.":"الدفع أكتر شوية.",
+"The coloured bar splits each muscle by which part of it you trained.":"البار الملوّن بيقسم كل عضلة حسب الجزء اللي شغّلته منها.",
+"Pressing well above pulling is the most common setup behind shoulder pain. Add pulling volume.":"إنك تدفع أكتر بكتير من ما بتسحب ده أشهر سبب لوجع الكتف. زوّد ستات السحب.",
+"Pressing well above pulling is the most common setup behind shoulder pain. You coach swimming, so your shoulders already carry load outside the gym. Add pulling volume.":"إنك تدفع أكتر بكتير من ما بتسحب ده أشهر سبب لوجع الكتف. وإنت مدرب سباحة، فكتافك شايلة مجهود برا الجيم أصلاً. زوّد ستات السحب.",
+"Cut about 200 calories per day.":"قلّل حوالي 200 سعر في اليوم.",
+"Cut about 200 calories per day, or drop 50 g of rice from the post-gym meal.":"قلّل حوالي 200 سعر في اليوم، أو شيل 50 جم رز من وجبة بعد الجيم.",
 "Sign in":"تسجيل دخول","Email":"الإيميل","Password":"الباسورد","Forgot password?":"نسيت الباسورد؟","Loading…":"بيحمّل…","Signing in…":"بيدخل…",
 "Enter your email and password.":"اكتب الإيميل والباسورد.","Wrong email or password.":"الإيميل أو الباسورد غلط.","Connection is slow.":"النت بطيء.","Try again":"جرّب تاني",
 "Contact Coach":"كلّم الكوتش","Not saved to your account. Check your internet.":"متحفظش في حسابك. شوف النت.","Install Ventor":"نزّل Ventor",
@@ -4120,8 +4125,9 @@ function statsView(){
         '<div class="bar">'+seg+'</div></div>'+
         '<div class="sv">'+v.total+'</div><span class="t '+cls+'">'+note+'</span></div>';
     });
-    head+='<p class="verdict">The coloured bar splits each muscle by which part of it you trained. '+
-      'For your back that is width versus thickness, and width is the one you wanted more of.</p>';
+    /* the back sentence is the owner's own goal, so only he sees it */
+    head+='<p class="verdict">The coloured bar splits each muscle by which part of it you trained.'+
+      (ACC.mode==="owner"?' For your back that is width versus thickness, and width is the one you wanted more of.':'')+'</p>';
   }
 
   /* ---- push / pull balance (#45) ---- */
@@ -4140,7 +4146,7 @@ function statsView(){
           : r>=0.8
             ? '<b>Slightly push-heavy.</b> Acceptable, but do not let it drift further.'
             : '<b>Push-heavy.</b> Pressing well above pulling is the most common setup behind shoulder pain. '+
-              'You coach swimming, so your shoulders already carry load outside the gym. Add pulling volume.')+'</p>';
+              (ACC.mode==="owner"?'You coach swimming, so your shoulders already carry load outside the gym. ':'')+'Add pulling volume.')+'</p>';
   }
 
   return head+'<h3>Every exercise</h3>'+rows+
@@ -4305,7 +4311,7 @@ function bodyView(){
     } else {
       if(g<=-lo&&g>=-hi)v="<b>On target.</b> You are losing "+Math.abs(g)+" g a week, in line with your plan. Keep the same intake.";
       else if(g<-hi)v="<b>Losing too fast.</b> "+Math.abs(g)+" g a week is faster than your plan, and you start giving up muscle, more so on short sleep. Add 200-300 calories per day.";
-      else if(g<0)v="<b>Losing too slowly.</b> Cut about 200 calories per day, or drop 50 g of rice from the post-gym meal.";
+      else if(g<0)v="<b>Losing too slowly.</b> Cut about 200 calories per day"+(ACC.mode==="owner"?", or drop 50 g of rice from the post-gym meal":"")+".";
       else v="<b>Not losing.</b> You are at or above maintenance. Cut 300 calories per day.";
     }
   }
