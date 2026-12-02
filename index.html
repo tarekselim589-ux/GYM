@@ -1309,7 +1309,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-6";
+const APP_V="2026.12.03-7";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4628,8 +4628,11 @@ async function offSuppLookup(c){
    The phone's camera copies the Supplement Facts panel as text (Live Text on
    iPhone). The amounts come out either on the same line as their name
    ("Zinc (as ...) 30 mg 273%") or, when the table is read column by column,
-   as a run of names and then a run of amounts; both are handled. Headers,
-   %DV, calories and the macros are skipped. English and Arabic units. */
+   as a run of names and then a run of amounts; both are handled. A label
+   with a per-100 g column beside the per-serving one gives the serving
+   column. Anything in brackets (even over several lines), "of which" parts,
+   %DV, headers and the nutrition-panel rows are skipped. Decimal commas,
+   English and Arabic units. */
 const SP_UNIT_RX="(mcg|mg|ug|g|iu|i\\.u\\.|ميكروجرام|مكجم|ملجم|مجم|ملغ|جرام|جم|غ|وحدة دولية)";
 function spUnitOf(u){
   const s=String(u||"").toLowerCase();
@@ -4638,10 +4641,13 @@ function spUnitOf(u){
   if(/^(g|جرام|جم|غ)$/.test(s)) return "g";
   return "IU";
 }
-const SP_HDR=/supplement facts|nutrition facts|amount per serving|daily value|%\s*dv|serving size|servings? per|other ingredients|^ingredients|contains|warning|directions|suggested use|keep out|store in|manufactured|distributed|not established|القيمة اليومية|حجم الحصة|عدد الحصص|المكونات الأخرى|تحذير|طريقة الاستخدام/i;
+const SP_HDR=/supplement facts|nutrition facts|amount per serving|daily value|%\s*dv|serving size|portionsgr|servings? per|portions? per|per\s*100\s*(g|ml)|per\s*serving|per\s*portion|pro\s*100|other ingredients|^ingredients|contains|content|warning|directions|suggested use|keep out|store in|manufactured|distributed|not established|reference|nrv|القيمة اليومية|حجم الحصة|عدد الحصص|لكل 100|المكونات الأخرى|تحذير|طريقة الاستخدام/i;
+/* a nutrition-panel row (energy, fat, sugar...) is not a supplement content */
+const SP_MACRO=/\b(energy|brennwert|calories|kcal|kj|fat|fett|fatty|carbohydrates?|kohlenhydrate|sugars?|zucker|protein|eiwei(ß|ss)|salt|salz|fibre|fiber|ballaststoffe|cholesterol)\b/i;
+const SP_PART=/^[\s\-–•]*(of which|thereof|davon|including|incl\.?|منها)\b/i;
 function spLblName(s){
-  const n=String(s||"").replace(/\(.*$/,"").replace(/[†‡*§:•·|]+/g," ").replace(/\s+/g," ").trim().replace(/[\s\-–,.]+$/,"");
-  if(SP_SKIP.test(n)) return {skip:true};
+  const n=String(s||"").replace(/[†‡*§•·|™®]+/g," ").replace(/:(?!\d)/g," ").replace(/\s+/g," ").trim().replace(/^[\s+\-–,.]+|[\s+\-–,.]+$/g,"");
+  if(SP_SKIP.test(n)||SP_MACRO.test(n)) return {skip:true};
   if(n.length<2||n.length>40||!/[A-Za-z؀-ۿ]{2}/.test(n)) return null;
   return {n:n};
 }
@@ -4651,31 +4657,62 @@ function spParse(raw){
     .replace(/[۰-۹]/g,d=>String.fromCharCode(d.charCodeAt(0)-0x06F0+48))
     .replace(/٫/g,".").replace(/[µμ]\s*g/gi,"mcg").replace(/\r/g,"").replace(/\t/g," ");
   for(let k=0;k<2;k++) t=t.replace(/(\d),(\d{3})(?!\d)/g,"$1$2");      /* 1,000 IU -> 1000 IU */
+  t=t.replace(/(\d),(\d{1,2})(?!\d)/g,"$1.$2");                          /* 101,7 mg -> 101.7 mg */
   const out={dose:"",tub:"",ing:[]};
-  const ss=t.match(/(?:serving size|حجم الحصة)[:\s]*([^\n]+)/i);
-  if(ss) out.dose=ss[1].replace(/\s+/g," ").trim().slice(0,60);
-  const sp=t.match(/servings?\s+per\s+(?:container|bottle|package|pack|tub)[:\s]*(?:about|approx\.?|approximately)?\s*(\d+)/i)||t.match(/عدد الحصص[^\d\n]*(\d+)/);
+  /* the dose is the rest of the serving-size line: after its last colon, or after the words */
+  const sl=t.split("\n").find(l=>/serving size|portion size|حجم الحصة/i.test(l));
+  if(sl){
+    const v=sl.indexOf(":")>=0?sl.slice(sl.lastIndexOf(":")+1):sl.replace(/.*?(serving size|portion size|حجم الحصة)/i,"");
+    out.dose=v.replace(/\s+/g," ").trim().slice(0,60);
+  }
+  const sp=t.match(/(?:servings?|portions?)\s+per\s+(?:container|bottle|package|pack|tub)[^\d\n]*?(?:about|approx\.?|approximately)?\s*(\d+)/i)||t.match(/عدد الحصص[^\d\n]*(\d+)/);
   if(sp&&+sp[1]>0&&+sp[1]<10000) out.tub=+sp[1];
-  const one=new RegExp("^(.*?)(\\d+(?:\\.\\d+)?)\\s*"+SP_UNIT_RX+"(?![A-Za-z\\u0600-\\u06FF])","i");
+  /* which column is per serving, when the label has a per-100 g one too */
+  const i100=t.search(/per\s*100\s*(g|ml)|pro\s*100|لكل\s*100/i), iSv=t.search(/per\s*(serving|portion|dose)|pro\s*portion|لكل\s*(حصة|جرعة)/i);
+  const svCol=(i100>=0&&iSv>=0)?(iSv>i100?1:0):-1;            /* -1: unknown, take the smaller */
+  const pick=A=>{
+    if(A.length<2||A[0][1]!==A[1][1]) return A[0];
+    if(svCol>=0) return A[svCol];
+    return A[0][0]<=A[1][0]?A[0]:A[1];
+  };
+  const amtRx=new RegExp("(\\d+(?:\\.\\d+)?)\\s*"+SP_UNIT_RX+"(?![A-Za-z\\u0600-\\u06FF])","gi");
   const names=[], amounts=[], seen={};
-  const add=(n,q,u)=>{ const key=n.toLowerCase(); if(seen[key]||out.ing.length>=30) return; seen[key]=1;
-    out.ing.push({n:n,q:Math.round(q*1000)/1000,u:spUnitOf(u)}); };
+  const add=(n,a)=>{ const key=n.toLowerCase(); if(seen[key]||out.ing.length>=30) return; seen[key]=1;
+    out.ing.push({n:n,q:Math.round(a[0]*1000)/1000,u:a[1]}); };
+  let depth=0;                                                  /* brackets can run over several lines */
   t.split("\n").forEach(line=>{
-    const L=line.replace(/\s+/g," ").trim();
+    let L="";
+    for(const ch of line){
+      if(ch==="("||ch==="["){ depth++; continue; }
+      if(ch===")"||ch==="]"){ if(depth>0) depth--; continue; }
+      if(depth===0) L+=ch;
+    }
+    L=L.replace(/\s+/g," ").trim();
     if(!L||SP_HDR.test(L)) return;
-    const m=L.match(one);
-    if(m){
-      const nm=spLblName(m[1]);
+    const part=SP_PART.test(L);
+    const A=[]; let m; amtRx.lastIndex=0;
+    while((m=amtRx.exec(L))) A.push([+m[1],spUnitOf(m[2]),m.index]);
+    if(A.length){
+      const nm=spLblName(L.slice(0,A[0][2]));
       if(nm&&nm.skip) return;
-      if(nm) add(nm.n,+m[2],m[3]);
-      else if(!/[A-Za-z؀-ۿ]{2}/.test(m[1])) amounts.push([+m[2],m[3]]);
+      if(nm){ if(!part) add(nm.n,pick(A)); return; }
+      if(!/[A-Za-z؀-ۿ]{2}/.test(L.slice(0,A[0][2]))) amounts.push(A);
       return;
     }
-    /* a name alone: no number standing on its own (the 3 in "Vitamin D3" is part of the name) */
-    if(!/(^|[\s(])\d/.test(L)){ const nm=spLblName(L); if(nm&&!nm.skip) names.push(nm.n); }
+    if(/[A-Za-z؀-ۿ]{2}/.test(L)){ const nm=spLblName(L); if(nm&&!nm.skip) names.push(part?null:nm.n); }
   });
-  /* the column-by-column case: only paired when the two runs are the same length */
-  if(names.length&&names.length===amounts.length) names.forEach((n,k)=>add(n,amounts[k][0],amounts[k][1]));
+  /* read column by column: a run of names, then the amounts. With two columns
+     the amounts come twice as many, one column after the other. */
+  if(names.length){
+    let col=null;
+    if(amounts.length===names.length) col=amounts.map(pick);
+    else if(amounts.length===2*names.length){
+      const a=amounts.slice(0,names.length).map(x=>x[0]), b=amounts.slice(names.length).map(x=>x[0]);
+      const k=svCol>=0?svCol:(a[0][0]<=b[0][0]?0:1);
+      col=(k===0?a:b);
+    }
+    if(col) names.forEach((n,k)=>{ if(n) add(n,col[k]); });
+  }
   return out;
 }
 
