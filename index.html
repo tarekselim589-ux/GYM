@@ -1309,7 +1309,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-7";
+const APP_V="2026.12.03-8";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4626,9 +4626,10 @@ async function offSuppLookup(c){
 }
 /* ---- reading the label text ----
    The phone's camera copies the Supplement Facts panel as text (Live Text on
-   iPhone). The amounts come out either on the same line as their name
-   ("Zinc (as ...) 30 mg 273%") or, when the table is read column by column,
-   as a run of names and then a run of amounts; both are handled. A label
+   iPhone). The amounts come out on the same line as their name ("Zinc (as
+   ...) 30 mg 273%"), on the lines under it (the iPhone puts each column's
+   amount on a line of its own), or, when the table is read column by column,
+   as a run of names and then a run of amounts; all three are handled. A label
    with a per-100 g column beside the per-serving one gives the serving
    column. Anything in brackets (even over several lines), "of which" parts,
    %DV, headers and the nutrition-panel rows are skipped. Decimal commas,
@@ -4676,10 +4677,16 @@ function spParse(raw){
     return A[0][0]<=A[1][0]?A[0]:A[1];
   };
   const amtRx=new RegExp("(\\d+(?:\\.\\d+)?)\\s*"+SP_UNIT_RX+"(?![A-Za-z\\u0600-\\u06FF])","gi");
-  const names=[], amounts=[], seen={};
+  const seen={};
   const add=(n,a)=>{ const key=n.toLowerCase(); if(seen[key]||out.ing.length>=30) return; seen[key]=1;
     out.ing.push({n:n,q:Math.round(a[0]*1000)/1000,u:a[1]}); };
-  let depth=0;                                                  /* brackets can run over several lines */
+  /* Each name opens an item, and the amounts on its line or on the lines under it
+     (up to the next name) belong to it. That covers a name with its amounts on one
+     line and the iPhone's way of putting the name, then each column's amount, on
+     lines of their own. An "of which" part or a nutrition-panel row opens an item
+     too, so its amounts are not handed to the line above. */
+  const items=[], loose=[];
+  let cur=null, depth=0;                                        /* brackets can run over several lines */
   t.split("\n").forEach(line=>{
     let L="";
     for(const ch of line){
@@ -4692,26 +4699,51 @@ function spParse(raw){
     const part=SP_PART.test(L);
     const A=[]; let m; amtRx.lastIndex=0;
     while((m=amtRx.exec(L))) A.push([+m[1],spUnitOf(m[2]),m.index]);
-    if(A.length){
-      const nm=spLblName(L.slice(0,A[0][2]));
-      if(nm&&nm.skip) return;
-      if(nm){ if(!part) add(nm.n,pick(A)); return; }
-      if(!/[A-Za-z؀-ۿ]{2}/.test(L.slice(0,A[0][2]))) amounts.push(A);
+    const pre=A.length?L.slice(0,A[0][2]):L;
+    if(!/[A-Za-z؀-ۿ]{2}/.test(pre)){                  /* amounts alone on the line */
+      if(A.length){ if(cur) cur.L.push(A); else loose.push(A); }
       return;
     }
-    if(/[A-Za-z؀-ۿ]{2}/.test(L)){ const nm=spLblName(L); if(nm&&!nm.skip) names.push(part?null:nm.n); }
+    const nm=spLblName(pre);
+    if(!nm){ cur=null; return; }                                /* a line of text, not a content */
+    cur={n:(nm.skip||part)?null:nm.n,skip:!!nm.skip,same:A.length>0,L:A.length?[A]:[]};
+    items.push(cur);
   });
-  /* read column by column: a run of names, then the amounts. With two columns
-     the amounts come twice as many, one column after the other. */
-  if(names.length){
+  const named=items.filter(x=>!x.skip);
+  const withAmt=named.filter(x=>x.L.length);
+  const last=named[named.length-1];
+  /* read column by column: a run of names, then every amount after the last
+     name. With two columns the amounts come twice as many, one column after the other. */
+  if(named.length>=2&&(withAmt.length===0||(withAmt.length===1&&withAmt[0]===last&&!last.same))){
+    const amounts=loose.concat(last.L);
     let col=null;
-    if(amounts.length===names.length) col=amounts.map(pick);
-    else if(amounts.length===2*names.length){
-      const a=amounts.slice(0,names.length).map(x=>x[0]), b=amounts.slice(names.length).map(x=>x[0]);
+    if(amounts.length===named.length) col=amounts.map(pick);
+    else if(amounts.length===2*named.length){
+      const a=amounts.slice(0,named.length).map(x=>x[0]), b=amounts.slice(named.length).map(x=>x[0]);
       const k=svCol>=0?svCol:(a[0][0]<=b[0][0]?0:1);
       col=(k===0?a:b);
     }
-    if(col) names.forEach((n,k)=>{ if(n) add(n,col[k]); });
+    if(col) named.forEach((x,k)=>{ if(x.n) add(x.n,col[k]); });
+  }else{
+    /* per serving over per 100 g, from the rows that carry both (10.6 g a serving: 0.106) */
+    const R=[];
+    named.forEach(x=>{ const A=[].concat(...x.L);
+      if(A.length>=2&&A[0][1]===A[1][1]&&A[0][0]>0&&A[1][0]>0){ const s=pick(A), o=s===A[0]?A[1]:A[0]; R.push(s[0]/o[0]); } });
+    R.sort((a,b)=>a-b);
+    const ratio=R.length>=2?R[Math.floor(R.length/2)]:0;
+    items.forEach((x,k)=>{
+      if(x.skip||!x.n||!x.L.length) return;
+      const A=[].concat(...x.L), nx=items[k+1];
+      /* an "of which" part copied under it can carry its serving amount: take the
+         number there that fits the ratio, or work it out if none does */
+      if(A.length===1&&ratio>0&&ratio<1&&nx&&!nx.skip&&!nx.n&&nx.L.length){
+        const want=A[0][0]*ratio;
+        const c=[].concat(...nx.L).filter(a=>a[1]===A[0][1]).sort((a,b)=>Math.abs(a[0]-want)-Math.abs(b[0]-want))[0];
+        add(x.n,(c&&Math.abs(c[0]-want)<=want*0.1)?c:[Math.round(want*10)/10,A[0][1]]);
+        return;
+      }
+      add(x.n,pick(A));
+    });
   }
   return out;
 }
