@@ -557,6 +557,29 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .tile.food .m{display:flex;gap:9px;margin-top:8px}
   #g4 .tile.food .m span{font-size:10.5px;color:#A9C1CD;font-variant-numeric:tabular-nums}
   #g4 .tile.food .m i{font-style:normal;color:var(--chalk);font-weight:700}
+  /* supplements: the home tile, the tick rows and the 7-day dots */
+  #g4 .tile.sup{grid-column:1/-1;min-height:0}
+  #g4 .spr{width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;
+    background:var(--surface);padding:13px 14px;margin:9px 0;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
+  #g4 .spr:active{border-color:rgba(76,220,214,.5)}
+  #g4 .spr .ck{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);
+    display:grid;place-items:center;font-size:13px;font-weight:800;color:#0A3B39}
+  #g4 .spr.on .ck{background:var(--aqua);border-color:var(--aqua)}
+  #g4 .spr.part .ck{border-color:var(--aqua);color:var(--aqua)}
+  #g4 .spr .spb{flex:1;min-width:0}
+  #g4 .spr .spn{display:block;font-size:15.5px;font-weight:650;line-height:1.3}
+  #g4 .spr .spd{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  #g4 .spr .spl{flex:0 0 auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #g4 .spr .spl.low{color:var(--amber);font-weight:700}
+  #g4 .spwk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  #g4 .spwk .spn{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #g4 .spwk .dots{display:flex;gap:6px;direction:ltr;flex:0 0 auto}
+  #g4 .spwk .dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line)}
+  #g4 .spwk .dots i.on{background:var(--aqua);border-color:var(--aqua)}
+  #g4 .spwk .dots i.half{background:linear-gradient(90deg,var(--aqua) 50%,transparent 50%);border-color:var(--aqua)}
+  #g4 .spwk .dots i.na{opacity:.25;border-style:dashed}
+  #g4 .addex:disabled{opacity:.45;cursor:default}
+  #g4[dir=rtl] .spr{text-align:right}
   #g4 .wkline{margin-top:12px;display:flex;align-items:center;gap:9px;border:1px solid var(--line);
     border-radius:12px;background:var(--surface);padding:12px 14px}
   #g4 .wkline .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
@@ -1274,7 +1297,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-1";
+const APP_V="2026.12.03-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3175,6 +3198,20 @@ function homeView(){
     '<div class="dn">'+tr("Body","الجسم")+'</div><div class="sp">'+tr("Weight","الوزن")+'</div>'+
     '<div class="ft">'+(lw?'<b>'+r1(lw.v)+'</b>'+tr(' kg',' كيلو')+' · '+fmt(lw.d):tr('no weigh-in yet','لسه موزنتش'))+'</div></button>';
 
+  /* supplements: not on a ready program, which is nobody's daily routine */
+  let supp="";
+  if(!(ACC.mode==="view"&&ACC.tpl)){
+    const S=suppsOf(), dn=spDone(), low=S.filter(spLow);
+    const sb=low.length?'<span class="badge due">'+tr("LOW","قرّب يخلص")+'</span>'
+      :(S.length&&dn===S.length?'<span class="badge ok">'+tr("DONE","تمام")+'</span>':'');
+    supp='<button class="tile sup" style="--mc:#86E8E2" onclick="GYM4.go(\'sp\')">'+sb+
+      '<div class="dn">'+tr("Supplements","المكملات")+'</div><div class="sp">'+tr("Daily","كل يوم")+'</div>'+
+      '<div class="ft">'+(S.length
+        ? '<b>'+dn+'/'+S.length+'</b>'+tr(' taken today',' اتاخدوا النهارده')+
+          (low.length?' · '+tr("running low: ","قرّب يخلص: ")+low.map(x=>esc(x.n||"?")).join(isAR()?"، ":", "):'')
+        : tr("none added yet","لسه مضفتش مكملات"))+'</div></button>';
+  }
+
   /* the week in one line */
   const v1=weekVol(0), v0=weekVol(1);
   let wl="";
@@ -3189,7 +3226,7 @@ function homeView(){
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
-    '<h3 class="hh">'+tr("Today","النهارده")+'</h3><div class="hgrid">'+food+plan_+stats+body+'</div>'+
+    '<h3 class="hh">'+tr("Today","النهارده")+'</h3><div class="hgrid">'+food+plan_+stats+body+supp+'</div>'+
     wl+'</div>';
 }
 
@@ -3384,6 +3421,13 @@ function render(){
     $("g4h1").textContent="Body";
     $("g4h2").textContent="Weight and measurements";
     m.innerHTML=warn+backupBanner()+bodyView(); return;
+  }
+  if(day==="sp"){
+    const S=suppsOf();
+    $("g4h1").textContent=tr("Supplements","المكملات");
+    $("g4h2").textContent=editing?tr("Editing, "+S.length+" supplements","تعديل، "+S.length+" مكملات")
+      :fmt(gymIso())+" · "+tr(spDone()+" of "+S.length+" taken",spDone()+" من "+S.length+" اتاخدوا");
+    m.innerHTML=warn+suppView(); return;
   }
   if(day==="mu"){
     $("g4h1").textContent="Muscles";
@@ -4432,6 +4476,107 @@ function bodyView(){
     '<h3>Measurements, weekly</h3>'+mstat+minputs+mrows+charts;
 }
 
+/* ================= supplements =================
+   What he takes besides food: a name, a free-text dose, how many times a day,
+   and optionally how many doses are left in the tub. Each tick is filed under
+   the training day (5am to 5am), so a late dose after midnight still counts
+   for the day it belongs to. Ticks are kept for 60 days, like the food log.
+   Nothing here touches food, calories or protein: powders belong in Food. */
+const SP_LOW=5;                      // days of stock left that count as running low
+const SP_KEEP=60;                    // days of ticks kept
+const suppsOf=()=>Array.isArray(store.supps)?store.supps:[];
+const spPer=x=>Math.max(1,Math.min(4,Math.round(+x.per)||1));
+const spLeft=x=>(x.left===""||x.left===null||x.left===undefined||!isFinite(+x.left))?null:Math.max(0,Math.round(+x.left));
+const spTub=x=>(+x.tub>0&&isFinite(+x.tub))?Math.round(+x.tub):0;
+const spLog=()=>(store.suppLog&&typeof store.suppLog==="object"&&!Array.isArray(store.suppLog))?store.suppLog:(store.suppLog={});
+const spCnt=(d,id)=>{ const o=spLog()[d]; return (o&&+o[id]>0)?Math.round(+o[id]):0; };
+const spLow=x=>{ const l=spLeft(x); return l!==null&&l<=spPer(x)*SP_LOW; };
+const spDone=()=>{ const d=gymIso(); return suppsOf().filter(x=>spCnt(d,x.id)>=spPer(x)).length; };
+function spTrim(){
+  const L=spLog(), k=Object.keys(L).sort();
+  k.forEach(d=>{ if(!L[d]||typeof L[d]!=="object"||!Object.keys(L[d]).length) delete L[d]; });
+  const left=Object.keys(L).sort();
+  while(left.length>SP_KEEP) delete L[left.shift()];
+}
+
+function suppView(){
+  if(editing) return suppEditView();
+  const S=suppsOf(), d=gymIso();
+  const add='<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
+  if(!S.length) return '<div class="hint">'+tr("No supplements yet. Add the ones you take, then tick each one off when you take it.",
+    "لسه مفيش مكملات. ضيف اللي بتاخده، وبعدين علّم على كل واحد لما تاخده.")+'</div>'+add;
+
+  const low=S.filter(spLow);
+  let h=low.length?'<div class="warn">'+tr("Running low: ","قرّب يخلص: ")+'<b>'+
+    low.map(x=>esc(x.n||"?")).join(isAR()?"، ":", ")+'</b>. '+tr("Time to buy more.","وقت تشتري غيره.")+'</div>':'';
+
+  h+=S.map(x=>{
+    const per=spPer(x), c=Math.min(spCnt(d,x.id),per), l=spLeft(x);
+    const cls=c>=per?" on":c>0?" part":"";
+    const ck=c>=per?"✓":(c>0?String(c):"");
+    const sub=[x.dose?esc(x.dose):"",per>1?tr(c+" of "+per+" today",c+" من "+per+" النهارده"):""].filter(Boolean).join(" · ");
+    const left=l===null?"":'<span class="spl'+(spLow(x)?' low':'')+'">'+
+      (l===0?tr("none left","خلص"):tr(l+" left","فاضل "+l))+'</span>';
+    return '<button class="spr'+cls+'" onclick="GYM4.spTap(\''+x.id+'\')"><span class="ck">'+ck+'</span>'+
+      '<span class="spb"><span class="spn">'+esc(x.n||tr("No name","من غير اسم"))+'</span>'+
+      (sub?'<span class="spd">'+sub+'</span>':'')+'</span>'+left+'</button>';
+  }).join("");
+  h+='<p class="verdict" style="margin-top:6px">'+tr("Tap one to tick it off. Tap a finished one again to clear today's tick.",
+    "دوس على المكمل عشان تعلّم عليه. لو دوست على واحد متعلّم عليه، علامة النهارده بتتشال.")+'</p>';
+
+  /* the last 7 training days, oldest on the left; a day before it was added is not a miss */
+  const g=gymNow(), days=[];
+  for(let i=6;i>=0;i--) days.push(iso(new Date(g.getFullYear(),g.getMonth(),g.getDate()-i)));
+  h+='<h3>'+tr("Last 7 days","آخر 7 أيام")+'</h3>'+S.map(x=>{
+    const per=spPer(x), since=x.since||"";
+    return '<div class="spwk"><span class="spn">'+esc(x.n||tr("No name","من غير اسم"))+'</span><span class="dots">'+
+      days.map(dd=>{
+        const c=spCnt(dd,x.id);
+        const k=c>=per?"on":c>0?"half":(since&&dd<since)?"na":"";
+        return '<i'+(k?' class="'+k+'"':'')+'></i>';
+      }).join("")+'</span></div>';
+  }).join("")+
+  '<p class="verdict" style="margin-top:10px">'+tr("Oldest on the left, today on the right. Half a dot: some of the day's doses.",
+    "الأقدم على الشمال، والنهارده على اليمين. نص دايرة يعني أخدت جزء من جرعات اليوم.")+'</p>';
+  return h+add;
+}
+
+function suppEditView(){
+  const S=suppsOf();
+  let h='<div class="hint">'+tr("Dose is free text, like 5 g or 2 caps. Left is how many doses are in the tub now, and each tick takes one off. Leave it empty if you do not want to track stock.",
+    "الجرعة اكتبها زي ما تحب، زي 5 جم أو 2 كبسولة. «فاضل» يعني كام جرعة في العلبة دلوقتي، وكل علامة بتنقّص واحدة. سيبها فاضية لو مش عايز تتابع المخزون.")+'</div>';
+  h+=S.map((x,i)=>{
+    if(confirmId===x.id)
+      return '<section class="ex"><div class="confirm">'+
+        '<p>'+tr('Delete <b>'+esc(x.n||"this supplement")+'</b>? Its ticks go with it.','تمسح <b>'+esc(x.n||"المكمل ده")+'</b>؟ علاماته هتتمسح معاه.')+'</p><div class="row">'+
+        '<button class="yes" onclick="GYM4.spDel('+i+')">'+tr("Delete","امسح")+'</button>'+
+        '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>';
+    const l=spLeft(x), t=spTub(x);
+    return '<section class="ex"><div class="erow">'+
+        '<input class="nm" type="text" value="'+esc(x.n||"")+'" placeholder="'+tr("Name, e.g. Creatine","الاسم، مثلاً كرياتين")+'" '+
+          'onchange="GYM4.spSet('+i+',\'n\',this.value)" aria-label="Name">'+
+        '<button class="ebtn" onclick="GYM4.spAsk(\''+x.id+'\')" aria-label="Delete">×</button>'+
+      '</div>'+
+      '<div class="egrid two">'+
+        '<div><label>'+tr("Dose","الجرعة")+'</label><input type="text" value="'+esc(x.dose||"")+'" placeholder="'+tr("5 g","5 جم")+'" '+
+          'onchange="GYM4.spSet('+i+',\'dose\',this.value)"></div>'+
+        '<div><label>'+tr("Times a day","كام مرة في اليوم")+'</label><select onchange="GYM4.spSet('+i+',\'per\',this.value)">'+
+          [1,2,3,4].map(k=>'<option value="'+k+'"'+(spPer(x)===k?' selected':'')+'>'+k+'</option>').join("")+'</select></div>'+
+      '</div>'+
+      '<div class="egrid two">'+
+        '<div><label>'+tr("Left in the tub","فاضل في العلبة")+'</label><input type="text" inputmode="numeric" id="g4spl'+i+'" value="'+(l===null?"":l)+'" placeholder="–" '+
+          'onchange="GYM4.spSet('+i+',\'left\',this.value)"></div>'+
+        '<div><label>'+tr("Doses per tub","جرعات العلبة")+'</label><input type="text" inputmode="numeric" value="'+(t||"")+'" placeholder="–" '+
+          'onchange="GYM4.spSet('+i+',\'tub\',this.value)"></div>'+
+      '</div>'+
+      '<button class="addex" style="margin-top:2px" id="g4spt'+i+'" onclick="GYM4.spRefill('+i+')"'+(t?'':' disabled')+'>'+
+        spTubLabel(t)+'</button>'+
+    '</section>';
+  }).join("");
+  return h+'<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
+}
+const spTubLabel=t=>t?tr("+ New tub (+"+t+")","+ علبة جديدة (+"+t+")"):tr("+ New tub: fill in doses per tub first","+ علبة جديدة: اكتب جرعات العلبة الأول");
+
 /* ================= sheets ================= */
 /* ---------- what you see the moment the day closes ---------- */
 function finishBody(){
@@ -4564,7 +4709,7 @@ function fsheet(title,sub,top,body){
      (names, notes, labels), which is always escaped where it is shown.
    Real data never holds those characters there, so a normal log is untouched. */
 const SAFE_ID=/^[A-Za-z0-9_-]{1,80}$/;
-const FREE_TEXT={n:1,why:1,label:1,day:1,short:1,c:1,h:1,name:1};
+const FREE_TEXT={n:1,why:1,label:1,day:1,short:1,c:1,h:1,name:1,dose:1};
 function cleanStore(){
   if(!store||typeof store!=="object"||Array.isArray(store)){ store={}; return; }
   const days=(store.days&&typeof store.days==="object")?store.days:null;
@@ -4586,6 +4731,13 @@ function cleanStore(){
   });
   (Array.isArray(store.lib)?store.lib:[]).forEach(x=>fix(x));
   (Array.isArray(store.combo)?store.combo:[]).forEach(x=>fix(x));
+  /* a supplement's ticks are filed under its id, so they follow it */
+  (Array.isArray(store.supps)?store.supps:[]).forEach(x=>fix(x,(old,nw)=>{
+    const L=store.suppLog;
+    if(L&&typeof L==="object") Object.keys(L).forEach(d=>{
+      const o=L[d]; if(o&&typeof o==="object"&&old in o){ o[nw]=o[old]; delete o[old]; }
+    });
+  }));
   const walk=(v,key)=>{
     if(typeof v==="string") return FREE_TEXT[key]?v:v.replace(/[<>"'`\\]/g,"");
     if(Array.isArray(v)){ for(let i=0;i<v.length;i++) v[i]=walk(v[i],key); return v; }
@@ -4645,6 +4797,9 @@ function normalize(){
   if(!store.days) store.days={};
   if(!store.weights) store.weights=[];
   if(!store.measures) store.measures=[];
+  if(!Array.isArray(store.supps)) store.supps=[];
+  store.supps=store.supps.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&x.id);
+  spLog(); spTrim();
   /* one-off: the tick-a-meal list is replaced by a weighed food log. Runs once,
      so a list the user has since edited is never rebuilt. */
   store.mig=store.mig||{};
@@ -4998,7 +5153,7 @@ function normalize(){
 /* Merge a backup into what is already here: add what is missing, never
    overwrite and never delete. Returns counts of what was added. */
 function mergeIn(d){
-  const n={ex:0,sessions:0,sets:0,weights:0,measures:0,lib:0,eat:0,days:0};
+  const n={ex:0,sessions:0,sets:0,weights:0,measures:0,lib:0,eat:0,days:0,supps:0};
   const clone=x=>JSON.parse(JSON.stringify(x));
 
   if(Array.isArray(d.program)){
@@ -5124,6 +5279,24 @@ function mergeIn(d){
   if(d.eatNow&&Array.isArray(d.eatNow.rows)&&d.eatNow.rows.length
      &&!(store.eatNow&&Array.isArray(store.eatNow.rows)&&store.eatNow.rows.length)){
     store.eatNow=clone(d.eatNow); n.eat+=d.eatNow.rows.length;
+  }
+
+  /* supplements: add the ones missing here, and the ticks of days not ticked here */
+  if(Array.isArray(d.supps)){
+    if(!Array.isArray(store.supps)) store.supps=[];
+    d.supps.forEach(x=>{
+      if(x&&typeof x==="object"&&x.id&&!store.supps.some(y=>y.id===x.id)){ store.supps.push(clone(x)); n.supps++; }
+    });
+  }
+  if(d.suppLog&&typeof d.suppLog==="object"&&!Array.isArray(d.suppLog)){
+    const L=spLog();
+    Object.keys(d.suppLog).forEach(dt=>{
+      const inc=d.suppLog[dt]; if(!/^\d{4}-\d\d-\d\d$/.test(dt)||!inc||typeof inc!=="object") return;
+      const cur=(L[dt]&&typeof L[dt]==="object")?L[dt]:{};
+      Object.keys(inc).forEach(id=>{ if(!(id in cur)&&+inc[id]>0) cur[id]=Math.round(+inc[id]); });
+      if(Object.keys(cur).length) L[dt]=cur;
+    });
+    spTrim();
   }
 
   if(d.bk) store.bk=Math.max(store.bk||0,d.bk);
@@ -5653,6 +5826,47 @@ const API={
   },
   ask(i){ confirmId=plan().ex[i].id; render(); },
   cancel(){ confirmId=null; render(); },
+  /* ---- supplements ---- */
+  spNew(){
+    if(!Array.isArray(store.supps)) store.supps=[];
+    store.supps.push({id:uid(),n:"",dose:"",per:1,left:"",tub:"",since:gymIso()});
+    editing=true; confirmId=null; save(); render();
+    const f=document.querySelectorAll("#g4 .erow .nm"); if(f.length) f[f.length-1].focus();
+  },
+  spSet(i,k,v){
+    const x=suppsOf()[i]; if(!x) return;
+    if(k==="n"||k==="dose") x[k]=String(v||"").trim().slice(0,60);
+    else if(k==="per") x.per=Math.max(1,Math.min(4,Math.round(+v)||1));
+    else if(k==="left"||k==="tub"){
+      const t=String(v||"").trim();
+      x[k]=(t===""||!isFinite(+t))?"":Math.max(0,Math.min(9999,Math.round(+t)));
+      if(k==="tub"){ const b=$("g4spt"+i); if(b){ b.disabled=!spTub(x); b.textContent=spTubLabel(spTub(x)); } }
+    }
+    save();
+  },
+  /* one tap = one dose, and the tub loses one. A finished one tapped again
+     clears today's ticks and puts those doses back in the tub. */
+  spTap(id){
+    if(editing) return;
+    const x=suppsOf().find(s=>s.id===id); if(!x) return;
+    const L=spLog(), d=gymIso(), per=spPer(x), c=Math.min(spCnt(d,id),per), l=spLeft(x);
+    const o=L[d]=(L[d]&&typeof L[d]==="object")?L[d]:{};
+    if(c>=per){ delete o[id]; if(l!==null) x.left=l+c; }
+    else{ o[id]=c+1; if(l!==null) x.left=Math.max(0,l-1); }
+    spTrim(); save(); render();
+  },
+  spAsk(id){ if(suppsOf().some(x=>x.id===id)){ confirmId=id; render(); } },
+  spDel(i){
+    const x=suppsOf()[i]; if(!x) return;
+    store.supps.splice(i,1);
+    const L=spLog(); Object.keys(L).forEach(d=>{ if(L[d]&&typeof L[d]==="object") delete L[d][x.id]; });
+    spTrim(); confirmId=null; save(); render();
+  },
+  spRefill(i){
+    const x=suppsOf()[i], t=x?spTub(x):0; if(!t) return;
+    x.left=(spLeft(x)||0)+t; save();
+    const f=$("g4spl"+i); if(f) f.value=x.left;
+  },
   /* Out of the day, not out of the file: the sets stay filed under its id,
      waiting on the bench until he wants it back. */
   remove(i){
@@ -6613,6 +6827,7 @@ const API={
     if(n.ex) bits.push(n.ex+" exercise"+(n.ex>1?"s":""));
     if(n.lib) bits.push(n.lib+" food item"+(n.lib>1?"s":""));
     if(n.eat) bits.push(n.eat+" food entr"+(n.eat>1?"ies":"y"));
+    if(n.supps) bits.push(n.supps+" supplement"+(n.supps>1?"s":""));
     closeAll(); render();
     sheet('<h2>Restored</h2><p class="sub">'+(bits.length
       ? 'Added '+bits.join(", ")+' from '+fmt(d)+'. Nothing was changed or deleted.'
@@ -6672,6 +6887,7 @@ const API={
       if(n.weights) bits.push(n.weights+" weigh-in"+(n.weights>1?"s":""));
       if(n.measures) bits.push(n.measures+" measurement"+(n.measures>1?"s":""));
       if(n.eat) bits.push(n.eat+" food entr"+(n.eat>1?"ies":"y"));
+      if(n.supps) bits.push(n.supps+" supplement"+(n.supps>1?"s":""));
       if(msg) msg.innerHTML=bits.length
         ? "Added "+bits.join(", ")+". Nothing was deleted."
         : "That backup was already here. Nothing changed.";
