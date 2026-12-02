@@ -558,7 +558,6 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .tile.food .m span{font-size:10.5px;color:#A9C1CD;font-variant-numeric:tabular-nums}
   #g4 .tile.food .m i{font-style:normal;color:var(--chalk);font-weight:700}
   /* supplements: the home tile, the tick rows and the 7-day dots */
-  #g4 .tile.sup{grid-column:1/-1;min-height:0}
   #g4 .spr{width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;
     background:var(--surface);padding:13px 14px;margin:9px 0;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
   #g4 .spr:active{border-color:rgba(76,220,214,.5)}
@@ -1297,7 +1296,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-2";
+const APP_V="2026.12.03-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3207,8 +3206,7 @@ function homeView(){
     supp='<button class="tile sup" style="--mc:#86E8E2" onclick="GYM4.go(\'sp\')">'+sb+
       '<div class="dn">'+tr("Supplements","المكملات")+'</div><div class="sp">'+tr("Daily","كل يوم")+'</div>'+
       '<div class="ft">'+(S.length
-        ? '<b>'+dn+'/'+S.length+'</b>'+tr(' taken today',' اتاخدوا النهارده')+
-          (low.length?' · '+tr("running low: ","قرّب يخلص: ")+low.map(x=>esc(x.n||"?")).join(isAR()?"، ":", "):'')
+        ? '<b>'+dn+'/'+S.length+'</b>'+tr(' taken today',' اتاخدوا النهارده')
         : tr("none added yet","لسه مضفتش مكملات"))+'</div></button>';
   }
 
@@ -3226,7 +3224,7 @@ function homeView(){
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
-    '<h3 class="hh">'+tr("Today","النهارده")+'</h3><div class="hgrid">'+food+plan_+stats+body+supp+'</div>'+
+    '<h3 class="hh">'+tr("Today","النهارده")+'</h3><div class="hgrid">'+food+plan_+supp+stats+body+'</div>'+
     wl+'</div>';
 }
 
