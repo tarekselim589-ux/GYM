@@ -1274,7 +1274,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.02-1";
+const APP_V="2026.12.03-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4165,6 +4165,8 @@ const MF=[
   ["thighR","Thigh R",0,"+"],["thighL","Thigh L",0,"+"],
   ["calfR","Calf R",0,"+"],["calfL","Calf L",0,"+"]
 ];
+/* a field's name on screen: in Arabic it reuses the "(cm)" label's wording, without the unit */
+const mfName=f=>isAR()&&TX_AR[f[1]+" (cm)"]?TX_AR[f[1]+" (cm)"].replace(" (سم)",""):f[1];
 /* records saved before the left/right split used these keys */
 const MOLD={armR:"arm",thighR:"thigh",calfR:"calf"};
 function mval(rec,k){
@@ -4227,7 +4229,8 @@ async function dailySnap(){
 
 function measureReport(cur,ref,days){
   if(!cur) return "";
-  if(!ref) return '<div class="rep"><p>First set saved. The report needs a second measurement to compare against.</p></div>';
+  if(!ref) return '<div class="rep"><p>'+tr('First set saved. The report needs a second measurement to compare against.',
+    'أول قياس اتحفظ. التقرير محتاج قياس تاني يقارن بيه.')+'</p></div>';
   const P=[];
   const g=k=>{ const a=mval(ref,k), b=mval(cur,k); return (a!==null&&b!==null)?b-a:null; };
   const wk=Math.max(days,1)/7;
@@ -4237,49 +4240,67 @@ function measureReport(cur,ref,days){
   const kNow=wNear(cur.d), kRef=wNear(ref.d);
   const dKg=(kNow!==null&&kRef!==null)?kNow-kRef:null;
 
-  P.push('<p>Comparing <b>'+fmt(cur.d)+'</b> with <b>'+fmt(ref.d)+'</b>, '+days+' days apart.'+
-    (days<10?' Short window: week-to-week noise is bigger than real change, so read this as a hint and trust the four-week gap.':'')+'</p>');
+  P.push('<p>'+tr('Comparing <b>'+fmt(cur.d)+'</b> with <b>'+fmt(ref.d)+'</b>, '+days+' days apart.'+
+    (days<10?' Short window: week-to-week noise is bigger than real change, so read this as a hint and trust the four-week gap.':''),
+    'مقارنة <b>'+fmt(cur.d)+'</b> بـ <b>'+fmt(ref.d)+'</b>، بينهم '+days+' يوم.'+
+    (days<10?' المدة قصيرة: التذبذب من أسبوع للتاني أكبر من التغيير الحقيقي، فاعتبر ده مؤشر بس، واعتمد على فرق الأربع أسابيع.':''))+'</p>');
 
   if(limb.filter(x=>Math.abs(x)>1.5).length)
-    P.push('<p class="warn"><b>Check that measurement.</b> An arm or thigh moved more than 1.5 cm. Limbs do not change that fast. Measure again before reading anything into it.</p>');
+    P.push('<p class="warn">'+tr('<b>Check that measurement.</b> An arm or thigh moved more than 1.5 cm. Limbs do not change that fast. Measure again before reading anything into it.',
+      '<b>راجع القياس ده.</b> دراع أو فخذ اتغيّر أكتر من 1.5 سم. الدراع والفخذ مابيتغيروش بالسرعة دي. قيس تاني قبل ما تبني عليه أي حاجة.')+'</p>');
   if(dWa!==null&&Math.abs(dWa)/wk>1.2)
-    P.push('<p class="warn"><b>The waist moved a lot.</b> More than 1.2 cm a week is water, a different tape position, or a very aggressive deficit.</p>');
+    P.push('<p class="warn">'+tr('<b>The waist moved a lot.</b> More than 1.2 cm a week is water, a different tape position, or a very aggressive deficit.',
+      '<b>الوسط اتغيّر كتير.</b> أكتر من 1.2 سم في الأسبوع يبقى مية، أو المازورة اتحطت في مكان تاني، أو عجز سعرات كبير قوي.')+'</p>');
 
   if(dWa!==null&&dKg!==null){
     const wD=dWa<=-0.3, wF=Math.abs(dWa)<0.3, wU=dWa>=0.3;
     const kD=dKg<=-0.3, kF=Math.abs(dKg)<0.3, kU=dKg>=0.3;
-    if(wD&&kD) P.push('<p class="good"><b>Fat loss, on track.</b> Waist down '+Math.abs(dWa).toFixed(1)+' cm, weight down '+Math.abs(dKg).toFixed(1)+' kg. That is the pattern you want.</p>');
-    else if(kD&&wF) P.push('<p><b>Weight down, waist flat.</b> Most of that is water and glycogen rather than fat. Give it two more weeks before changing anything.</p>');
-    else if(kF&&wD) P.push('<p class="good"><b>Recomposition.</b> The waist came down while the scale held. Fat off, muscle on. Leave the intake alone.</p>');
-    else if(kU&&wU) P.push('<p class="warn"><b>Gaining fat.</b> Waist and weight both up: you are above maintenance. Cut about 300 calories a day.</p>');
-    else if(kF&&wF) P.push('<p class="warn"><b>Nothing is moving.</b> Neither the waist nor the scale changed, so the deficit is not there. Cut about 300 calories a day, or add walking.</p>');
-    else if(kD&&wU) P.push('<p class="warn"><b>These two disagree.</b> Weight down with the waist up is not normal. Re-measure at the navel, relaxed, without pulling the tape.</p>');
+    if(wD&&kD) P.push('<p class="good">'+tr('<b>Fat loss, on track.</b> Waist down '+Math.abs(dWa).toFixed(1)+' cm, weight down '+Math.abs(dKg).toFixed(1)+' kg. That is the pattern you want.',
+      '<b>بتخس دهون، ماشي صح.</b> الوسط نزل '+Math.abs(dWa).toFixed(1)+' سم، والوزن نزل '+Math.abs(dKg).toFixed(1)+' كيلو. ده بالظبط اللي إنت عايزه.')+'</p>');
+    else if(kD&&wF) P.push('<p>'+tr('<b>Weight down, waist flat.</b> Most of that is water and glycogen rather than fat. Give it two more weeks before changing anything.',
+      '<b>الوزن نزل، والوسط ثابت.</b> معظم ده مية وجلايكوجين مش دهون. استنى أسبوعين كمان قبل ما تغيّر أي حاجة.')+'</p>');
+    else if(kF&&wD) P.push('<p class="good">'+tr('<b>Recomposition.</b> The waist came down while the scale held. Fat off, muscle on. Leave the intake alone.',
+      '<b>بتعيد تشكيل جسمك.</b> الوسط نزل والميزان ثابت. دهون بتروح وعضل بيزيد. سيب الأكل زي ما هو.')+'</p>');
+    else if(kU&&wU) P.push('<p class="warn">'+tr('<b>Gaining fat.</b> Waist and weight both up: you are above maintenance. Cut about 300 calories a day.',
+      '<b>بتزيد دهون.</b> الوسط والوزن الاتنين زادوا: إنت فوق سعرات الثبات. قلّل حوالي 300 سعر في اليوم.')+'</p>');
+    else if(kF&&wF) P.push('<p class="warn">'+tr('<b>Nothing is moving.</b> Neither the waist nor the scale changed, so the deficit is not there. Cut about 300 calories a day, or add walking.',
+      '<b>مفيش حاجة بتتحرك.</b> لا الوسط ولا الميزان اتغيّروا، يبقى مفيش عجز سعرات. قلّل حوالي 300 سعر في اليوم، أو زوّد مشي.')+'</p>');
+    else if(kD&&wU) P.push('<p class="warn">'+tr('<b>These two disagree.</b> Weight down with the waist up is not normal. Re-measure at the navel, relaxed, without pulling the tape.',
+      '<b>الرقمين دول مش راكبين على بعض.</b> الوزن ينزل والوسط يزيد ده مش طبيعي. قيس تاني عند السُرّة، وإنت مرتاح، من غير ما تشد المازورة.')+'</p>');
   } else if(dWa!==null){
-    P.push('<p><b>Waist '+(dWa<0?"down ":"up ")+Math.abs(dWa).toFixed(1)+' cm.</b> Log your weight on measurement day and the report can tell you whether that is fat or water.</p>');
+    P.push('<p>'+tr('<b>Waist '+(dWa<0?"down ":"up ")+Math.abs(dWa).toFixed(1)+' cm.</b> Log your weight on measurement day and the report can tell you whether that is fat or water.',
+      '<b>الوسط '+(dWa<0?"نزل ":"زاد ")+Math.abs(dWa).toFixed(1)+' سم.</b> سجّل وزنك يوم القياس والتقرير يقدر يقولك ده دهون ولا مية.')+'</p>');
   }
 
   if(dKg!==null&&wk>=0.8){
     const gw=Math.round((dKg/wk)*1000);
-    if(gw<=-350&&gw>=-700) P.push('<p class="good"><b>The rate is right.</b> '+Math.abs(gw)+' g a week is the band that keeps muscle.</p>');
-    else if(gw<-700) P.push('<p class="warn"><b>Too fast.</b> '+Math.abs(gw)+' g a week. Past 700 g you pay in muscle, more so on short sleep. Add 200-300 calories a day.</p>');
-    else if(gw<0) P.push('<p><b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.</p>');
+    if(gw<=-350&&gw>=-700) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week is the band that keeps muscle.',
+      '<b>السرعة مظبوطة.</b> '+Math.abs(gw)+' جم في الأسبوع ده المعدل اللي بيحافظ على العضل.')+'</p>');
+    else if(gw<-700) P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past 700 g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
+      '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد 700 جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>');
+    else if(gw<0) P.push('<p>'+tr('<b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.',
+      '<b>بطيء.</b> '+Math.abs(gw)+' جم في الأسبوع. قلّل حوالي 200 سعر في اليوم لو عايزه يتحرك.')+'</p>');
   }
 
   if(dWa!==null&&dWa<=-0.3&&limbAvg!==null){
-    if(limbAvg>=-0.3) P.push('<p class="good"><b>Muscle held.</b> The waist came down and the arms and thighs did not. That is fat loss, not weight loss.</p>');
-    else if(limbAvg<=-0.6) P.push('<p class="warn"><b>The limbs are shrinking with the waist.</b> Arms and thighs down '+Math.abs(limbAvg).toFixed(1)+' cm on average. Either the deficit is too big or protein is short. Check the gym log: if the weights are falling too, it is the deficit.</p>');
+    if(limbAvg>=-0.3) P.push('<p class="good">'+tr('<b>Muscle held.</b> The waist came down and the arms and thighs did not. That is fat loss, not weight loss.',
+      '<b>العضل ثابت.</b> الوسط نزل والدراعات والفخاد ماقلّوش. ده خسارة دهون، مش مجرد خسارة وزن.')+'</p>');
+    else if(limbAvg<=-0.6) P.push('<p class="warn">'+tr('<b>The limbs are shrinking with the waist.</b> Arms and thighs down '+Math.abs(limbAvg).toFixed(1)+' cm on average. Either the deficit is too big or protein is short. Check the gym log: if the weights are falling too, it is the deficit.',
+      '<b>الدراعات والفخاد بيصغروا مع الوسط.</b> نزلوا '+Math.abs(limbAvg).toFixed(1)+' سم في المتوسط. يا إما عجز السعرات كبير، يا إما البروتين ناقص. بص على سجل الجيم: لو الأوزان بتقل كمان، يبقى السبب العجز.')+'</p>');
   }
 
-  [["armR","armL","arm"],["thighR","thighL","thigh"],["calfR","calfL","calf"]].forEach(pr=>{
+  [["armR","armL","arm","الدراع"],["thighR","thighL","thigh","الفخذ"],["calfR","calfL","calf","السمانة"]].forEach(pr=>{
     const a=mval(cur,pr[0]), b=mval(cur,pr[1]);
     if(a===null||b===null) return;
     const d=Math.abs(a-b);
-    if(d>1.5) P.push('<p class="warn"><b>Side gap: '+pr[2]+' '+d.toFixed(1)+' cm.</b> Up to 1.5 cm between sides is normal in everyone. Past that, check the measuring point first, then whether one side is working harder.</p>');
+    if(d>1.5) P.push('<p class="warn">'+tr('<b>Side gap: '+pr[2]+' '+d.toFixed(1)+' cm.</b> Up to 1.5 cm between sides is normal in everyone. Past that, check the measuring point first, then whether one side is working harder.',
+      '<b>فرق بين الناحيتين: '+pr[3]+' '+d.toFixed(1)+' سم.</b> لحد 1.5 سم بين اليمين والشمال طبيعي عند أي حد. أكتر من كده، راجع مكان القياس الأول، وبعدين شوف لو ناحية شغالة أكتر من التانية.')+'</p>');
   });
 
   const b1=bfPct(cur), b0=bfPct(ref);
   if(b1!==null&&b0!==null&&Math.abs(b1-b0)>=0.2)
-    P.push('<p>Body fat estimate moved from <b>'+b0.toFixed(1)+'%</b> to <b>'+b1.toFixed(1)+'%</b>. The number itself can be off by 3-4 points, but it is the same formula every time, so the direction is reliable.</p>');
+    P.push('<p>'+tr('Body fat estimate moved from <b>'+b0.toFixed(1)+'%</b> to <b>'+b1.toFixed(1)+'%</b>. The number itself can be off by 3-4 points, but it is the same formula every time, so the direction is reliable.',
+      'نسبة الدهون التقريبية اتحركت من <b>'+b0.toFixed(1)+'%</b> لـ <b>'+b1.toFixed(1)+'%</b>. الرقم نفسه ممكن يبعد 3-4 درجات عن الحقيقة، بس نفس المعادلة كل مرة، فالاتجاه مضمون.')+'</p>');
 
   return '<div class="rep">'+P.join("")+'</div>';
 }
@@ -4292,7 +4313,8 @@ function bodyView(){
   const w1=avg(w.filter(e=>inR(e,0,7)).map(e=>e.v));
   const w2=avg(w.filter(e=>inR(e,7,14)).map(e=>e.v));
   const df=(w1!==null&&w2!==null)?w1-w2:null;
-  let v="Log your weight 3-4 times a week, mornings on an empty stomach. Two weeks of data are needed before a comparison means anything.";
+  let v=tr("Log your weight 3-4 times a week, mornings on an empty stomach. Two weeks of data are needed before a comparison means anything.",
+    "سجّل وزنك 3-4 مرات في الأسبوع، الصبح على معدة فاضية. محتاج أسبوعين أرقام قبل ما المقارنة يبقى ليها معنى.");
   if(df!==null){
     /* judge the week against the goal and rate set in Plan, not a fixed fat-loss band */
     const g=Math.round(df*1000), goal=planGoal();
@@ -4300,19 +4322,27 @@ function bodyView(){
     if(!isFinite(rt)||rt<=0) rt=0.5;
     const lo=Math.round(rt*700), hi=Math.round(rt*1300);
     if(goal==="hold"){
-      if(Math.abs(g)<=200)v="<b>Holding steady.</b> Your weight is within 200 g of last week. Keep the same intake.";
-      else if(g>0)v="<b>Drifting up.</b> Up "+g+" g against your goal to hold. Cut about 200 calories per day.";
-      else v="<b>Drifting down.</b> Down "+Math.abs(g)+" g against your goal to hold. Add about 200 calories per day.";
+      if(Math.abs(g)<=200)v=tr("<b>Holding steady.</b> Your weight is within 200 g of last week. Keep the same intake.",
+        "<b>ثابت.</b> وزنك في حدود 200 جم من الأسبوع اللي فات. كمّل على نفس الأكل.");
+      else if(g>0)v=tr("<b>Drifting up.</b> Up "+g+" g against your goal to hold. Cut about 200 calories per day.",
+        "<b>بيطلع.</b> زاد "+g+" جم وإنت هدفك تثبت. قلّل حوالي 200 سعر في اليوم.");
+      else v=tr("<b>Drifting down.</b> Down "+Math.abs(g)+" g against your goal to hold. Add about 200 calories per day.",
+        "<b>بينزل.</b> نقص "+Math.abs(g)+" جم وإنت هدفك تثبت. زوّد حوالي 200 سعر في اليوم.");
     } else if(goal==="gain"){
       if(g>=lo&&g<=hi)v="<b>On target.</b> You are gaining "+g+" g a week, in line with your plan. Keep the same intake.";
-      else if(g>hi)v="<b>Gaining too fast.</b> "+g+" g a week is more than your plan, and the extra is mostly fat. Cut about 200 calories per day.";
-      else if(g>0)v="<b>Gaining too slowly.</b> Only "+g+" g a week. Add about 200 calories per day.";
-      else v="<b>Not gaining.</b> You are at or below maintenance. Add 300 calories per day.";
+      else if(g>hi)v=tr("<b>Gaining too fast.</b> "+g+" g a week is more than your plan, and the extra is mostly fat. Cut about 200 calories per day.",
+        "<b>بتزيد بسرعة زيادة.</b> "+g+" جم في الأسبوع أكتر من خطتك، والزيادة معظمها دهون. قلّل حوالي 200 سعر في اليوم.");
+      else if(g>0)v=tr("<b>Gaining too slowly.</b> Only "+g+" g a week. Add about 200 calories per day.",
+        "<b>بتزيد ببطء.</b> "+g+" جم بس في الأسبوع. زوّد حوالي 200 سعر في اليوم.");
+      else v=tr("<b>Not gaining.</b> You are at or below maintenance. Add 300 calories per day.",
+        "<b>مش بتزيد.</b> إنت على سعرات الثبات أو أقل. زوّد 300 سعر في اليوم.");
     } else {
       if(g<=-lo&&g>=-hi)v="<b>On target.</b> You are losing "+Math.abs(g)+" g a week, in line with your plan. Keep the same intake.";
-      else if(g<-hi)v="<b>Losing too fast.</b> "+Math.abs(g)+" g a week is faster than your plan, and you start giving up muscle, more so on short sleep. Add 200-300 calories per day.";
+      else if(g<-hi)v=tr("<b>Losing too fast.</b> "+Math.abs(g)+" g a week is faster than your plan, and you start giving up muscle, more so on short sleep. Add 200-300 calories per day.",
+        "<b>بتخس بسرعة زيادة.</b> "+Math.abs(g)+" جم في الأسبوع أسرع من خطتك، وكده بتبدأ تخسر عضل، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.");
       else if(g<0)v="<b>Losing too slowly.</b> Cut about 200 calories per day"+(ACC.mode==="owner"?", or drop 50 g of rice from the post-gym meal":"")+".";
-      else v="<b>Not losing.</b> You are at or above maintenance. Cut 300 calories per day.";
+      else v=tr("<b>Not losing.</b> You are at or above maintenance. Cut 300 calories per day.",
+        "<b>مش بتخس.</b> إنت على سعرات الثبات أو أكتر. قلّل 300 سعر في اليوم.");
     }
   }
   const wrows=w.slice(0,14).map(e=>'<div class="hrow"><span class="d">'+fmt(e.d)+'</span>'+
@@ -4343,18 +4373,22 @@ function bodyView(){
       const d=(prev!==null)?cur-prev:null;
       let cls="";
       if(d!==null&&Math.abs(d)>=0.1&&f[3]) cls=((d<0)===(f[3]==="-"))?"up":"down";
-      return '<div class="r"><span class="n">'+f[1]+'</span><span class="v">'+cur.toFixed(1)+'</span>'+
+      return '<div class="r"><span class="n">'+mfName(f)+'</span><span class="v">'+cur.toFixed(1)+'</span>'+
         '<span class="c '+cls+'">'+(d===null?"—":(Math.abs(d)<0.05?"0.0":(d>0?"+":"")+d.toFixed(1)))+'</span></div>';
     }).join("");
-    if(rows) mstat='<p class="verdict" style="margin-bottom:0">Latest '+fmt(latest.d)+
-      (ref?', change against '+fmt(ref.d):', no earlier set to compare with yet')+'.</p><div class="mlist">'+rows+'</div>';
+    if(rows) mstat='<p class="verdict" style="margin-bottom:0">'+tr('Latest '+fmt(latest.d)+
+      (ref?', change against '+fmt(ref.d):', no earlier set to compare with yet')+'.',
+      'آخر قياس '+fmt(latest.d)+(ref?'، والتغيير مقارنة بـ '+fmt(ref.d):'، ولسه مفيش قياس قبله نقارن بيه')+'.')+
+      '</p><div class="mlist">'+rows+'</div>';
     const wa=mval(latest,"waist"), hp=mval(latest,"hip"), bf=bfPct(latest);
     const whr=(wa&&hp)?wa/hp:null;
     mstat+='<div class="stat">'+
-      '<div><div class="k">Body fat est.</div><div class="v">'+(bf!==null?bf.toFixed(1)+"%":"—")+'</div></div>'+
-      '<div><div class="k">Waist ÷ hip</div><div class="v">'+(whr!==null?whr.toFixed(2):"—")+'</div></div></div>';
-    if(bf===null) mstat+='<p class="verdict">The body fat estimate needs your height, neck and waist. Height is the last field below and you only set it once.</p>';
-    else if(whr!==null) mstat+='<p class="verdict">For men, waist ÷ hip under 0.90 is the low-risk band, 0.90-0.99 moderate, 1.00 and over high. It says where the fat sits, not how much there is.</p>';
+      '<div><div class="k">'+tr("Body fat est.","نسبة الدهون تقريباً")+'</div><div class="v">'+(bf!==null?bf.toFixed(1)+"%":"—")+'</div></div>'+
+      '<div><div class="k">'+tr("Waist ÷ hip","الوسط ÷ الأرداف")+'</div><div class="v">'+(whr!==null?whr.toFixed(2):"—")+'</div></div></div>';
+    if(bf===null) mstat+='<p class="verdict">'+tr('The body fat estimate needs your height, neck and waist. Height is the last field below and you only set it once.',
+      'حساب نسبة الدهون محتاج طولك والرقبة والوسط. الطول آخر خانة تحت، وبتكتبه مرة واحدة بس.')+'</p>';
+    else if(whr!==null) mstat+='<p class="verdict">'+tr('For men, waist ÷ hip under 0.90 is the low-risk band, 0.90-0.99 moderate, 1.00 and over high. It says where the fat sits, not how much there is.',
+      'للرجالة، الوسط ÷ الأرداف أقل من 0.90 يبقى خطر قليل، من 0.90 لـ 0.99 متوسط، و1.00 وأكتر عالي. الرقم ده بيقول الدهون متجمعة فين، مش كميتها قد إيه.')+'</p>';
     mstat+=measureReport(latest,ref,refDays);
   }
 
@@ -4370,9 +4404,9 @@ function bodyView(){
 
   const mrows=M.slice(0,8).map(e=>{
     const bits=[], wa=mval(e,"waist"), ar=mval(e,"armR"), th=mval(e,"thighR");
-    if(wa!==null) bits.push("Wa "+wa.toFixed(1));
-    if(ar!==null) bits.push("Ar "+ar.toFixed(1));
-    if(th!==null) bits.push("Th "+th.toFixed(1));
+    if(wa!==null) bits.push(tr("Wa ","وسط ")+wa.toFixed(1));
+    if(ar!==null) bits.push(tr("Ar ","دراع ")+ar.toFixed(1));
+    if(th!==null) bits.push(tr("Th ","فخذ ")+th.toFixed(1));
     return '<div class="hrow"><span class="d">'+fmt(e.d)+'</span><span class="v">'+(bits.join("  ")||"—")+'</span>'+
       '<button class="x" onclick="GYM4.mdel(\''+e.d+'\')" aria-label="Delete">×</button></div>';
   }).join("");
@@ -4429,17 +4463,17 @@ function finishBody(){
   const cell=(v,l,d)=>'<div class="cell"><div class="v">'+v+'</div><div class="l">'+l+'</div>'+
     (d?'<div class="d">'+d+'</div>':'')+'</div>';
   const grid='<div class="grid">'+
-    cell(mins?mins+'<s> min</s>':'—',"Session","")+
+    cell(mins?mins+'<s>'+tr(' min',' د')+'</s>':'—',"Session","")+
     cell(sets,"Sets",pv?sessSets(pv)+" last time":"")+
     cell(reps,"Reps",pv?sessReps(pv)+" last time":"")+
     cell(sets?(reps/sets).toFixed(1):"0","Reps / set",
-      pv&&sessSets(pv)?"was "+(sessReps(pv)/sessSets(pv)).toFixed(1):"")+
+      pv&&sessSets(pv)?tr("was ","كان ")+(sessReps(pv)/sessSets(pv)).toFixed(1):"")+
     '</div>';
 
   let pr="";
-  if(prs.length) pr='<h3 class="qh">New records</h3>'+prs.map(x=>
-    '<div class="prc"><span class="m">★</span><span class="n">'+esc(x.n)+'</span>'+
-    '<span class="r">'+esc(x.w)+' kg × '+esc(x.r)+'</span></div>').join("");
+  if(prs.length) pr='<h3 class="qh">'+tr("New records","أرقام قياسية جديدة")+'</h3>'+prs.map(x=>
+    '<div class="prc"><span class="m">★</span><span class="n">'+esc(exName(x.n))+'</span>'+
+    '<span class="r">'+esc(x.w)+tr(' kg × ',' كجم × ')+esc(x.r)+'</span></div>').join("");
 
   const rows=p.ex.map(e=>{
     if(isSkipped(s,e)||!exTouched(s,e))
@@ -4449,12 +4483,12 @@ function finishBody(){
     const w=a[0][0], same=a.every(x=>x[0]===w);
     const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
                   :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
-    return '<div class="rowq"><span class="nm">'+esc(e.n)+'</span><span class="rs">'+res+'</span></div>';
+    return '<div class="rowq"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+'</span></div>';
   }).join("");
 
   return '<div class="fin">'+ring+vs+grid+pr+
-    '<h3 class="qh">Everything you logged</h3>'+rows+
-    '<button class="finbtn" onclick="GYM4.closeSheet(this)">Back to the day</button></div>';
+    '<h3 class="qh">'+tr("Everything you logged","كل اللي سجّلته")+'</h3>'+rows+
+    '<button class="finbtn" onclick="GYM4.closeSheet(this)">'+tr("Back to the day","ارجع لليوم")+'</button></div>';
 }
 
 /* ---------- the panel that says what is still missing ---------- */
@@ -5634,20 +5668,20 @@ const API={
   /* ---- training days: add one, rename it, move its weekday, take it out ---- */
   dayNew(){
     closeAll();
-    fsheet("New training day",
-      "It starts empty. Add its exercises from Edit once it opens.",'',
-      '<p class="clab">Name</p><input class="ftext" type="text" id="g4dn" placeholder="e.g. Push, Legs, Upper">'+
-      '<p class="clab">Day of the week</p><select class="fsel" id="g4dw">'+
-        '<option value="">No fixed day</option>'+
-        WEEK.map((w,i)=>'<option value="'+i+'">'+w+'</option>').join("")+'</select>'+
-      '<p class="scanmsg" id="g4dmsg" style="text-align:left"></p>'+
-      '<button class="fgo" onclick="GYM4.daySaveNew()">Add the day</button>');
+    fsheet(tr("New training day","يوم تمرين جديد"),
+      tr("It starts empty. Add its exercises from Edit once it opens.","هيبدأ فاضي. ضيف تمارينه من تعديل أول ما يفتح."),'',
+      '<p class="clab">Name</p><input class="ftext" type="text" id="g4dn" placeholder="'+tr("e.g. Push, Legs, Upper","مثلاً: دفع، رجل، علوي")+'">'+
+      '<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" id="g4dw">'+
+        '<option value="">'+tr("No fixed day","من غير يوم ثابت")+'</option>'+
+        WEEK.map((w,i)=>'<option value="'+i+'">'+tr(w,WEEK_AR[i])+'</option>').join("")+'</select>'+
+      '<p class="scanmsg" id="g4dmsg" style="text-align:'+(isAR()?'right':'left')+'"></p>'+
+      '<button class="fgo" onclick="GYM4.daySaveNew()">'+tr("Add the day","ضيف اليوم")+'</button>');
     const f=$("g4dn"); if(f) f.focus();
   },
   daySaveNew(){
     const name=(($("g4dn")||{}).value||"").trim();
     const wv=(($("g4dw")||{}).value||"");
-    if(!name){ const m=$("g4dmsg"); if(m) m.textContent="Give the day a name first."; return; }
+    if(!name){ const m=$("g4dmsg"); if(m) m.textContent=tr("Give the day a name first.","اكتب اسم لليوم الأول."); return; }
     const wd=wv===""?null:+wv, id=uid();
     store.program.push({id:id,day:wd===null?"Any day":WEEK[wd],short:wd===null?"Any":WEEK[wd].slice(0,3),
       label:name,wd:wd,ex:[],bench:[]});
