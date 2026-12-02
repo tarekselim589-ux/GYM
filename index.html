@@ -591,6 +591,23 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
     padding:4px 0;cursor:pointer}
   #g4 .ingbar{display:flex;flex-wrap:wrap;gap:4px 18px}
   #g4 textarea.ftext{min-height:160px;resize:vertical;line-height:1.5;display:block}
+  /* the show-outside switch beside each supplement's name in Edit */
+  #g4 .spsw{width:44px;height:25px;border-radius:13px;background:#35607A;border:1px solid var(--line);
+    position:relative;flex:0 0 auto;cursor:pointer;padding:0}
+  #g4 .spsw:after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;
+    border-radius:50%;background:#AABCCF;transition:left .15s,right .15s}
+  #g4 .spsw.on{background:rgba(76,220,214,.22);border-color:var(--aqua)}
+  #g4 .spsw.on:after{left:21px;background:var(--aqua)}
+  #g4[dir=rtl] .spsw:after{left:auto;right:2px}
+  #g4[dir=rtl] .spsw.on:after{left:auto;right:21px}
+  #g4 section.ex.spoff>*:not(.erow){opacity:.5}
+  #g4 .spold{color:var(--muted);font-size:11.5px;margin:-2px 0 9px}
+  #g4 .egrid input:disabled{opacity:.4}
+  #g4 .sptot{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  #g4 .sptot .spb{flex:1;min-width:0}
+  #g4 .sptot .spn{display:block;font-size:13.5px}
+  #g4 .sptot .spf{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  #g4 .sptot .v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
   #g4[dir=rtl] .spr{text-align:right}
   #g4 .wkline{margin-top:12px;display:flex;align-items:center;gap:9px;border:1px solid var(--line);
     border-radius:12px;background:var(--surface);padding:12px 14px}
@@ -1309,7 +1326,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-8";
+const APP_V="2026.12.03-9";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3213,7 +3230,7 @@ function homeView(){
   /* supplements: not on a ready program, which is nobody's daily routine */
   let supp="";
   if(!(ACC.mode==="view"&&ACC.tpl)){
-    const S=suppsOf(), dn=spDone(), low=S.filter(spLow);
+    const S=spOn(), dn=spDone(), low=S.filter(spLow);
     const sb=low.length?'<span class="badge due">'+tr("LOW","قرّب يخلص")+'</span>'
       :(S.length&&dn===S.length?'<span class="badge ok">'+tr("DONE","تمام")+'</span>':'');
     supp='<button class="tile sup" style="--mc:#86E8E2" onclick="GYM4.go(\'sp\')">'+sb+
@@ -3434,10 +3451,10 @@ function render(){
     m.innerHTML=warn+backupBanner()+bodyView(); return;
   }
   if(day==="sp"){
-    const S=suppsOf();
+    const S=suppsOf(), On=spOn();
     $("g4h1").textContent=tr("Supplements","المكملات");
     $("g4h2").textContent=editing?tr("Editing, "+S.length+" supplements","تعديل، "+S.length+" مكملات")
-      :fmt(gymIso())+" · "+tr(spDone()+" of "+S.length+" taken",spDone()+" من "+S.length+" اتاخدوا");
+      :fmt(gymIso())+" · "+tr(spDone()+" of "+On.length+" taken",spDone()+" من "+On.length+" اتاخدوا");
     m.innerHTML=warn+suppView(); return;
   }
   if(day==="mu"){
@@ -4502,12 +4519,42 @@ const spTub=x=>(+x.tub>0&&isFinite(+x.tub))?Math.round(+x.tub):0;
 const spLog=()=>(store.suppLog&&typeof store.suppLog==="object"&&!Array.isArray(store.suppLog))?store.suppLog:(store.suppLog={});
 const spCnt=(d,id)=>{ const o=spLog()[d]; return (o&&+o[id]>0)?Math.round(+o[id]):0; };
 const spLow=x=>{ const l=spLeft(x); return l!==null&&l<=spPer(x)*SP_LOW; };
-const spDone=()=>{ const d=gymIso(); return suppsOf().filter(x=>spCnt(d,x.id)>=spPer(x)).length; };
+/* switched off in Edit: kept with everything in it, but not shown, ticked or counted */
+const spShown=x=>x.on!==false;
+const spOn=()=>suppsOf().filter(spShown);
+const spDone=()=>{ const d=gymIso(); return spOn().filter(x=>spCnt(d,x.id)>=spPer(x)).length; };
+/* the dose as a number and a unit: grams, or capsules (tablets and softgels count as
+   capsules). The contents are written for the label's serving (sg in grams, sc in
+   capsules); his own dose over that serving scales them. No label serving: his dose
+   is taken to be the label's. The old free-text dose stays as it was written. */
+const SP_DU=["g","cap"];
+const spDu=x=>SP_DU.indexOf(x.du)>=0?x.du:"";
+const spNum=v=>(v!==""&&v!==null&&v!==undefined&&isFinite(+v)&&+v>0)?+v:0;
+const spSq=x=>spDu(x)==="cap"?spNum(x.sc):spDu(x)==="g"?spNum(x.sg):0;
+const spFac=x=>{ const d=spNum(x.dq), s=spSq(x); return d&&s?d/s:1; };
+const spFmt=v=>v>=100?Math.round(v):v>=1?Math.round(v*10)/10:Math.round(v*1000)/1000;
+function spDoseParse(s){
+  const t=String(s||"").replace(/(\d),(\d)/g,"$1.$2");
+  const g=t.match(/(\d+(?:\.\d+)?)\s*(?:g|grams?|gr|جم|جرام|غ)(?![A-Za-z؀-ۿ])/i);
+  const c=t.match(/(\d+(?:\.\d+)?)\s*(?:caps?|capsules?|soft\s*gels?|tabs?|tablets?|pills?|كبسول\S*|قرص|أقراص|اقراص|برشام\S*|حباي?ة|حبات|سوفت\s*جل)/i);
+  return {g:g?+g[1]:0,cap:c?+c[1]:0};
+}
+/* fill the label serving from its text, and the unit and his dose only where empty */
+function spDoseFill(x,text){
+  const p=spDoseParse(text);
+  if(p.g) x.sg=p.g;
+  if(p.cap) x.sc=p.cap;
+  if(!spDu(x)) x.du=p.cap?"cap":p.g?"g":"";
+  if(!spNum(x.dq)&&spSq(x)) x.dq=spSq(x);
+}
+const spUnitTxt=(u,q)=>u==="g"?tr("g","جم"):tr(q===1?"cap":"caps",(q>2&&q<11)?"كبسولات":"كبسولة");
+const spDoseTxt=x=>{ const d=spNum(x.dq), u=spDu(x); return d&&u?spFmt(d)+" "+spUnitTxt(u,d):String(x.dose||""); };
 /* what one dose holds, all optional: [{n:"Zinc",q:30,u:"mg"}] */
 const SP_UNITS=["mg","g","mcg","IU"];
 const spIng=x=>Array.isArray(x.ing)?x.ing.filter(g=>g&&typeof g==="object"&&!Array.isArray(g)):[];
-const spIngTxt=x=>spIng(x).filter(g=>String(g.n||"").trim()).map(g=>'<bdi>'+esc(g.n)+
-  ((g.q!==""&&g.q!==null&&g.q!==undefined&&isFinite(+g.q))?' '+(+g.q)+' '+esc(SP_UNITS.indexOf(g.u)>=0?g.u:"mg"):'')+'</bdi>').join(" · ");
+/* f: scale to his dose (the list of templates shows the label's own numbers) */
+const spIngTxt=(x,f)=>spIng(x).filter(g=>String(g.n||"").trim()).map(g=>'<bdi>'+esc(g.n)+
+  ((g.q!==""&&g.q!==null&&g.q!==undefined&&isFinite(+g.q))?' '+spFmt(+g.q*(f||1))+' '+esc(SP_UNITS.indexOf(g.u)>=0?g.u:"mg"):'')+'</bdi>').join(" · ");
 /* starting points to pick from; every number stays editable, since brands differ */
 const SP_TPL=[
   ["Creatine","5 g","5 جم",[["Creatine monohydrate",5,"g"]]],
@@ -4535,13 +4582,15 @@ const spSameCode=(a,b)=>String(a||"").replace(/\D/g,"").replace(/^0+/,"")===Stri
 function spRemember(x){
   if(!x||!spCodeOk(x.code)) return;
   const M=(store.suppCodes&&typeof store.suppCodes==="object"&&!Array.isArray(store.suppCodes))?store.suppCodes:(store.suppCodes={});
-  M[x.code]={n:x.n||"",dose:x.dose||"",per:spPer(x),tub:x.tub===undefined?"":x.tub,ing:JSON.parse(JSON.stringify(spIng(x))),t:Date.now()};
+  M[x.code]={n:x.n||"",dose:x.dose||"",du:spDu(x),dq:spNum(x.dq)||"",sg:spNum(x.sg)||"",sc:spNum(x.sc)||"",
+    per:spPer(x),tub:x.tub===undefined?"":x.tub,ing:JSON.parse(JSON.stringify(spIng(x))),t:Date.now()};
   const k=Object.keys(M);
   if(k.length>SP_CODES_KEEP) k.sort((a,b)=>((M[a]&&M[a].t)||0)-((M[b]&&M[b].t)||0)).slice(0,k.length-SP_CODES_KEEP).forEach(c=>delete M[c]);
 }
 function spMemory(c){
   const own=suppsOf().find(x=>spSameCode(x.code,c));
-  if(own) return {n:own.n||"",dose:own.dose||"",per:spPer(own),tub:own.tub===undefined?"":own.tub,ing:JSON.parse(JSON.stringify(spIng(own)))};
+  if(own) return {n:own.n||"",dose:own.dose||"",du:spDu(own),dq:spNum(own.dq)||"",sg:spNum(own.sg)||"",sc:spNum(own.sc)||"",
+    per:spPer(own),tub:own.tub===undefined?"":own.tub,ing:JSON.parse(JSON.stringify(spIng(own)))};
   const M=store.suppCodes||{};
   const k=Object.keys(M).find(x=>spSameCode(x,c));
   return k&&M[k]&&typeof M[k]==="object"?JSON.parse(JSON.stringify(M[k])):null;
@@ -4581,7 +4630,10 @@ async function dsldLookup(c){
     let dose="";
     if(ss&&isFinite(+ss.minQuantity)&&+ss.minQuantity>0){
       const q=+ss.minQuantity;
-      dose=(q+" "+String(ss.unit||"").replace(/\(s\)/i,q>1?"s":"").toLowerCase()).trim().slice(0,60);
+      dose=(q+" "+String(ss.unit||"").replace(/\(s\)/i,q>1?"s":"").toLowerCase()).trim();
+      /* "1.5 tsp" says little; its note ("approx. 5 g") gives the grams */
+      if(ss.notes&&String(ss.notes).trim()) dose+=" ("+String(ss.notes).trim()+")";
+      dose=dose.slice(0,60);
     }
     const ing=[];
     (L.ingredientRows||[]).forEach(r=>{
@@ -4760,10 +4812,12 @@ function spTrim(){
 function suppView(){
   if(editing) return suppEditView();
   spMsg=null;
-  const S=suppsOf(), d=gymIso();
+  const S=spOn(), d=gymIso();
   const add='<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
-  if(!S.length) return '<div class="hint">'+tr("No supplements yet. Add the ones you take, then tick each one off when you take it.",
+  if(!suppsOf().length) return '<div class="hint">'+tr("No supplements yet. Add the ones you take, then tick each one off when you take it.",
     "لسه مفيش مكملات. ضيف اللي بتاخده، وبعدين علّم على كل واحد لما تاخده.")+'</div>'+add;
+  if(!S.length) return '<div class="hint">'+tr("Every supplement is switched off. Switch one on in Edit to see it here.",
+    "كل المكملات مقفولة. افتح أي واحد من Edit عشان يظهر هنا.")+'</div>'+add;
 
   const low=S.filter(spLow);
   let h=low.length?'<div class="warn">'+tr("Running low: ","قرّب يخلص: ")+'<b>'+
@@ -4773,10 +4827,11 @@ function suppView(){
     const per=spPer(x), c=Math.min(spCnt(d,x.id),per), l=spLeft(x);
     const cls=c>=per?" on":c>0?" part":"";
     const ck=c>=per?"✓":(c>0?String(c):"");
-    const sub=[x.dose?esc(x.dose):"",per>1?tr(c+" of "+per+" today",c+" من "+per+" النهارده"):""].filter(Boolean).join(" · ");
+    const dt=spDoseTxt(x);
+    const sub=[dt?'<bdi>'+esc(dt)+'</bdi>':"",per>1?tr(c+" of "+per+" today",c+" من "+per+" النهارده"):""].filter(Boolean).join(" · ");
     const left=l===null?"":'<span class="spl'+(spLow(x)?' low':'')+'">'+
       (l===0?tr("none left","خلص"):tr(l+" left","فاضل "+l))+'</span>';
-    const ig=spIngTxt(x);
+    const ig=spIngTxt(x,spFac(x));
     return '<button class="spr'+cls+'" onclick="GYM4.spTap(\''+x.id+'\')"><span class="ck">'+ck+'</span>'+
       '<span class="spb"><span class="spn">'+esc(x.n||tr("No name","من غير اسم"))+'</span>'+
       (sub?'<span class="spd">'+sub+'</span>':'')+(ig?'<span class="spi">'+ig+'</span>':'')+'</span>'+left+'</button>';
@@ -4798,33 +4853,74 @@ function suppView(){
   }).join("")+
   '<p class="verdict" style="margin-top:10px">'+tr("Oldest on the left, today on the right. Half a dot: some of the day's doses.",
     "الأقدم على الشمال، والنهارده على اليمين. نص دايرة يعني أخدت جزء من جرعات اليوم.")+'</p>';
-  return h+add;
+  return h+spTotalsView()+add;
+}
+
+/* Every content added up across the supplements shown, at his dose and times a
+   day. The same name in g, mg and mcg is added in one unit; IU stays on its own. */
+function spTotalsView(){
+  const M={}, mass={g:1000,mg:1,mcg:0.001};
+  spOn().forEach(x=>{
+    const f=spFac(x)*spPer(x);
+    spIng(x).forEach(g=>{
+      const n=String(g.n||"").trim(), q=spNum(g.q); if(!n||!q) return;
+      const u=SP_UNITS.indexOf(g.u)>=0?g.u:"mg", isM=u!=="IU";
+      const key=n.toLowerCase()+"|"+(isM?"m":"iu");
+      const e=M[key]=M[key]||{n:n,units:{},sum:0,from:[]};
+      const v=q*f*(isM?mass[u]:1);
+      e.sum+=v; e.units[u]=1; e.from.push([x.n||tr("No name","من غير اسم"),v]);
+    });
+  });
+  const K=Object.keys(M); if(!K.length) return "";
+  /* one unit per line: the one every source used, else the one that reads best */
+  const inU=(e,v)=>{ const us=Object.keys(e.units);
+    if(us[0]==="IU") return [v,"IU"];
+    const u=us.length===1?us[0]:(e.sum>=1000?"g":e.sum<1?"mcg":"mg");
+    return [v/mass[u],u]; };
+  K.sort((a,b)=>M[a].n.localeCompare(M[b].n));
+  return '<h3>'+tr("What you take a day","بتاخد كام في اليوم")+'</h3>'+K.map(k=>{
+    const e=M[k], t=inU(e,e.sum);
+    return '<div class="sptot"><span class="spb"><span class="spn">'+esc(e.n)+'</span>'+
+      (e.from.length>1?'<span class="spf">'+e.from.map(s=>'<bdi>'+esc(s[0])+' '+spFmt(inU(e,s[1])[0])+'</bdi>').join(" + ")+'</span>':'')+
+      '</span><span class="v ltr">'+spFmt(t[0])+' '+t[1]+'</span></div>';
+  }).join("")+
+  '<p class="verdict" style="margin-top:10px">'+tr("Each content added up across the supplements shown, at your dose and times a day.",
+    "مجموع كل مكوّن من المكملات الظاهرة، على حسب جرعتك وكام مرة في اليوم.")+'</p>';
 }
 
 function suppEditView(){
   const S=suppsOf();
-  let h='<div class="hint">'+tr("Dose is free text, like 5 g or 2 caps. Left is how many doses are in the tub now, and each tick takes one off. Leave it empty if you do not want to track stock.",
-    "الجرعة اكتبها زي ما تحب، زي 5 جم أو 2 كبسولة. «فاضل» يعني كام جرعة في العلبة دلوقتي، وكل علامة بتنقّص واحدة. سيبها فاضية لو مش عايز تتابع المخزون.")+'</div>';
+  let h='<div class="hint">'+tr("The switch beside the name shows a supplement outside or hides it. Pick grams or capsules first, then your dose. Label dose is the serving the contents are written for; leave it empty if it is the same as yours. Left is how many doses are in the tub now, and each tick takes one off.",
+    "المفتاح اللي جنب الاسم بيظهّر المكمل برا أو يخفيه. اختار جرام ولا كبسولة الأول، وبعدين جرعتك. «جرعة الملصق» هي الجرعة اللي المكونات مكتوبة عليها، وسيبها فاضية لو هي نفس جرعتك. «فاضل» يعني كام جرعة في العلبة دلوقتي، وكل علامة بتنقّص واحدة.")+'</div>'+
+    '<button class="addex" style="margin:4px 0 6px" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
   h+=S.map((x,i)=>{
     if(confirmId===x.id)
       return '<section class="ex"><div class="confirm">'+
         '<p>'+tr('Delete <b>'+esc(x.n||"this supplement")+'</b>? Its ticks go with it.','تمسح <b>'+esc(x.n||"المكمل ده")+'</b>؟ علاماته هتتمسح معاه.')+'</p><div class="row">'+
         '<button class="yes" onclick="GYM4.spDel('+i+')">'+tr("Delete","امسح")+'</button>'+
         '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>';
-    const l=spLeft(x), t=spTub(x);
+    const l=spLeft(x), t=spTub(x), on=spShown(x), du=spDu(x), dq=spNum(x.dq);
     return (spMsg&&spMsg.id===x.id?'<p class="scanmsg'+(spMsg.bad?' bad':'')+'" id="g4spmsg" style="text-align:start;margin:14px 0 0">'+spMsg.html+'</p>':'')+
-      '<section class="ex"><div class="erow">'+
+      '<section class="ex'+(on?'':' spoff')+'"><div class="erow">'+
+        '<button class="spsw'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="Show outside" onclick="GYM4.spShow('+i+')"></button>'+
         '<input class="nm" type="text" value="'+esc(x.n||"")+'" placeholder="'+tr("Name, e.g. Creatine","الاسم، مثلاً كرياتين")+'" '+
           'onchange="GYM4.spSet('+i+',\'n\',this.value)" aria-label="Name">'+
         '<button class="ebtn" onclick="GYM4.spAsk(\''+x.id+'\')" aria-label="Delete">×</button>'+
       '</div>'+
-      '<div class="egrid two">'+
-        '<div><label>'+tr("Dose","الجرعة")+'</label><input type="text" value="'+esc(x.dose||"")+'" placeholder="'+tr("5 g","5 جم")+'" '+
-          'onchange="GYM4.spSet('+i+',\'dose\',this.value)"></div>'+
-        '<div><label>'+tr("Times a day","كام مرة في اليوم")+'</label><select onchange="GYM4.spSet('+i+',\'per\',this.value)">'+
-          [1,2,3,4].map(k=>'<option value="'+k+'"'+(spPer(x)===k?' selected':'')+'>'+k+'</option>').join("")+'</select></div>'+
+      '<div class="egrid three">'+
+        '<div><label>'+tr("Unit","الوحدة")+'</label><select onchange="GYM4.spSet('+i+',\'du\',this.value)">'+
+          '<option value=""'+(du?'':' selected')+'>–</option>'+
+          '<option value="g"'+(du==="g"?' selected':'')+'>'+tr("Grams","جرام")+'</option>'+
+          '<option value="cap"'+(du==="cap"?' selected':'')+'>'+tr("Capsules","كبسولة")+'</option></select></div>'+
+        '<div><label>'+tr("Your dose","جرعتك")+'</label><input type="text" inputmode="decimal" value="'+(dq||"")+'" placeholder="–" '+
+          (du?'':'disabled ')+'onchange="GYM4.spSet('+i+',\'dq\',this.value)"></div>'+
+        '<div><label>'+tr("Label dose","جرعة الملصق")+'</label><input type="text" inputmode="decimal" value="'+(spSq(x)||"")+'" placeholder="'+(dq?spFmt(dq):"–")+'" '+
+          (du?'':'disabled ')+'onchange="GYM4.spSet('+i+',\'sq\',this.value)"></div>'+
       '</div>'+
-      '<div class="egrid two">'+
+      (!dq&&String(x.dose||"").trim()?'<p class="spold">'+tr("Written before: ","مكتوب قبل كده: ")+'<bdi>'+esc(x.dose)+'</bdi></p>':'')+
+      '<div class="egrid three">'+
+        '<div><label>'+tr("Times a day","مرات في اليوم")+'</label><select onchange="GYM4.spSet('+i+',\'per\',this.value)">'+
+          [1,2,3,4].map(k=>'<option value="'+k+'"'+(spPer(x)===k?' selected':'')+'>'+k+'</option>').join("")+'</select></div>'+
         '<div><label>'+tr("Left in the tub","فاضل في العلبة")+'</label><input type="text" inputmode="numeric" id="g4spl'+i+'" value="'+(l===null?"":l)+'" placeholder="–" '+
           'onchange="GYM4.spSet('+i+',\'left\',this.value)"></div>'+
         '<div><label>'+tr("Doses per tub","جرعات العلبة")+'</label><input type="text" inputmode="numeric" value="'+(t||"")+'" placeholder="–" '+
@@ -4845,7 +4941,7 @@ function suppEditView(){
         '<button class="ingadd" onclick="GYM4.spPaste('+i+')">'+tr("Fill from label text","املا من كلام الملصق")+'</button></div>'+
     '</section>';
   }).join("");
-  return h+'<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
+  return h;
 }
 const spTubLabel=t=>t?tr("+ New tub (+"+t+")","+ علبة جديدة (+"+t+")"):tr("+ New tub: fill in doses per tub first","+ علبة جديدة: اكتب جرعات العلبة الأول");
 
@@ -5071,6 +5167,9 @@ function normalize(){
   if(!store.measures) store.measures=[];
   if(!Array.isArray(store.supps)) store.supps=[];
   store.supps=store.supps.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&x.id);
+  /* a dose written as text before the unit box ("3 caps", "5 g") gets its unit and
+     number; that text was the dose the contents were written for. The text stays. */
+  store.supps.forEach(x=>{ if(x.du===undefined&&String(x.dose||"").trim()) spDoseFill(x,x.dose); });
   spLog(); spTrim();
   if(store.suppCodes!==undefined){
     if(!store.suppCodes||typeof store.suppCodes!=="object"||Array.isArray(store.suppCodes)) delete store.suppCodes;
@@ -6129,11 +6228,15 @@ const API={
       left:"",tub:t?"":((+P.tub>0&&isFinite(+P.tub))?Math.round(+P.tub):""),since:gymIso(),
       ing:t?t[3].map(g=>({n:g[0],q:g[1],u:g[2]})):(Array.isArray(P.ing)?P.ing.filter(g=>g&&typeof g==="object").map(g=>({n:String(g.n||""),q:g.q,u:SP_UNITS.indexOf(g.u)>=0?g.u:"mg"})):[])};
     if(spCodeOk(P.code)) x.code=String(P.code);
-    store.supps.push(x); spRemember(x);
+    /* unit, dose and label serving: as saved for this barcode, else read off the serving text */
+    if(!t&&spDu(P)){ x.du=P.du; if(spNum(P.dq)) x.dq=+P.dq; if(spNum(P.sg)) x.sg=+P.sg; if(spNum(P.sc)) x.sc=+P.sc; }
+    else spDoseFill(x,t?t[1]:x.dose);
+    /* the newest goes first, where the add button is */
+    store.supps.unshift(x); spRemember(x);
     spMsg=null;
     closeAll(); home=false; day="sp"; editing=true; confirmId=null; save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm"); const last=f[f.length-1];
-    if(last){ last.scrollIntoView({block:"center"}); if(!t&&!pre) last.focus(); }
+    const first=document.querySelector("#g4 .erow .nm");
+    if(first){ first.scrollIntoView({block:"center"}); if(!t&&!pre) first.focus(); }
     return x;
   },
   /* the same camera and number box as the food scan, landing in the supplement list */
@@ -6223,6 +6326,7 @@ const API={
     if(x){
       /* into one that exists: fill what is empty, add the contents it does not have yet */
       if(r.dose&&!String(x.dose||"").trim()) x.dose=r.dose;
+      if(r.dose) spDoseFill(x,r.dose);
       if(r.tub&&!spTub(x)) x.tub=r.tub;
       x.ing=spIng(x).filter(g=>String(g.n||"").trim()||(g.q!==""&&g.q!==null&&g.q!==undefined));
       const have={}; x.ing.forEach(g=>{ have[String(g.n||"").toLowerCase()]=1; });
@@ -6255,8 +6359,13 @@ const API={
   },
   spSet(i,k,v){
     const x=suppsOf()[i]; if(!x) return;
+    const amt=s=>{ const t=String(s||"").trim(); return (t===""||!isFinite(+t))?"":Math.max(0,Math.min(9999,Math.round(+t*1000)/1000)); };
     if(k==="n"||k==="dose") x[k]=String(v||"").trim().slice(0,60);
     else if(k==="per") x.per=Math.max(1,Math.min(4,Math.round(+v)||1));
+    /* a new unit opens the dose boxes and shows the label serving kept for that unit */
+    else if(k==="du"){ x.du=SP_DU.indexOf(v)>=0?v:""; spRemember(x); save(); render(); return; }
+    else if(k==="dq") x.dq=amt(v);
+    else if(k==="sq"){ if(spDu(x)==="cap") x.sc=amt(v); else if(spDu(x)==="g") x.sg=amt(v); }
     else if(k==="left"||k==="tub"){
       const t=String(v||"").trim();
       x[k]=(t===""||!isFinite(+t))?"":Math.max(0,Math.min(9999,Math.round(+t)));
@@ -6274,6 +6383,12 @@ const API={
     if(c>=per){ delete o[id]; if(l!==null) x.left=l+c; }
     else{ o[id]=c+1; if(l!==null) x.left=Math.max(0,l-1); }
     spTrim(); save(); render();
+  },
+  /* the switch beside the name: on shows it outside, off keeps it only in Edit */
+  spShow(i){
+    const x=suppsOf()[i]; if(!x) return;
+    if(spShown(x)) x.on=false; else delete x.on;
+    save(); render();
   },
   spAsk(id){ if(suppsOf().some(x=>x.id===id)){ confirmId=id; render(); } },
   spDel(i){
