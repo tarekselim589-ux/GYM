@@ -589,6 +589,8 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .ering .ingu{width:66px;flex:0 0 auto;appearance:none;-webkit-appearance:none;text-align:center}
   #g4 .ingadd{background:none;border:none;color:var(--aqua);font-family:inherit;font-size:13px;font-weight:650;
     padding:4px 0;cursor:pointer}
+  #g4 .ingbar{display:flex;flex-wrap:wrap;gap:4px 18px}
+  #g4 textarea.ftext{min-height:160px;resize:vertical;line-height:1.5;display:block}
   #g4[dir=rtl] .spr{text-align:right}
   #g4 .wkline{margin-top:12px;display:flex;align-items:center;gap:9px;border:1px solid var(--line);
     border-radius:12px;background:var(--surface);padding:12px 14px}
@@ -1307,7 +1309,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-5";
+const APP_V="2026.12.03-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4622,6 +4624,61 @@ async function offSuppLookup(c){
   if(!n&&!ing.length) return null;
   return {n:n,dose:String(pr.serving_size||"").trim().slice(0,60),per:1,tub:"",ing:ing,src:"OFF"};
 }
+/* ---- reading the label text ----
+   The phone's camera copies the Supplement Facts panel as text (Live Text on
+   iPhone). The amounts come out either on the same line as their name
+   ("Zinc (as ...) 30 mg 273%") or, when the table is read column by column,
+   as a run of names and then a run of amounts; both are handled. Headers,
+   %DV, calories and the macros are skipped. English and Arabic units. */
+const SP_UNIT_RX="(mcg|mg|ug|g|iu|i\\.u\\.|ميكروجرام|مكجم|ملجم|مجم|ملغ|جرام|جم|غ|وحدة دولية)";
+function spUnitOf(u){
+  const s=String(u||"").toLowerCase();
+  if(/^(mcg|ug|ميكروجرام|مكجم)$/.test(s)) return "mcg";
+  if(/^(mg|ملجم|مجم|ملغ)$/.test(s)) return "mg";
+  if(/^(g|جرام|جم|غ)$/.test(s)) return "g";
+  return "IU";
+}
+const SP_HDR=/supplement facts|nutrition facts|amount per serving|daily value|%\s*dv|serving size|servings? per|other ingredients|^ingredients|contains|warning|directions|suggested use|keep out|store in|manufactured|distributed|not established|القيمة اليومية|حجم الحصة|عدد الحصص|المكونات الأخرى|تحذير|طريقة الاستخدام/i;
+function spLblName(s){
+  const n=String(s||"").replace(/\(.*$/,"").replace(/[†‡*§:•·|]+/g," ").replace(/\s+/g," ").trim().replace(/[\s\-–,.]+$/,"");
+  if(SP_SKIP.test(n)) return {skip:true};
+  if(n.length<2||n.length>40||!/[A-Za-z؀-ۿ]{2}/.test(n)) return null;
+  return {n:n};
+}
+function spParse(raw){
+  let t=String(raw||"")
+    .replace(/[٠-٩]/g,d=>String.fromCharCode(d.charCodeAt(0)-0x0660+48))
+    .replace(/[۰-۹]/g,d=>String.fromCharCode(d.charCodeAt(0)-0x06F0+48))
+    .replace(/٫/g,".").replace(/[µμ]\s*g/gi,"mcg").replace(/\r/g,"").replace(/\t/g," ");
+  for(let k=0;k<2;k++) t=t.replace(/(\d),(\d{3})(?!\d)/g,"$1$2");      /* 1,000 IU -> 1000 IU */
+  const out={dose:"",tub:"",ing:[]};
+  const ss=t.match(/(?:serving size|حجم الحصة)[:\s]*([^\n]+)/i);
+  if(ss) out.dose=ss[1].replace(/\s+/g," ").trim().slice(0,60);
+  const sp=t.match(/servings?\s+per\s+(?:container|bottle|package|pack|tub)[:\s]*(?:about|approx\.?|approximately)?\s*(\d+)/i)||t.match(/عدد الحصص[^\d\n]*(\d+)/);
+  if(sp&&+sp[1]>0&&+sp[1]<10000) out.tub=+sp[1];
+  const one=new RegExp("^(.*?)(\\d+(?:\\.\\d+)?)\\s*"+SP_UNIT_RX+"(?![A-Za-z\\u0600-\\u06FF])","i");
+  const names=[], amounts=[], seen={};
+  const add=(n,q,u)=>{ const key=n.toLowerCase(); if(seen[key]||out.ing.length>=30) return; seen[key]=1;
+    out.ing.push({n:n,q:Math.round(q*1000)/1000,u:spUnitOf(u)}); };
+  t.split("\n").forEach(line=>{
+    const L=line.replace(/\s+/g," ").trim();
+    if(!L||SP_HDR.test(L)) return;
+    const m=L.match(one);
+    if(m){
+      const nm=spLblName(m[1]);
+      if(nm&&nm.skip) return;
+      if(nm) add(nm.n,+m[2],m[3]);
+      else if(!/[A-Za-z؀-ۿ]{2}/.test(m[1])) amounts.push([+m[2],m[3]]);
+      return;
+    }
+    /* a name alone: no number standing on its own (the 3 in "Vitamin D3" is part of the name) */
+    if(!/(^|[\s(])\d/.test(L)){ const nm=spLblName(L); if(nm&&!nm.skip) names.push(nm.n); }
+  });
+  /* the column-by-column case: only paired when the two runs are the same length */
+  if(names.length&&names.length===amounts.length) names.forEach((n,k)=>add(n,amounts[k][0],amounts[k][1]));
+  return out;
+}
+
 /* the line shown above a supplement that has just come from a scan */
 let spMsg=null;
 function spTrim(){
@@ -4715,7 +4772,8 @@ function suppEditView(){
         '<select class="ingu" onchange="GYM4.spIngSet('+i+','+j+',\'u\',this.value)" aria-label="Unit">'+
           SP_UNITS.map(u=>'<option value="'+u+'"'+((SP_UNITS.indexOf(g.u)>=0?g.u:"mg")===u?' selected':'')+'>'+u+'</option>').join("")+'</select>'+
         '<button class="ebtn" onclick="GYM4.spIngDel('+i+','+j+')" aria-label="Remove">×</button></div>').join("")+
-      '<button class="ingadd" onclick="GYM4.spIngAdd('+i+')">'+tr("+ Add an ingredient","+ ضيف مكوّن")+'</button>'+
+      '<div class="ingbar"><button class="ingadd" onclick="GYM4.spIngAdd('+i+')">'+tr("+ Add an ingredient","+ ضيف مكوّن")+'</button>'+
+        '<button class="ingadd" onclick="GYM4.spPaste('+i+')">'+tr("Fill from label text","املا من كلام الملصق")+'</button></div>'+
     '</section>';
   }).join("");
   return h+'<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
@@ -5990,6 +6048,7 @@ const API={
     fsheet(tr("Add a supplement","ضيف مكمل"),
       tr("Pick one to start from. Every number can be changed after, to match your tub.","اختار واحد تبدأ منه. أي رقم تقدر تغيّره بعدين على حسب علبتك."),'',
       '<button class="fgo" style="margin:4px 0 8px" onclick="GYM4.spScan()">'+tr("Scan the barcode on the tub","امسح الباركود اللي على العلبة")+'</button>'+
+      '<button class="fpin" style="margin:0 0 8px" onclick="GYM4.spPaste()">'+tr("Paste the label text","الصق كلام الملصق")+'</button>'+
       row(-1,tr("Empty supplement","مكمل فاضي"),tr("Write everything yourself","اكتب كل حاجة بنفسك"))+
       SP_TPL.map((t,k)=>row(k,esc(t[0]),spIngTxt({ing:t[3].map(g=>({n:g[0],q:g[1],u:g[2]}))}))).join(""));
   },
@@ -6047,12 +6106,64 @@ const API={
     if(!r||r.err){ const o=await offSuppLookup(c); if(o&&o.err==="net") net=true; r=(o&&!o.err)?o:null; }
     if(!$("g4scanmsg")) return;                /* he closed it while it looked */
     if(!r&&net){ say(tr("No answer from the supplement databases. Check the connection, or add it by hand.","قواعد البيانات مش بترد. شوف النت، أو ضيفه بإيدك."),1); return; }
-    if(!r){ keep({},tr("<b>"+esc(c)+"</b> is not in either database. Copy the label in once and this barcode fills in by itself next time.",
-      "<b>"+esc(c)+"</b> مش موجود في قواعد البيانات. اكتب بيانات العلبة مرة واحدة، والمرة الجاية الباركود ده هيتملى لوحده."),1); return; }
+    if(!r){ keep({},tr("<b>"+esc(c)+"</b> is not in either database. Fill it in once (Fill from label text below makes it quick) and this barcode fills in by itself next time.",
+      "<b>"+esc(c)+"</b> مش موجود في قواعد البيانات. املا بياناته مرة واحدة («املا من كلام الملصق» تحت بتسهّلها)، والمرة الجاية الباركود ده هيتملى لوحده."),1); return; }
     keep(r,(r.src==="NIH"
       ? tr("From the NIH supplement label database. Check the numbers against your tub.","من قاعدة بيانات ملصقات المكملات (NIH). راجع الأرقام على علبتك.")
       : tr("From Open Food Facts, which is thin on supplements. Check everything against your tub and fill in what is missing.","من Open Food Facts، وبياناته عن المكملات قليلة. راجع كل حاجة على علبتك وكمّل الناقص."))+
       (r.ing&&r.ing.length?"":" "+tr("No contents came back, so add them from the label.","مفيش مكونات رجعت، فضيفها من الملصق.")));
+  },
+  /* i: fill that supplement; nothing: start a new one from the label */
+  spPaste(i){
+    closeAll();
+    const into=(typeof i==="number"&&suppsOf()[i])?i:-1;
+    fsheet(tr("Read the label","اقرا الملصق"),tr("Copy the text off the label with the camera, then paste it here.","انسخ الكلام اللي على الملصق بالكاميرا، والصقه هنا."),'',
+      '<p class="scanmsg" style="text-align:start;margin:4px 0 12px">'+
+        tr("On iPhone: open the Camera on the Supplement Facts panel, tap the text icon in the corner, then <b>Copy All</b>. On Android, Google Lens does the same with <b>Copy text</b>.",
+           "على الآيفون: افتح الكاميرا على جدول Supplement Facts، دوس على علامة النص اللي في الركن، واختار <b>Copy All</b>. على الأندرويد، Google Lens بيعمل نفس الحاجة بـ <b>Copy text</b>.")+'</p>'+
+      '<button class="fpin" style="margin:0 0 10px" onclick="GYM4.spClip()">'+tr("Paste what you copied","الصق اللي نسخته")+'</button>'+
+      '<textarea class="ftext" id="g4lbl" placeholder="Serving Size 3 Capsules&#10;Zinc 30 mg&#10;Magnesium 450 mg"></textarea>'+
+      '<p class="scanmsg" id="g4lblmsg"></p>'+
+      '<button class="fgo" onclick="GYM4.spRead('+into+')">'+tr("Read it","اقرا البيانات")+'</button>');
+  },
+  async spClip(){
+    const f=$("g4lbl"), m=$("g4lblmsg");
+    const say=(t,bad)=>{ if(m){ m.textContent=t; m.className="scanmsg"+(bad?" bad":""); } };
+    try{
+      const t=await navigator.clipboard.readText();
+      if(t&&f){ f.value=t; say(""); }
+      else say(tr("Nothing has been copied yet.","لسه مفيش حاجة متنسخة."),1);
+    }catch(e){
+      say(tr("The phone would not hand over the copied text. Press and hold inside the box, then Paste.","الموبايل مارضيش يدي الكلام المنسوخ. دوس دوسة طويلة جوه المربع واختار Paste."),1);
+      if(f) f.focus();
+    }
+  },
+  spRead(i){
+    const f=$("g4lbl"), r=spParse(f?f.value:"");
+    if(!r.ing.length&&!r.dose&&!r.tub){
+      const m=$("g4lblmsg");
+      if(m){ m.textContent=tr("No amounts found. The copied text needs lines like Zinc 30 mg.","مالقيتش أرقام. الكلام المنسوخ لازم يبقى فيه سطور زي Zinc 30 mg."); m.className="scanmsg bad"; }
+      return;
+    }
+    const parts=[];
+    if(r.ing.length) parts.push(tr(r.ing.length+(r.ing.length===1?" ingredient":" ingredients"),r.ing.length+(r.ing.length===1?" مكوّن":" مكونات")));
+    if(r.dose) parts.push(tr("the dose","الجرعة"));
+    if(r.tub) parts.push(tr("doses per tub","جرعات العلبة"));
+    const what=isAR()?parts.join(" و"):parts.length>1?parts.slice(0,-1).join(", ")+" and "+parts[parts.length-1]:parts[0];
+    let x=i>=0?suppsOf()[i]:null;
+    if(x){
+      /* into one that exists: fill what is empty, add the contents it does not have yet */
+      if(r.dose&&!String(x.dose||"").trim()) x.dose=r.dose;
+      if(r.tub&&!spTub(x)) x.tub=r.tub;
+      x.ing=spIng(x).filter(g=>String(g.n||"").trim()||(g.q!==""&&g.q!==null&&g.q!==undefined));
+      const have={}; x.ing.forEach(g=>{ have[String(g.n||"").toLowerCase()]=1; });
+      r.ing.forEach(g=>{ if(!have[g.n.toLowerCase()]) x.ing.push(g); });
+      spRemember(x); closeAll(); home=false; day="sp"; editing=true; confirmId=null; save();
+    }else x=API.spAdd(null,{n:"",dose:r.dose,tub:r.tub,ing:r.ing});
+    if(!x) return;
+    spMsg={id:x.id,bad:false,html:tr("Read "+what+" from the label. Check them against the tub"+(x.n?".":", and give it a name."),
+      "اتقرا "+what+" من الملصق. راجعهم على العلبة"+(x.n?".":"، واكتب اسم المكمل."))};
+    render(); const m=$("g4spmsg"); if(m) m.scrollIntoView({block:"start"});
   },
   spIngAdd(i){
     const x=suppsOf()[i]; if(!x) return;
