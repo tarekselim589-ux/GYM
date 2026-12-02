@@ -440,6 +440,13 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .dlrow b{color:#F6D9A6;white-space:nowrap}
   #g4 .dlgo2{width:100%;margin-top:16px;background:var(--amber);border:none;color:#3B2A07;border-radius:11px;
     padding:13px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+  #g4 .dlgo2:disabled{opacity:.4;cursor:default}
+  #g4 .dlpk{align-items:center;cursor:pointer}
+  #g4 .dlpk .dln{flex:1;min-width:0}
+  #g4 .dlck{flex:0 0 22px;height:22px;border-radius:6px;border:1.5px solid rgba(236,176,83,.6);display:inline-flex;
+    align-items:center;justify-content:center;color:#3B2A07;font-weight:900;font-size:13px}
+  #g4 .dlck.on{background:var(--amber);border-color:var(--amber)}
+  #g4 .dlpk.off .dln,#g4 .dlpk.off>span:last-child{opacity:.45}
   /* supersets: a violet frame around the two linked exercises */
   #g4 .ssg{margin:10px 0;border-radius:15px;padding:4px 6px 1px;
     background:linear-gradient(180deg,rgba(199,155,242,.13),rgba(199,155,242,.05));border:1px solid rgba(199,155,242,.42)}
@@ -1267,7 +1274,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.01-2";
+const APP_V="2026.12.02-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2640,8 +2647,11 @@ function muscleView(){
 }
 
 /* ---------- deload ---------- */
-/* store.deload = {from, to, pct, only}: a week (from..to, training days) of lighter
-   weights, same reps. only = the exercise ids it covers, or null for all of them.
+/* store.deload = {from, to, mode, pct, only}: a week (from..to, training days) eased
+   one of three ways - mode "sets" (about a third fewer sets), "weight" (pct lighter,
+   same reps) or "reps" (about a third fewer reps); no mode is an old week = "weight".
+   The method he likes is kept in store.dlPref. only = the exercise ids it covers,
+   or null for all of them.
    Sets logged under it are marked on the session (s.dl.x), so Last, Next and the
    stall check look past them and the week costs the history nothing. */
 const isoPlus=(d,n)=>{ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+n); return iso(x); };
@@ -2654,6 +2664,31 @@ function dlFor(exId){
   const d=dlNow(); if(!d) return 0;
   return (!Array.isArray(d.only)||d.only.indexOf(exId)>=0)?(+d.pct||10):0;
 }
+/* the running week's method; dlFor stays a number, dlMark reads it as yes/no */
+const dlMode=()=>{ const d=dlNow(); return (d&&d.mode)||"weight"; };
+const DL_MODES=["sets","weight","reps"];
+function dlPref(){
+  const q=store.dlPref||{};
+  return {mode:DL_MODES.indexOf(q.mode)>=0?q.mode:"sets",pct:[10,20,30].indexOf(+q.pct)>=0?+q.pct:10};
+}
+const dlName=m=>m==="weight"?tr("Lighter weight","وزن أقل"):m==="reps"?tr("Fewer reps","عدّات أقل"):tr("Fewer sets","مجموعات أقل");
+const dlHow=m=>m==="weight"?tr("Lighter weights, same reps and sets.","وزن أخف، ونفس العدّات والمجموعات.")
+  :m==="reps"?tr("Same weights and sets, about a third fewer reps.","نفس الوزن ونفس المجموعات، والعدّات أقل بحوالي التلت.")
+  :tr("Same weights and reps, about a third fewer sets.","نفس الوزن ونفس العدّات، والمجموعات أقل بحوالي التلت.");
+/* about two thirds, never below one: 3 sets→2, 4→3, 5→3; 12 reps→8 */
+const dlCut=n=>Math.max(1,Math.round((+n||1)*2/3));
+/* the sets this exercise owes today: fewer during a sets-deload */
+function dlSets(e){
+  const n=+e.s||0;
+  return (n>0&&dlFor(e.id)&&dlMode()==="sets")?dlCut(n):n;
+}
+/* rows to draw: what it owes, plus any extra row he already wrote in */
+function dlRows(cur,e){
+  let k=dlSets(e);
+  for(let i=k;i<(+e.s||0);i++){ const x=cur&&cur[i]; if(x&&(half(x[0])||half(x[1]))) k=i+1; }
+  return k;
+}
+let dlPick=null;
 function dlMarked(s,exId){ return !!(s&&s.dl&&Array.isArray(s.dl.x)&&s.dl.x.indexOf(exId)>=0); }
 function dlMark(s,exId){
   const p=dlFor(exId); if(!p||!s) return;
@@ -2676,8 +2711,11 @@ function dlW(L,w,p){
 function nextFor(e,ps,L){
   const p=dlFor(e.id);
   if(p&&ps){
-    const items=ps.filter(filled).map(x=>({w:dlW(L,+x[0],p),r:+x[1]}))
-      .filter(x=>isFinite(x.w)&&x.w>0&&isFinite(x.r)&&x.r>0);
+    const m=dlMode();
+    let items=ps.filter(filled).map(x=>m==="weight"?{w:dlW(L,+x[0],p),r:+x[1]}
+        :{w:+x[0],r:m==="reps"?dlCut(+x[1]):+x[1]})
+      .filter(x=>isFinite(x.w)&&(m==="weight"?x.w>0:x.w>=0)&&isFinite(x.r)&&x.r>0);
+    if(m==="sets") items=items.slice(0,dlSets(e));
     return items.length?{mode:"deload",items:items}:null;
   }
   return nextLadder(ps,e.r,e.s,L);
@@ -2694,7 +2732,8 @@ function stallList(){
 const dlEnds=d=>(isAR()?WEEK_AR[new Date(d.to+"T12:00:00").getDay()]:WEEK[new Date(d.to+"T12:00:00").getDay()].slice(0,3))+" "+fmt(d.to);
 function dlBar(){
   const d=dlNow(); if(!d) return "";
-  return '<div class="dlbar">\ud83c\udf19 <span><b>'+tr("Deload week","أسبوع خفيف")+'</b> · −'+(+d.pct||10)+'%'+
+  const m=d.mode||"weight";
+  return '<div class="dlbar">\ud83c\udf19 <span><b>'+tr("Deload week","أسبوع خفيف")+'</b> · '+(m==="weight"?'<span class="ltr">−'+(+d.pct||10)+'%</span>':dlName(m))+
     (Array.isArray(d.only)?' · '+d.only.length+tr(' exercise'+(d.only.length===1?"":"s"),' تمرين'):'')+tr(' · until ',' · لحد ')+dlEnds(d)+'</span>'+
     '<button onclick="GYM4.dlEnd()">'+tr("End it","وقّفه")+'</button></div>';
 }
@@ -2764,9 +2803,9 @@ const half=x=>x!==""&&x!==undefined&&x!==null;
 
 /* every set of the exercise carries both numbers */
 function exDone(s,e){
-  const a=(s.ex||{})[e.id]||[];
-  for(let i=0;i<e.s;i++) if(!filled(a[i])) return false;
-  return e.s>0;
+  const a=(s.ex||{})[e.id]||[], n=dlSets(e);
+  for(let i=0;i<n;i++) if(!filled(a[i])) return false;
+  return n>0;
 }
 /* he started it: any box anywhere has something in it */
 function exTouched(s,e){
@@ -2941,7 +2980,7 @@ function dayGaps(){
     if(isSkipped(s,e)) return;
     const a=(s.ex||{})[e.id]||[];
     if(!exTouched(s,e)){ soft.push({ei:ei,id:e.id,n:e.n}); return; }
-    for(let i=0;i<e.s;i++){
+    for(let i=0,n=dlRows(a,e);i<n;i++){
       const x=a[i]||["",""];
       const w=half(x[0]), r=half(x[1]);
       if(w&&r) continue;
@@ -3237,7 +3276,7 @@ function miniView(e,ei,s,tag){
   }
   return '<section class="ex pend" style="--mc:'+mcol(e)+'" '+open+'>'+
     '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">'+(ei+1)+'</span>')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
-    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg ltr">'+e.s+' × '+esc(e.r)+'</span></div></section>';
+    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg ltr">'+dlSets(e)+' × '+esc(e.r)+'</span></div></section>';
 }
 
 /* ---------- the bar that ends the day ---------- */
@@ -3452,7 +3491,7 @@ function logView(e,ei,pv,s,tag){
   if(L){
     cue+='<div class="next"><span class="lbl">'+tr("Next","المرة دي")+'</span>'+
       L.items.map(function(x){ return '<span class="chip">'+x.w+'kg × '+x.r+'</span>'; }).join("")+
-      (L.mode==="deload"?'<span class="nb">'+tr('deload week — lighter weights, same reps','أسبوع خفيف — وزن أخف، ونفس العدّات')+'</span>'
+      (L.mode==="deload"?''
         :L.mode==="rebuilt"?'<span class="nb">'+tr('rebuilt so every set lands inside '+esc(e.r),'اتظبطت عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
         :L.mode==="stepped"?'<span class="nb">'+tr('new weights — match last time\'s reps, then build from there','وزن جديد — اعمل نفس عدّات المرة اللي فاتت، وكمّل منها')+'</span>'
         :L.mode==="capped"?'<span class="nb">'+tr('the machine tops out here — add reps, not weight','الجهاز آخره كده — زوّد عدّات، مش وزن')+'</span>':'')+
@@ -3467,10 +3506,11 @@ function logView(e,ei,pv,s,tag){
     '<div class="ex2">'+flags.slice(0,2).map(esc).join('<br>')+'</div></div>';
 
   let rows='<div class="shead"><span>#</span><span>'+tr("Weight","الوزن")+'</span><span>'+tr("Reps","العدّات")+'</span><span></span></div>';
-  for(let i=0;i<e.s;i++){
+  for(let i=0,n=dlRows(cur,e);i<n;i++){
     const c=cur[i]||["","",""], p=ps&&ps[i]?ps[i]:null;
     /* in a deload week the hint is the lighter weight, and no arrow calls it a drop */
     const dw=(L&&L.mode==="deload"&&L.items[i])?String(L.items[i].w):null;
+    const dr=(L&&L.mode==="deload"&&L.items[i])?String(L.items[i].r):null;
     rows+='<div class="set" id="g4r-'+ei+'-'+i+'"><span class="n">'+(i+1)+'</span>'+
       '<div class="field'+(c[0]!==""&&c[0]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="decimal" step="0.5" value="'+esc(c[0]||"")+'"'+
@@ -3478,7 +3518,7 @@ function logView(e,ei,pv,s,tag){
         ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' weight"><span class="unit">kg</span></div>'+
       '<div class="field'+(c[1]!==""&&c[1]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="numeric" step="1" value="'+esc(c[1]||"")+'"'+
-        ' placeholder="'+(p?esc(p[1]):"")+'" oninput="GYM4.log('+ei+','+i+',1,this.value)"'+
+        ' placeholder="'+(dr!==null?esc(dr):p?esc(p[1]):"")+'" oninput="GYM4.log('+ei+','+i+',1,this.value)"'+
         ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">rep</span></div>'+
       '<span class="mark" data-state="'+(dw!==null?"":mark(c,p))+'">▲</span></div>';
   }
@@ -3487,7 +3527,7 @@ function logView(e,ei,pv,s,tag){
     (isPRex(s,e.id)?'<span class="prb hd">'+tr("PR","رقم قياسي")+'</span>':'')+
     '<div class="ex-head">'+(tag?'<span class="sslab">'+tag+'</span>':'')+(dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
-    '<span class="target ltr">'+e.s+' × '+esc(e.r)+'</span></div>'+
+    '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+cue+
     '<div class="sets">'+rows+'</div>'+rtBtn(e)+
@@ -5209,7 +5249,7 @@ const API={
     for(let k=0;k<e.s;k++) arr[k]=arr[k]||["","",""];
     if(arr.some(filled)) return;
     L.items.forEach((x,i)=>{
-      if(i>=e.s) return;
+      if(i>=dlSets(e)) return;
       while(arr[i].length<3) arr[i].push("");
       arr[i][0]=String(x.w); arr[i][1]=String(x.r);
     });
@@ -5358,38 +5398,76 @@ const API={
     note(tr("Pick its muscle so the stats count it","حدد عضلته عشان الإحصائيات تحسبه"));
   },
   /* ---- deload: the offer, the choices, start and end ---- */
-  dlSheet(pct,scope){
-    const L=stallList();
-    pct=[10,20,30].indexOf(+pct)>=0?+pct:10;
+  /* the offer: the stalled exercises, each ticked, with the method from Settings */
+  dlSheet(scope,keep){
+    const L=stallList(), P=dlPref(), m=P.mode, pct=P.pct;
     scope=scope==="all"||!L.length?"all":"stalled";
+    if(!keep||!Array.isArray(dlPick)) dlPick=L.map(x=>x.e.id);
     const list=scope==="all"?[]:L;
-    const row=x=>{
-      const last=x.S[x.S.length-1], Lt=latOf(x.e,x.p.id);
-      return '<div class="dlrow"><span>'+esc(exName(x.e.n))+'<em>'+esc(dayName(x.p))+tr(' · stalled 3 sessions',' · واقف 3 مرات')+'</em></span>'+
-        '<span><s>'+r1(last.w)+'</s> → <b>'+r1(dlW(Lt,last.w,pct))+' kg</b></span></div>';
+    const prev=x=>{
+      const last=x.S[x.S.length-1];
+      if(m==="weight") return '<s>'+r1(last.w)+'</s> → <b>'+r1(dlW(latOf(x.e,x.p.id),last.w,pct))+' kg</b>';
+      if(m==="reps"){ const v=dlCut(last.r); return '<s>'+last.r+'</s> → <b>'+v+tr(v===1?' rep':' reps',' عدّات')+'</b>'; }
+      const n=+x.e.s||1, v=dlCut(n); return '<s>'+n+'</s> → <b>'+v+tr(v===1?' set':' sets',' مجموعات')+'</b>';
     };
+    const row=(x,i)=>{ const on=dlPick.indexOf(x.e.id)>=0;
+      return '<div class="dlrow dlpk'+(on?'':' off')+'" onclick="GYM4.dlTog('+i+')"><span class="dlck'+(on?' on':'')+'">'+(on?'✓':'')+'</span>'+
+        '<span class="dln">'+esc(exName(x.e.n))+'<em>'+esc(dayName(x.p))+tr(' · stalled 3 sessions',' · واقف 3 مرات')+'</em></span>'+
+        '<span class="ltr">'+prev(x)+'</span></div>'; };
+    const n=list.filter(x=>dlPick.indexOf(x.e.id)>=0).length;
+    const until=dlEnds({to:isoPlus(gymIso(),6)});
+    const every=m==="weight"?tr('Every exercise in the program goes '+pct+'% lighter until '+until+'.','كل تمارين البرنامج هتبقى أخف '+pct+'% لحد '+until+'.')
+      :m==="reps"?tr('Every exercise in the program does about a third fewer reps until '+until+'.','كل تمارين البرنامج هتبقى عدّاتها أقل بحوالي التلت لحد '+until+'.')
+      :tr('Every exercise in the program does about a third fewer sets until '+until+'.','كل تمارين البرنامج هتبقى مجموعاتها أقل بحوالي التلت لحد '+until+'.');
     closeAll();
     fsheet(tr("Deload week","أسبوع خفيف"),
-      tr("Lighter weights, same reps, for 7 days. Joints and nerves recover and the next week starts stronger. Your history and PRs are not touched.",
-        "وزن أخف ونفس العدّات لمدة 7 أيام. المفاصل والأعصاب بترتاح والأسبوع اللي بعده بيبدأ أقوى. تاريخك وأرقامك القياسية مش بتتلمس."),'',
-      '<p class="clab">'+tr("How much lighter","أخف بقد إيه")+'</p><div class="dlseg">'+
-        [10,20,30].map(v=>'<button class="'+(v===pct?"on":"")+'" onclick="GYM4.dlSheet('+v+',\''+scope+'\')">−'+v+'%</button>').join("")+'</div>'+
+      dlHow(m)+tr(" For 7 days. Joints and nerves recover and the next week starts stronger. Your history and PRs are not touched.",
+        " لمدة 7 أيام. المفاصل والأعصاب بترتاح والأسبوع اللي بعده بيبدأ أقوى. تاريخك وأرقامك القياسية مش بتتلمس."),'',
       (L.length?'<p class="clab">'+tr("Which exercises","أنهي تمارين")+'</p><div class="dlseg">'+
-        '<button class="'+(scope==="stalled"?"on":"")+'" onclick="GYM4.dlSheet('+pct+',\'stalled\')">'+tr("Stalled only · ","الواقفة بس · ")+L.length+'</button>'+
-        '<button class="'+(scope==="all"?"on":"")+'" onclick="GYM4.dlSheet('+pct+',\'all\')">'+tr("Every exercise","كل التمارين")+'</button></div>':'')+
-      (list.length?'<p class="clab">'+tr("Stalled","الواقفة")+'</p>'+list.map(row).join(""):
-        '<p class="sub" style="margin-top:12px">'+tr('Every exercise in the program goes '+pct+'% lighter until '+dlEnds({to:isoPlus(gymIso(),6)})+'.',
-          'كل تمارين البرنامج هتبقى أخف '+pct+'% لحد '+dlEnds({to:isoPlus(gymIso(),6)})+'.')+'</p>')+
-      '<button class="dlgo2" onclick="GYM4.dlStart('+pct+',\''+scope+'\')">'+tr("Start the deload","ابدأ الأسبوع الخفيف")+'</button>'+
+        '<button class="'+(scope==="stalled"?"on":"")+'" onclick="GYM4.dlSheet(\'stalled\',1)">'+tr("Stalled only · ","الواقفة بس · ")+L.length+'</button>'+
+        '<button class="'+(scope==="all"?"on":"")+'" onclick="GYM4.dlSheet(\'all\',1)">'+tr("Every exercise","كل التمارين")+'</button></div>':'')+
+      (list.length?'<p class="clab">'+tr("Stalled · tap to leave one out","الواقفة · اضغط على اللي مش عايزه")+'</p>'+list.map(row).join(""):
+        '<p class="sub" style="margin-top:12px">'+every+'</p>')+
+      '<button class="dlgo2"'+(scope==="stalled"&&!n?' disabled':'')+' onclick="GYM4.dlStart(\''+scope+'\')">'+tr("Start the deload","ابدأ الأسبوع الخفيف")+'</button>'+
       '<button class="fnewrow" onclick="GYM4.dlLater()">'+tr("Not now","مش دلوقتي")+'</button>');
   },
-  dlStart(pct,scope){
-    const t=gymIso();
-    store.deload={from:t,to:isoPlus(t,6),pct:[10,20,30].indexOf(+pct)>=0?+pct:10,
-      only:scope==="all"?null:stallList().map(x=>x.e.id)};
+  dlTog(i){
+    const x=stallList()[i]; if(!x||!Array.isArray(dlPick)) return;
+    const k=dlPick.indexOf(x.e.id);
+    if(k>=0) dlPick.splice(k,1); else dlPick.push(x.e.id);
+    GYM4.dlSheet("stalled",1);
+  },
+  dlStart(scope){
+    const t=gymIso(), P=dlPref();
+    const ids=stallList().map(x=>x.e.id).filter(id=>!Array.isArray(dlPick)||dlPick.indexOf(id)>=0);
+    if(scope!=="all"&&!ids.length) return;
+    store.deload={from:t,to:isoPlus(t,6),mode:P.mode,pct:P.pct,only:scope==="all"?null:ids};
     delete store.dlSnooze;
+    dlPick=null;
     closeAll(); save(); render();
     note(tr("Deload week on until ","الأسبوع الخفيف شغال لحد ")+dlEnds(store.deload));
+  },
+  /* Settings: the method he likes, and starting or ending the week */
+  dlSet(){
+    const P=dlPref(), d=dlNow();
+    closeAll();
+    fsheet(tr("Deload week","أسبوع خفيف"),
+      d?tr("On · until ","شغال · لحد ")+dlEnds(d):tr("Off","مقفول"),'',
+      '<p class="clab">'+tr("Method","الطريقة")+'</p><div class="dlseg">'+
+        DL_MODES.map(k=>'<button class="'+(k===P.mode?"on":"")+'" onclick="GYM4.dlMethod(\''+k+'\')">'+dlName(k)+'</button>').join("")+'</div>'+
+      (P.mode==="weight"?'<p class="clab">'+tr("How much lighter","أخف بقد إيه")+'</p><div class="dlseg">'+
+        [10,20,30].map(v=>'<button class="'+(v===P.pct?"on":"")+'" onclick="GYM4.dlMethod(\'weight\','+v+')"><span class="ltr">−'+v+'%</span></button>').join("")+'</div>':'')+
+      '<p class="sub" style="margin-top:12px">'+dlHow(P.mode)+'</p>'+
+      (d?'<button class="fnewrow" onclick="GYM4.dlEnd()">'+tr("End it","وقّفه")+'</button>'
+        :'<button class="dlgo2" onclick="GYM4.dlSheet(\'all\')">'+tr("Start the deload","ابدأ الأسبوع الخفيف")+'</button>'));
+  },
+  /* kept for next time; a week that is on switches from the next exercise */
+  dlMethod(m,pct){
+    if(DL_MODES.indexOf(m)<0) return;
+    const P=dlPref();
+    store.dlPref={mode:m,pct:[10,20,30].indexOf(+pct)>=0?+pct:P.pct};
+    const d=dlNow(); if(d){ d.mode=m; d.pct=store.dlPref.pct; }
+    save(); render(); GYM4.dlSet();
   },
   /* stops today: what was logged under it stays marked */
   dlEnd(){
@@ -6361,7 +6439,7 @@ const API={
       (isStandalone()?'':grp(tr("App","التطبيق"),row(I.inst,tr("Install the app on your phone","ثبّت التطبيق على موبايلك"),"","GYM4.install()")))+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
-        row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),dl?"GYM4.dlEnd()":"GYM4.dlSheet(10,\'all\')"))+
+        row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()"))+
       (client?'':grp(tr("Your data","بياناتك"),
         (Store.cloud?'<div class="sgr plain">'+ic(I.cloud)+'<span class="stl">'+tr("Storage","المساحة")+'</span>'+
           '<span class="sgbar"><i style="width:'+Math.max(2,pct)+'%;background:'+(pct>=90?'#EAAB9F':pct>=70?'#ECB053':'#4CDCD6')+'"></i></span>'+
