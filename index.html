@@ -1307,7 +1307,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-4";
+const APP_V="2026.12.03-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4519,6 +4519,111 @@ const SP_TPL=[
   ["Zinc","1 tab","1 قرص",[["Zinc",25,"mg"]]],
   ["Ashwagandha","1 cap","1 كبسولة",[["Ashwagandha extract",600,"mg"]]]
 ];
+
+/* ---- supplement barcodes ----
+   Looked up in this order: what he already saved for that barcode on this
+   account, then the NIH supplement label database (US-sold brands, exact
+   amounts per dose), then Open Food Facts (thin for supplements). Whatever
+   comes back opens in Edit for him to check against the tub. */
+const SP_CODES_KEEP=100;
+const spCodeOk=c=>/^\d{6,14}$/.test(String(c||""));
+const spSameCode=(a,b)=>String(a||"").replace(/\D/g,"").replace(/^0+/,"")===String(b||"").replace(/\D/g,"").replace(/^0+/,"");
+/* every change to a scanned supplement is remembered under its barcode, so the
+   next scan of the same tub fills in at once, even offline */
+function spRemember(x){
+  if(!x||!spCodeOk(x.code)) return;
+  const M=(store.suppCodes&&typeof store.suppCodes==="object"&&!Array.isArray(store.suppCodes))?store.suppCodes:(store.suppCodes={});
+  M[x.code]={n:x.n||"",dose:x.dose||"",per:spPer(x),tub:x.tub===undefined?"":x.tub,ing:JSON.parse(JSON.stringify(spIng(x))),t:Date.now()};
+  const k=Object.keys(M);
+  if(k.length>SP_CODES_KEEP) k.sort((a,b)=>((M[a]&&M[a].t)||0)-((M[b]&&M[b].t)||0)).slice(0,k.length-SP_CODES_KEEP).forEach(c=>delete M[c]);
+}
+function spMemory(c){
+  const own=suppsOf().find(x=>spSameCode(x.code,c));
+  if(own) return {n:own.n||"",dose:own.dose||"",per:spPer(own),tub:own.tub===undefined?"":own.tub,ing:JSON.parse(JSON.stringify(spIng(own)))};
+  const M=store.suppCodes||{};
+  const k=Object.keys(M).find(x=>spSameCode(x,c));
+  return k&&M[k]&&typeof M[k]==="object"?JSON.parse(JSON.stringify(M[k])):null;
+}
+/* NIH Dietary Supplement Label Database: free, no key, CORS open */
+const DSLD="https://api.ods.od.nih.gov/dsld/v9/";
+const SP_SKIP=/^(calories|total calories|calories from fat|total fat|saturated fat|trans fat|cholesterol|total carbohydrates?|dietary fiber|total sugars?|sugars?|added sugars?|includes .*added sugars|protein)$/i;
+function spUnit(u){
+  const s=String(u||"").toLowerCase().replace(/\s+/g," ").trim();
+  if(s==="mg") return "mg";
+  if(s==="gram(s)"||s==="g"||s==="gram"||s==="grams") return "g";
+  if(/^(mcg|µg|ug)( dfe| rae| nfe)?$/.test(s)) return "mcg";
+  if(s==="iu") return "IU";
+  return "";
+}
+async function dsldLookup(c){
+  let j;
+  try{
+    const r=await fetch(DSLD+"search-filter?q="+encodeURIComponent(c)+"&size=10",{headers:{Accept:"application/json"}});
+    if(!r.ok) return {err:"net"};
+    j=await r.json();
+  }catch(e){ return {err:"net"}; }
+  const hits=((j&&j.hits)||[]).filter(h=>h&&h._id&&h._source)
+    .sort((a,b)=>((+a._source.offMarket||0)-(+b._source.offMarket||0))||(String(b._source.entryDate||"")<String(a._source.entryDate||"")?-1:1));
+  /* the search is loose, so a label only counts if its barcode is the one scanned */
+  for(const h of hits.slice(0,4)){
+    let L;
+    try{
+      const r=await fetch(DSLD+"label/"+encodeURIComponent(h._id),{headers:{Accept:"application/json"}});
+      if(!r.ok) continue;
+      L=await r.json();
+    }catch(e){ continue; }
+    if(!L||!spSameCode(L.upcSku,c)) continue;
+    const br=String(L.brandName||"").trim(), fn=String(L.fullName||"").trim();
+    const n=(br&&fn.toLowerCase().indexOf(br.toLowerCase())<0?br+" "+fn:fn||br).slice(0,60);
+    const ss=(L.servingSizes||[])[0];
+    let dose="";
+    if(ss&&isFinite(+ss.minQuantity)&&+ss.minQuantity>0){
+      const q=+ss.minQuantity;
+      dose=(q+" "+String(ss.unit||"").replace(/\(s\)/i,q>1?"s":"").toLowerCase()).trim().slice(0,60);
+    }
+    const ing=[];
+    (L.ingredientRows||[]).forEach(r=>{
+      const nm=String((r&&r.name)||"").trim();
+      if(!nm||SP_SKIP.test(nm)||ing.length>=30) return;
+      const qq=(r.quantity||[])[0], u=qq?spUnit(qq.unit):"";
+      const v=qq&&isFinite(+qq.quantity)&&+qq.quantity>0&&u?Math.round(+qq.quantity*1000)/1000:"";
+      ing.push({n:nm.slice(0,40),q:v,u:u||"mg"});
+    });
+    const spc=+L.servingsPerContainer;
+    return {n:n,dose:dose,per:1,tub:(isFinite(spc)&&spc>0&&spc<10000)?Math.round(spc):"",ing:ing,src:"NIH"};
+  }
+  return null;
+}
+/* Open Food Facts keeps amounts per serving in grams; the useful few are turned back
+   into the unit a label would print. Anything per 100 g only is no use for a dose. */
+const OFF_SP=[["caffeine","Caffeine","mg"],["vitamin-c","Vitamin C","mg"],["vitamin-d","Vitamin D","mcg"],["vitamin-b6","Vitamin B6","mg"],
+  ["vitamin-b12","Vitamin B12","mcg"],["zinc","Zinc","mg"],["magnesium","Magnesium","mg"],["calcium","Calcium","mg"],["iron","Iron","mg"],
+  ["potassium","Potassium","mg"],["sodium","Sodium","mg"]];
+async function offSuppLookup(c){
+  let j;
+  try{
+    const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(c)+
+      ".json?fields=product_name,brands,serving_size,nutriments",{headers:{Accept:"application/json"}});
+    if(r.status===404) return null;
+    if(!r.ok) return {err:"net"};
+    j=await r.json();
+  }catch(e){ return {err:"net"}; }
+  if(!j||j.status!==1||!j.product) return null;
+  const pr=j.product, nu=pr.nutriments||{};
+  const nm=String(pr.product_name||"").trim(), br=String(pr.brands||"").split(",")[0].trim();
+  const n=(br&&nm.toLowerCase().indexOf(br.toLowerCase())<0?br+" "+nm:nm||br).trim().slice(0,60);
+  const ing=[];
+  OFF_SP.forEach(o=>{
+    const g=parseFloat(nu[o[0]+"_serving"]);
+    if(!isFinite(g)||g<=0) return;
+    const v=o[2]==="mcg"?g*1e6:g*1000;
+    if(v>0&&v<1e6) ing.push({n:o[1],q:Math.round(v*1000)/1000,u:o[2]});
+  });
+  if(!n&&!ing.length) return null;
+  return {n:n,dose:String(pr.serving_size||"").trim().slice(0,60),per:1,tub:"",ing:ing,src:"OFF"};
+}
+/* the line shown above a supplement that has just come from a scan */
+let spMsg=null;
 function spTrim(){
   const L=spLog(), k=Object.keys(L).sort();
   k.forEach(d=>{ if(!L[d]||typeof L[d]!=="object"||!Object.keys(L[d]).length) delete L[d]; });
@@ -4528,6 +4633,7 @@ function spTrim(){
 
 function suppView(){
   if(editing) return suppEditView();
+  spMsg=null;
   const S=suppsOf(), d=gymIso();
   const add='<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
   if(!S.length) return '<div class="hint">'+tr("No supplements yet. Add the ones you take, then tick each one off when you take it.",
@@ -4580,7 +4686,8 @@ function suppEditView(){
         '<button class="yes" onclick="GYM4.spDel('+i+')">'+tr("Delete","امسح")+'</button>'+
         '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>';
     const l=spLeft(x), t=spTub(x);
-    return '<section class="ex"><div class="erow">'+
+    return (spMsg&&spMsg.id===x.id?'<p class="scanmsg'+(spMsg.bad?' bad':'')+'" id="g4spmsg" style="text-align:start;margin:14px 0 0">'+spMsg.html+'</p>':'')+
+      '<section class="ex"><div class="erow">'+
         '<input class="nm" type="text" value="'+esc(x.n||"")+'" placeholder="'+tr("Name, e.g. Creatine","الاسم، مثلاً كرياتين")+'" '+
           'onchange="GYM4.spSet('+i+',\'n\',this.value)" aria-label="Name">'+
         '<button class="ebtn" onclick="GYM4.spAsk(\''+x.id+'\')" aria-label="Delete">×</button>'+
@@ -4838,6 +4945,11 @@ function normalize(){
   if(!Array.isArray(store.supps)) store.supps=[];
   store.supps=store.supps.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&x.id);
   spLog(); spTrim();
+  if(store.suppCodes!==undefined){
+    if(!store.suppCodes||typeof store.suppCodes!=="object"||Array.isArray(store.suppCodes)) delete store.suppCodes;
+    else Object.keys(store.suppCodes).forEach(c=>{ const v=store.suppCodes[c];
+      if(!spCodeOk(c)||!v||typeof v!=="object"||Array.isArray(v)) delete store.suppCodes[c]; });
+  }
   /* one-off: the tick-a-meal list is replaced by a weighed food log. Runs once,
      so a list the user has since edited is never rebuilt. */
   store.mig=store.mig||{};
@@ -5335,6 +5447,11 @@ function mergeIn(d){
       if(Object.keys(cur).length) L[dt]=cur;
     });
     spTrim();
+  }
+  if(d.suppCodes&&typeof d.suppCodes==="object"&&!Array.isArray(d.suppCodes)){
+    const M=(store.suppCodes&&typeof store.suppCodes==="object"&&!Array.isArray(store.suppCodes))?store.suppCodes:(store.suppCodes={});
+    Object.keys(d.suppCodes).forEach(c=>{ const v=d.suppCodes[c];
+      if(spCodeOk(c)&&!(c in M)&&v&&typeof v==="object"&&!Array.isArray(v)) M[c]=clone(v); });
   }
 
   if(d.bk) store.bk=Math.max(store.bk||0,d.bk);
@@ -5872,22 +5989,75 @@ const API={
       '<span class="spn">'+name+'</span>'+(sub?'<span class="spi">'+sub+'</span>':'')+'</span></button>';
     fsheet(tr("Add a supplement","ضيف مكمل"),
       tr("Pick one to start from. Every number can be changed after, to match your tub.","اختار واحد تبدأ منه. أي رقم تقدر تغيّره بعدين على حسب علبتك."),'',
+      '<button class="fgo" style="margin:4px 0 8px" onclick="GYM4.spScan()">'+tr("Scan the barcode on the tub","امسح الباركود اللي على العلبة")+'</button>'+
       row(-1,tr("Empty supplement","مكمل فاضي"),tr("Write everything yourself","اكتب كل حاجة بنفسك"))+
       SP_TPL.map((t,k)=>row(k,esc(t[0]),spIngTxt({ing:t[3].map(g=>({n:g[0],q:g[1],u:g[2]}))}))).join(""));
   },
-  spAdd(k){
-    const t=SP_TPL[k];
+  /* k: a template's index, or -1 for an empty one; pre: what a barcode filled in */
+  spAdd(k,pre){
+    const t=pre?null:SP_TPL[k], P=pre||{};
     if(!Array.isArray(store.supps)) store.supps=[];
-    store.supps.push({id:uid(),n:t?t[0]:"",dose:t?tr(t[1],t[2]):"",per:1,left:"",tub:"",since:gymIso(),
-      ing:t?t[3].map(g=>({n:g[0],q:g[1],u:g[2]})):[]});
+    const x={id:uid(),n:t?t[0]:String(P.n||""),dose:t?tr(t[1],t[2]):String(P.dose||""),per:t?1:Math.max(1,Math.min(4,Math.round(+P.per)||1)),
+      left:"",tub:t?"":((+P.tub>0&&isFinite(+P.tub))?Math.round(+P.tub):""),since:gymIso(),
+      ing:t?t[3].map(g=>({n:g[0],q:g[1],u:g[2]})):(Array.isArray(P.ing)?P.ing.filter(g=>g&&typeof g==="object").map(g=>({n:String(g.n||""),q:g.q,u:SP_UNITS.indexOf(g.u)>=0?g.u:"mg"})):[])};
+    if(spCodeOk(P.code)) x.code=String(P.code);
+    store.supps.push(x); spRemember(x);
+    spMsg=null;
     closeAll(); home=false; day="sp"; editing=true; confirmId=null; save(); render();
     const f=document.querySelectorAll("#g4 .erow .nm"); const last=f[f.length-1];
-    if(last){ last.scrollIntoView({block:"center"}); if(!t) last.focus(); }
+    if(last){ last.scrollIntoView({block:"center"}); if(!t&&!pre) last.focus(); }
+    return x;
+  },
+  /* the same camera and number box as the food scan, landing in the supplement list */
+  spScan(){
+    closeAll();
+    fsheet(tr("Scan a supplement","امسح باركود مكمل"),tr("Point at the barcode on the tub","وجّه الكاميرا على الباركود اللي على العلبة"),'',
+      '<div id="g4scanbox"></div>'+
+      '<p class="scanmsg" id="g4scanmsg">'+tr("Starting the camera…","الكاميرا بتفتح…")+'</p>'+
+      '<div class="scansep">'+tr("or","أو")+'</div>'+
+      '<p class="clab">'+tr("The number printed under the barcode","الرقم المكتوب تحت الباركود")+'</p>'+
+      '<input class="ftext" type="text" inputmode="numeric" id="g4bc" placeholder="748927024821">'+
+      '<button class="fgo" onclick="GYM4.spLookup()">'+tr("Look it up","دوّر عليه")+'</button>'+
+      '<button class="fpin" onclick="GYM4.spNew()">'+tr("Back to the list","ارجع للقايمة")+'</button>');
+    API.fdCam("sp");
+  },
+  async spLookup(code){
+    const el=$("g4bc");
+    const c=String(code||(el?el.value:"")||"").replace(/\D/g,"");
+    const say=(t,bad)=>{ const m=$("g4scanmsg"); if(m){ m.innerHTML=t; m.className="scanmsg"+(bad?" bad":""); } };
+    if(!spCodeOk(c)){ say(tr("That is not a barcode — it should be 6 to 13 digits.","ده مش باركود — لازم يبقى من 6 لـ 13 رقم."),1); return; }
+    await stopScanner();
+    const keep=(r,html,bad)=>{
+      const x=API.spAdd(null,Object.assign({code:c},r||{}));
+      if(x){ spMsg={id:x.id,html:html,bad:!!bad}; render(); const m=$("g4spmsg"); if(m) m.scrollIntoView({block:"start"}); }
+    };
+    /* already on the list: open it instead of adding the same tub twice */
+    const had=suppsOf().find(x=>spSameCode(x.code,c));
+    if(had){
+      closeAll(); home=false; day="sp"; editing=true; confirmId=null;
+      spMsg={id:had.id,html:tr("<b>"+esc(had.n||c)+"</b> is already on your list. Bought another tub? Use New tub below.",
+        "<b>"+esc(had.n||c)+"</b> موجود عندك في القايمة. لو اشتريت علبة تانية، دوس «علبة جديدة» تحت."),bad:false};
+      render(); const m=$("g4spmsg"); if(m) m.scrollIntoView({block:"start"});
+      return;
+    }
+    const mem=spMemory(c);
+    if(mem){ keep(mem,tr("Filled in from what you saved for <b>"+esc(c)+"</b> before.","اتملى من اللي حفظته قبل كده للباركود <b>"+esc(c)+"</b>.")); return; }
+    say(tr("Looking up <b>"+esc(c)+"</b>…","بدوّر على <b>"+esc(c)+"</b>…"));
+    let r=await dsldLookup(c), net=r&&r.err==="net";
+    if(!r||r.err){ const o=await offSuppLookup(c); if(o&&o.err==="net") net=true; r=(o&&!o.err)?o:null; }
+    if(!$("g4scanmsg")) return;                /* he closed it while it looked */
+    if(!r&&net){ say(tr("No answer from the supplement databases. Check the connection, or add it by hand.","قواعد البيانات مش بترد. شوف النت، أو ضيفه بإيدك."),1); return; }
+    if(!r){ keep({},tr("<b>"+esc(c)+"</b> is not in either database. Copy the label in once and this barcode fills in by itself next time.",
+      "<b>"+esc(c)+"</b> مش موجود في قواعد البيانات. اكتب بيانات العلبة مرة واحدة، والمرة الجاية الباركود ده هيتملى لوحده."),1); return; }
+    keep(r,(r.src==="NIH"
+      ? tr("From the NIH supplement label database. Check the numbers against your tub.","من قاعدة بيانات ملصقات المكملات (NIH). راجع الأرقام على علبتك.")
+      : tr("From Open Food Facts, which is thin on supplements. Check everything against your tub and fill in what is missing.","من Open Food Facts، وبياناته عن المكملات قليلة. راجع كل حاجة على علبتك وكمّل الناقص."))+
+      (r.ing&&r.ing.length?"":" "+tr("No contents came back, so add them from the label.","مفيش مكونات رجعت، فضيفها من الملصق.")));
   },
   spIngAdd(i){
     const x=suppsOf()[i]; if(!x) return;
     x.ing=spIng(x); x.ing.push({n:"",q:"",u:"mg"});
-    save(); render();
+    spRemember(x); save(); render();
     const f=$("g4ing"+i+"_"+(x.ing.length-1)); if(f) f.focus();
   },
   spIngSet(i,j,k,v){
@@ -5896,12 +6066,12 @@ const API={
     if(k==="n") g.n=String(v||"").trim().slice(0,40);
     else if(k==="q"){ const t=String(v||"").trim(); g.q=(t===""||!isFinite(+t))?"":Math.max(0,Math.min(99999,Math.round(+t*1000)/1000)); }
     else if(k==="u") g.u=SP_UNITS.indexOf(v)>=0?v:"mg";
-    save();
+    spRemember(x); save();
   },
   spIngDel(i,j){
     const x=suppsOf()[i]; if(!x) return;
     x.ing=spIng(x); x.ing.splice(j,1);
-    save(); render();
+    spRemember(x); save(); render();
   },
   spSet(i,k,v){
     const x=suppsOf()[i]; if(!x) return;
@@ -5912,7 +6082,7 @@ const API={
       x[k]=(t===""||!isFinite(+t))?"":Math.max(0,Math.min(9999,Math.round(+t)));
       if(k==="tub"){ const b=$("g4spt"+i); if(b){ b.disabled=!spTub(x); b.textContent=spTubLabel(spTub(x)); } }
     }
-    save();
+    spRemember(x); save();
   },
   /* one tap = one dose, and the tub loses one. A finished one tapped again
      clears today's ticks and puts those doses back in the tub. */
@@ -6556,7 +6726,7 @@ const API={
       '<button class="fpin" onclick="GYM4.fdNew()">Type the food in by hand</button>');
     API.fdCam();
   },
-  async fdCam(){
+  async fdCam(to){
     const msg=$("g4scanmsg");
     const say=(t,bad)=>{ const m=$("g4scanmsg"); if(m){ m.innerHTML=t; m.className="scanmsg"+(bad?" bad":""); } };
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -6572,7 +6742,7 @@ const API={
       scanner=q;
       await q.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:160}},
         txt=>{ const c=String(txt||"").replace(/\D/g,""); if(!c) return;
-               stopScanner(); API.fdLookup(c); },
+               stopScanner(); if(to==="sp") API.spLookup(c); else API.fdLookup(c); },
         ()=>{});
       say("Hold it steady, the whole barcode inside the frame.");
     }catch(e){
