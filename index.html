@@ -578,6 +578,17 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .spwk .dots i.half{background:linear-gradient(90deg,var(--aqua) 50%,transparent 50%);border-color:var(--aqua)}
   #g4 .spwk .dots i.na{opacity:.25;border-style:dashed}
   #g4 .addex:disabled{opacity:.45;cursor:default}
+  #g4 .spr .spi{display:block;color:#A9C1CD;font-size:11.5px;margin-top:2px;line-height:1.45}
+  #g4 .spingh{color:var(--muted);font-size:11px;margin:12px 0 6px}
+  #g4 .ering{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+  #g4 .ering input,#g4 .ering select{background:var(--surface);border:1px solid var(--line);color:var(--chalk);
+    border-radius:9px;padding:9px 10px;font-family:inherit;font-size:16px;min-width:0}
+  #g4 .ering input:focus,#g4 .ering select:focus{outline:none;border-color:var(--aqua)}
+  #g4 .ering .ingn{flex:1}
+  #g4 .ering .ingq{width:74px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  #g4 .ering .ingu{width:66px;flex:0 0 auto;appearance:none;-webkit-appearance:none;text-align:center}
+  #g4 .ingadd{background:none;border:none;color:var(--aqua);font-family:inherit;font-size:13px;font-weight:650;
+    padding:4px 0;cursor:pointer}
   #g4[dir=rtl] .spr{text-align:right}
   #g4 .wkline{margin-top:12px;display:flex;align-items:center;gap:9px;border:1px solid var(--line);
     border-radius:12px;background:var(--surface);padding:12px 14px}
@@ -1296,7 +1307,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-3";
+const APP_V="2026.12.03-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4490,6 +4501,24 @@ const spLog=()=>(store.suppLog&&typeof store.suppLog==="object"&&!Array.isArray(
 const spCnt=(d,id)=>{ const o=spLog()[d]; return (o&&+o[id]>0)?Math.round(+o[id]):0; };
 const spLow=x=>{ const l=spLeft(x); return l!==null&&l<=spPer(x)*SP_LOW; };
 const spDone=()=>{ const d=gymIso(); return suppsOf().filter(x=>spCnt(d,x.id)>=spPer(x)).length; };
+/* what one dose holds, all optional: [{n:"Zinc",q:30,u:"mg"}] */
+const SP_UNITS=["mg","g","mcg","IU"];
+const spIng=x=>Array.isArray(x.ing)?x.ing.filter(g=>g&&typeof g==="object"&&!Array.isArray(g)):[];
+const spIngTxt=x=>spIng(x).filter(g=>String(g.n||"").trim()).map(g=>'<bdi>'+esc(g.n)+
+  ((g.q!==""&&g.q!==null&&g.q!==undefined&&isFinite(+g.q))?' '+(+g.q)+' '+esc(SP_UNITS.indexOf(g.u)>=0?g.u:"mg"):'')+'</bdi>').join(" · ");
+/* starting points to pick from; every number stays editable, since brands differ */
+const SP_TPL=[
+  ["Creatine","5 g","5 جم",[["Creatine monohydrate",5,"g"]]],
+  ["ZMA","3 caps","3 كبسولات",[["Zinc",30,"mg"],["Magnesium",450,"mg"],["Vitamin B6",10.5,"mg"]]],
+  ["Omega 3","1 softgel","1 كبسولة",[["EPA",180,"mg"],["DHA",120,"mg"]]],
+  ["Vitamin D3","1 cap","1 كبسولة",[["Vitamin D3",1000,"IU"]]],
+  ["Magnesium","1 tab","1 قرص",[["Magnesium",200,"mg"]]],
+  ["Pre-workout","1 scoop","1 سكوب",[["Caffeine",200,"mg"],["Citrulline malate",6,"g"],["Beta-alanine",3.2,"g"]]],
+  ["Caffeine","1 tab","1 قرص",[["Caffeine",200,"mg"]]],
+  ["Vitamin C","1 tab","1 قرص",[["Vitamin C",1000,"mg"]]],
+  ["Zinc","1 tab","1 قرص",[["Zinc",25,"mg"]]],
+  ["Ashwagandha","1 cap","1 كبسولة",[["Ashwagandha extract",600,"mg"]]]
+];
 function spTrim(){
   const L=spLog(), k=Object.keys(L).sort();
   k.forEach(d=>{ if(!L[d]||typeof L[d]!=="object"||!Object.keys(L[d]).length) delete L[d]; });
@@ -4515,9 +4544,10 @@ function suppView(){
     const sub=[x.dose?esc(x.dose):"",per>1?tr(c+" of "+per+" today",c+" من "+per+" النهارده"):""].filter(Boolean).join(" · ");
     const left=l===null?"":'<span class="spl'+(spLow(x)?' low':'')+'">'+
       (l===0?tr("none left","خلص"):tr(l+" left","فاضل "+l))+'</span>';
+    const ig=spIngTxt(x);
     return '<button class="spr'+cls+'" onclick="GYM4.spTap(\''+x.id+'\')"><span class="ck">'+ck+'</span>'+
       '<span class="spb"><span class="spn">'+esc(x.n||tr("No name","من غير اسم"))+'</span>'+
-      (sub?'<span class="spd">'+sub+'</span>':'')+'</span>'+left+'</button>';
+      (sub?'<span class="spd">'+sub+'</span>':'')+(ig?'<span class="spi">'+ig+'</span>':'')+'</span>'+left+'</button>';
   }).join("");
   h+='<p class="verdict" style="margin-top:6px">'+tr("Tap one to tick it off. Tap a finished one again to clear today's tick.",
     "دوس على المكمل عشان تعلّم عليه. لو دوست على واحد متعلّم عليه، علامة النهارده بتتشال.")+'</p>';
@@ -4569,6 +4599,16 @@ function suppEditView(){
       '</div>'+
       '<button class="addex" style="margin-top:2px" id="g4spt'+i+'" onclick="GYM4.spRefill('+i+')"'+(t?'':' disabled')+'>'+
         spTubLabel(t)+'</button>'+
+      '<div class="spingh">'+tr("Contents of one dose (optional)","مكونات الجرعة الواحدة (اختياري)")+'</div>'+
+      spIng(x).map((g,j)=>'<div class="ering">'+
+        '<input type="text" class="ingn" id="g4ing'+i+'_'+j+'" value="'+esc(g.n||"")+'" placeholder="'+tr("Ingredient","المكوّن")+'" '+
+          'onchange="GYM4.spIngSet('+i+','+j+',\'n\',this.value)" aria-label="Ingredient">'+
+        '<input type="text" class="ingq" inputmode="decimal" value="'+((g.q!==""&&g.q!==null&&g.q!==undefined&&isFinite(+g.q))?+g.q:"")+'" placeholder="0" '+
+          'onchange="GYM4.spIngSet('+i+','+j+',\'q\',this.value)" aria-label="Amount">'+
+        '<select class="ingu" onchange="GYM4.spIngSet('+i+','+j+',\'u\',this.value)" aria-label="Unit">'+
+          SP_UNITS.map(u=>'<option value="'+u+'"'+((SP_UNITS.indexOf(g.u)>=0?g.u:"mg")===u?' selected':'')+'>'+u+'</option>').join("")+'</select>'+
+        '<button class="ebtn" onclick="GYM4.spIngDel('+i+','+j+')" aria-label="Remove">×</button></div>').join("")+
+      '<button class="ingadd" onclick="GYM4.spIngAdd('+i+')">'+tr("+ Add an ingredient","+ ضيف مكوّن")+'</button>'+
     '</section>';
   }).join("");
   return h+'<button class="addex" onclick="GYM4.spNew()">'+tr("+ Add a supplement","+ ضيف مكمل")+'</button>';
@@ -5825,11 +5865,43 @@ const API={
   ask(i){ confirmId=plan().ex[i].id; render(); },
   cancel(){ confirmId=null; render(); },
   /* ---- supplements ---- */
+  /* pick a starting point: an empty one, or a common supplement with its usual contents */
   spNew(){
+    closeAll();
+    const row=(k,name,sub)=>'<button class="spr" onclick="GYM4.spAdd('+k+')"><span class="spb">'+
+      '<span class="spn">'+name+'</span>'+(sub?'<span class="spi">'+sub+'</span>':'')+'</span></button>';
+    fsheet(tr("Add a supplement","ضيف مكمل"),
+      tr("Pick one to start from. Every number can be changed after, to match your tub.","اختار واحد تبدأ منه. أي رقم تقدر تغيّره بعدين على حسب علبتك."),'',
+      row(-1,tr("Empty supplement","مكمل فاضي"),tr("Write everything yourself","اكتب كل حاجة بنفسك"))+
+      SP_TPL.map((t,k)=>row(k,esc(t[0]),spIngTxt({ing:t[3].map(g=>({n:g[0],q:g[1],u:g[2]}))}))).join(""));
+  },
+  spAdd(k){
+    const t=SP_TPL[k];
     if(!Array.isArray(store.supps)) store.supps=[];
-    store.supps.push({id:uid(),n:"",dose:"",per:1,left:"",tub:"",since:gymIso()});
-    editing=true; confirmId=null; save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm"); if(f.length) f[f.length-1].focus();
+    store.supps.push({id:uid(),n:t?t[0]:"",dose:t?tr(t[1],t[2]):"",per:1,left:"",tub:"",since:gymIso(),
+      ing:t?t[3].map(g=>({n:g[0],q:g[1],u:g[2]})):[]});
+    closeAll(); home=false; day="sp"; editing=true; confirmId=null; save(); render();
+    const f=document.querySelectorAll("#g4 .erow .nm"); const last=f[f.length-1];
+    if(last){ last.scrollIntoView({block:"center"}); if(!t) last.focus(); }
+  },
+  spIngAdd(i){
+    const x=suppsOf()[i]; if(!x) return;
+    x.ing=spIng(x); x.ing.push({n:"",q:"",u:"mg"});
+    save(); render();
+    const f=$("g4ing"+i+"_"+(x.ing.length-1)); if(f) f.focus();
+  },
+  spIngSet(i,j,k,v){
+    const x=suppsOf()[i]; if(!x) return;
+    x.ing=spIng(x); const g=x.ing[j]; if(!g) return;
+    if(k==="n") g.n=String(v||"").trim().slice(0,40);
+    else if(k==="q"){ const t=String(v||"").trim(); g.q=(t===""||!isFinite(+t))?"":Math.max(0,Math.min(99999,Math.round(+t*1000)/1000)); }
+    else if(k==="u") g.u=SP_UNITS.indexOf(v)>=0?v:"mg";
+    save();
+  },
+  spIngDel(i,j){
+    const x=suppsOf()[i]; if(!x) return;
+    x.ing=spIng(x); x.ing.splice(j,1);
+    save(); render();
   },
   spSet(i,k,v){
     const x=suppsOf()[i]; if(!x) return;
