@@ -1314,6 +1314,41 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   color:var(--aqua);border-radius:9px;padding:7px 11px;font-family:inherit;
   font-size:12px;font-weight:750}
 #g4 .fsbody .benchrow:active{border-color:var(--aqua)}
+
+  /* complete my day */
+  #g4 .mplnote{color:var(--muted);font-size:12px;margin:8px 0 0;line-height:1.5}
+  #g4 .mplsum .r b{font-variant-numeric:tabular-nums}
+  #g4 .mplof{font-style:normal;color:var(--muted);font-weight:500}
+  #g4 .mplm{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+  #g4 .mplh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  #g4 .mplh b{font-size:14.5px}
+  #g4 .mplsw{background:transparent;border:1px solid var(--line);color:var(--chalk);border-radius:8px;
+    padding:5px 10px;font-family:inherit;font-size:12px;cursor:pointer}
+  #g4 .mplsw:active{background:var(--aqua);color:#0A3B39;border-color:var(--aqua)}
+  #g4 .mplr{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid rgba(56,110,136,.35);font-size:13.5px}
+  #g4 .mpln{flex:1;min-width:0}
+  #g4 .mplw{font-style:normal;color:var(--aqua);font-size:11px}
+  #g4 .mplq{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #g4 .mplk{color:var(--muted);font-size:12px;min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
+  #g4 .mplf{color:var(--muted);font-size:11.5px;padding-top:6px;border-top:1px solid rgba(56,110,136,.35);font-variant-numeric:tabular-nums}
+  #g4 .mplwarn{background:rgba(236,176,83,.1);border:1px solid rgba(236,176,83,.4);color:var(--chalk);
+    border-radius:10px;padding:11px 13px;font-size:12px;margin:16px 0 0;line-height:1.6}
+  #g4 .mplbad{background:rgba(234,171,159,.1);border:1px solid rgba(234,171,159,.45);color:var(--chalk);
+    border-radius:10px;padding:11px 13px;font-size:13px;margin:12px 0 0;line-height:1.6}
+  #g4 .mplgood{white-space:pre-line;background:rgba(76,220,214,.1);border:1px solid rgba(76,220,214,.4);color:var(--chalk);border-radius:10px;padding:10px 13px;font-size:13px;margin:12px 0 0;line-height:1.6}
+  #g4 .mplfood{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(56,110,136,.45)}
+  #g4 .mplft{flex:1;min-width:0}
+  #g4 .mplft .fn{font-size:14px;font-weight:600;line-height:1.3}
+  #g4 .mplfm{color:var(--muted);font-size:11px;margin-top:3px;font-variant-numeric:tabular-nums}
+  #g4 .mpltg{width:38px;height:34px;flex:none;border-radius:9px;background:var(--surface-2);
+    border:1px solid var(--line);color:var(--muted);font-size:15px;font-family:inherit;cursor:pointer}
+  #g4 .mpltg.w.on{background:var(--aqua);border-color:var(--aqua);color:#0A3B39;font-weight:800}
+  #g4 .fillno{color:var(--amber);font-weight:600}
+  #g4 .fillchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  #g4 .fillchips button{background:var(--surface-2);border:1px solid var(--aqua);color:var(--chalk);border-radius:16px;padding:5px 10px;font-family:inherit;font-size:12.5px;cursor:pointer}
+  #g4 .fillchips button i{font-style:normal;color:var(--muted);margin-inline-start:4px}
+  #g4 .fillpk .fpin{margin-top:8px}
+  #g4 .fpin.fillgo{background:var(--aqua);border-color:var(--aqua);color:#0A3B39;font-weight:700;margin:10px 0 4px}
 </style>
 
 <script>
@@ -1326,7 +1361,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.05-1";
+const APP_V="2026.12.05-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3815,6 +3850,7 @@ function foodView(){
       '<span class="fvt"><span>'+esc(x.n)+'</span>'+
       '<i>'+Math.round(+x.k||0)+' kcal</i></span></button>').join("")+'</div>';
   h+='<button class="fadd" onclick="GYM4.fdPick()">Add food</button>';
+  h+='<button class="fpin" onclick="GYM4.fillOpen()">'+tr("Complete my day","كمّل يومي")+'</button>';
   h+='<div class="fhead"><h3>Open day</h3>'+
      '<span>'+fmt(iso())+'</span></div>';
   if(!rows.length)
@@ -8084,6 +8120,276 @@ $("lgForm").addEventListener("submit",async function(e){
   catch(x){ const c=x&&x.code||""; er.textContent=c.indexOf("too-many")>=0?"Too many tries. Wait a few minutes.":c.indexOf("network")>=0?"No internet. Check your connection.":c.indexOf("referer")>=0||c.indexOf("api-key")>=0?"Sign-in is not allowed from this address.":c.indexOf("user-disabled")>=0?"This account is turned off. Contact your coach.":"Wrong email or password."; er.hidden=false; }
   btn.disabled=false; btn.textContent="Sign in";
 });
+/* shared helpers for "complete my day" (portions, targets, the usual amounts) */
+const MPL_FLOOR=1200;
+function mplGoal(T){
+  const o={k:+T.k||0,p:+T.p||0,f:+T.f||0,b:+T.b||0,raw:+T.k||0,floor:false};
+  if(o.k<MPL_FLOOR){ o.k=MPL_FLOOR; o.b=Math.max(0,(MPL_FLOOR-o.p*4-o.f*9)/4); o.floor=true; }
+  return o;
+}
+const mplUnit=x=>{ const m=x.u==="pc"?1:0.01; return {k:(+x.k||0)*m,p:(+x.p||0)*m,f:(+x.f||0)*m,b:(+x.b||0)*m}; };
+/* how much of one food a meal can sensibly hold, and the step it is rounded to */
+/* roomy: a bigger portion, for a day the normal ones cannot reach */
+function mplBounds(x,roomy){
+  const c=fcatOf(x), k=Math.max(1,+x.k||0), R=roomy?1.5:1;
+  if(x.u==="pc"){
+    const pure=Math.max((+x.p||0)*4,(+x.f||0)*9,(+x.b||0)*4)/k>0.85;
+    return {lo:1,hi:pure?(roomy?3:2):Math.max(1,Math.min(roomy?8:6,Math.floor(600*R/k))),step:1};
+  }
+  if(x.u==="ml") return {lo:100,hi:roomy?750:500,step:50};
+  if(c==="Nuts & fats") return {lo:15,hi:roomy?60:40,step:5};
+  const hi=Math.max(50,Math.min((c==="Dairy"?150:400)*R,Math.round(700*R/(k/100)/10)*10));
+  return {lo:Math.min(50,hi/2),hi:hi,step:5};
+}
+let MPL_US=null;
+/* his usual amount (median), the most he has logged and how often, per food name */
+function mplUsual(){
+  const q={};
+  (store.eatLog||[]).concat([{rows:(store.eatNow&&store.eatNow.rows)||[]}]).forEach(L=>(L.rows||[]).forEach(r=>{ const v=+r.q; if(r&&r.n&&v>0) (q[r.n]=q[r.n]||[]).push(v); }));
+  const out={}; Object.keys(q).forEach(n=>{ const a=q[n].sort((x,y)=>x-y); out[n]={med:a[Math.floor(a.length/2)],max:a[a.length-1],c:a.length}; });
+  return out;
+}
+function mplItem(x,opt,mark,roomy){
+  const B=mplBounds(x,roomy), U=(MPL_US||{})[x.n];
+  let hi=B.hi, us=0;
+  if(U&&U.c>=2){ const st=B.step, cap=Math.ceil(U.max*(roomy?1.5:1.25)/st)*st; hi=Math.max(B.lo,Math.min(B.hi,cap)); us=Math.max(B.lo,Math.min(hi,Math.round(U.med/st)*st)); }
+  return {x:x,lo:opt?0:B.lo,min:B.lo,hi:hi,step:B.step,opt:!!opt,mark:mark||"",a:0,us:us};
+}
+const mplOk=(t,G)=>Math.abs(t.k-G.k)<=0.05*G.k&&t.p>=G.p-5&&t.p<=G.p*1.4;
+const mplQty=r=>r.u==="pc"?("×"+r1(+r.q||0)):(r1(+r.q||0)+" "+(r.u==="ml"?tr("ml","مل"):tr("g","جم")));
+const MPL_HEALTH=()=>'<div class="mplwarn">'+tr("This is a general suggestion from the calories the app worked out, not a substitute for a doctor or a dietitian. If you have a health condition or take medication, ask a specialist.",
+  "ده اقتراح عام على حسب السعرات اللي حسبها التطبيق، مش بديل عن دكتور أو أخصائي تغذية. لو عندك حالة صحية أو بتاخد دوا استشر مختص.")+'</div>';
+
+/* ===================== complete my day =====================
+   He logs what he will eat today; this says what is left to today's target and
+   how to close it: change the amounts he wrote, add foods he usually eats, or
+   both. It only suggests: nothing in his day is changed. */
+let fillOut=[];               /* foods the "another idea" button has already shown */
+/* a meal out and sweets are his to choose: never suggested, never resized */
+const fillMeal=x=>{ const c=fcatOf(x); return c!=="Other"&&c!=="Snacks"; };
+const fillSq=v=>v*v;
+/* how far a day is from its target: calories first, protein as a floor with a
+   loose ceiling, then fat, and carbs loosest */
+function fillE(t,G){
+  let e=fillSq((t.k-G.k)/(0.03*G.k));
+  if(t.p<G.p) e+=fillSq((G.p-t.p)/5); else if(t.p>G.p*1.3) e+=fillSq((t.p-G.p*1.3)/5);
+  return e+0.5*fillSq((t.f-G.f)/8)+fillSq((t.b-G.b)/40);
+}
+function fillVals(lo,hi,step,extra){
+  const v=new Set(extra||[]);
+  for(let a=lo;a<=hi+1e-9;a+=step) v.add(Math.round(a*100)/100);
+  return Array.from(v).sort((a,b)=>a-b);
+}
+/* what he can move: each food he wrote today (its own logged numbers, scaled) */
+function fillChg(rows){
+  return rows.map((r,i)=>{
+    const q0=+r.q||0; if(!(q0>0)) return null;
+    const lib=libOf().find(x=>x&&x.n===r.n&&x.u===r.u);
+    const x=lib||{n:r.n,u:r.u,c:"Other",k:(+r.k||0)/q0*(r.u==="pc"?1:100),p:(+r.p||0)/q0*(r.u==="pc"?1:100),f:(+r.f||0)/q0*(r.u==="pc"?1:100),b:(+r.b||0)/q0*(r.u==="pc"?1:100)};
+    if(!fillMeal(x)) return null;
+    const it=mplItem(x,false,"",false), hi=Math.max(q0,it.hi);
+    return {kind:"c",i:i,n:r.n,u:r.u,q0:q0,q:q0,step:it.step,
+      unit:{k:(+r.k||0)/q0,p:(+r.p||0)/q0,f:(+r.f||0)/q0,b:(+r.b||0)/q0},
+      vals:fillVals(it.min,hi,it.step,[0,q0]),
+      cost:q=>q===q0?0:0.4+0.3*fillSq((q-q0)/Math.max(q0*0.5,it.step))};
+  }).filter(Boolean);
+}
+/* what he can add: foods he has logged at least twice (any food, if he has
+   hardly logged anything), and his combos, minus what is already in his day */
+function fillFoodVar(x){
+  const it=mplItem(x,false,"",false), us=it.us;
+  return {kind:"a",id:x.id,x:x,n:x.n,u:x.u,q0:0,q:0,step:it.step,unit:mplUnit(x),
+    vals:fillVals(it.min,it.hi,it.step,[0]),
+    cost:q=>q===0?0:0.4+(us?0.3*fillSq((q-us)/Math.max(us*0.5,it.step)):0)};
+}
+const fillComboVar=c=>({kind:"a",id:c.id,combo:c,n:c.n,q0:0,q:0,unit:sumRows(c.rows),vals:[0,1],cost:q=>q?0.4:0});
+const fillComboOk=c=>c&&c.id&&Array.isArray(c.rows)&&c.rows.length;
+function fillAdd(rows,skip){
+  const US=MPL_US||{}, have=new Set(rows.map(r=>r.n));
+  const L=libOf().filter(x=>x&&x.id&&+x.k>0&&fillMeal(x)&&!have.has(x.n)&&!skip.has(x.id));
+  const mine=L.filter(x=>US[x.n]&&US[x.n].c>=2);
+  const foods=(mine.length>=3?mine:L).map(fillFoodVar);
+  const combos=comboOf().filter(c=>fillComboOk(c)&&!skip.has(c.id)&&
+      !c.rows.every(r=>have.has(r.n))).map(fillComboVar);
+  return foods.concat(combos);
+}
+/* the foods he says he has right now: kept for today only, never saved */
+let fillPick={day:"",ids:[]};
+function fillPicks(){
+  if(fillPick.day!==gymIso()) fillPick={day:gymIso(),ids:[]};
+  fillPick.ids=fillPick.ids.filter(id=>libOf().some(x=>x&&x.id===id)||comboOf().some(c=>c&&c.id===id));
+  return fillPick.ids;
+}
+/* a pick already in his day only gets what is left up to a normal portion, and says "more" */
+function fillPickVars(ids,rows){
+  return ids.map(id=>{ const x=libOf().find(z=>z&&z.id===id);
+    if(x){ if(!(+x.k>0)) return null;
+      const v=fillFoodVar(x), had=rows.filter(r=>r.n===x.n&&r.u===x.u).reduce((a,r)=>a+(+r.q||0),0);
+      if(!had) return v;
+      const hi=v.vals[v.vals.length-1]-had, lo=v.vals.length>1?v.vals[1]:v.step;
+      if(hi<lo) return null;
+      v.vals=v.vals.filter(q=>q===0||q<=hi+1e-9); v.had=had; return v; }
+    const c=comboOf().find(z=>z&&z.id===id); return fillComboOk(c)?fillComboVar(c):null; }).filter(Boolean);
+}
+/* a few moves at a time: each round takes the one change (or addition) that
+   brings the day closest, then the chosen ones are tuned together */
+function fillSearch(G,rows,V,maxMoves){
+  const t=sumRows(rows); let cs=0;
+  const J=()=>fillE(t,G)+cs;
+  const set=(v,q)=>{ const d=q-v.q; ["k","p","f","b"].forEach(m=>{ t[m]+=v.unit[m]*d; }); cs+=v.cost(q)-v.cost(v.q); v.q=q; };
+  const best1=v=>{ const old=v.q; let bq=old, bj=J();
+    v.vals.forEach(q=>{ set(v,q); const j=J(); if(j<bj-1e-9){ bj=j; bq=q; } }); set(v,old); return {q:bq,j:bj}; };
+  const moved=new Set();
+  for(let s=0;s<maxMoves;s++){
+    const j0=J(); let pick=null;
+    V.forEach(v=>{ if(moved.has(v)) return; const b=best1(v); if(b.q!==v.q&&b.j<j0-0.05&&(!pick||b.j<pick.j)) pick={v:v,q:b.q,j:b.j}; });
+    if(!pick) break;
+    set(pick.v,pick.q); moved.add(pick.v);
+    for(let k=0;k<3;k++) moved.forEach(v=>{ const b=best1(v); if(b.q!==v.q) set(v,b.q); });
+  }
+  return {moves:Array.from(moved).filter(v=>v.q!==v.q0),total:Object.assign({},t)};
+}
+function fillPlan(){
+  MPL_US=mplUsual();
+  const G=mplGoal(dietOf()), rows=eatToday().slice(), t=sumRows(rows);
+  const skip=new Set(fillOut), over=t.k>G.k*1.05;
+  const left=G.k-t.k, nAdd=Math.max(2,Math.min(7,Math.ceil(left/450)));
+  const ids=fillPicks();
+  /* his picks: the app takes what fits from them and sets the amounts; if they
+     cannot get there, his usual foods top up the rest, shown apart */
+  /* over the target, there is nothing to add: the cut-down card below still shows */
+  if(ids.length&&!over){
+    const PV=fillPickVars(ids,rows), K=fillSearch(G,rows,PV,PV.length);
+    let K2=null;
+    if(!mplOk(K.total,G)){
+      const rows2=rows.concat(K.moves.map(v=>({n:v.n,k:v.unit.k*v.q,p:v.unit.p*v.q,f:v.unit.f*v.q,b:v.unit.b*v.q})));
+      const left2=G.k-K.total.k;
+      K2=fillSearch(G,rows2,fillAdd(rows2,new Set(ids)),Math.max(1,Math.min(4,Math.ceil(left2/450))));
+    }
+    return {G:G,t:t,rows:rows,over:over,K:K,K2:K2};
+  }
+  const A=rows.length?fillSearch(G,rows,fillChg(rows),3):null;
+  let B=null, C=null;
+  if(!over){
+    B=fillSearch(G,rows,fillAdd(rows,skip),nAdd);
+    /* the other ideas ran out: start again from the first */
+    if(skip.size&&!(B.moves.length&&mplOk(B.total,G))){ fillOut=[]; B=fillSearch(G,rows,fillAdd(rows,new Set()),nAdd); }
+    const okA=A&&A.moves.length&&mplOk(A.total,G), okB=B.moves.length&&mplOk(B.total,G);
+    if(rows.length&&!okA&&!okB) C=fillSearch(G,rows,fillChg(rows).concat(fillAdd(rows,skip)),5);
+  }
+  return {G:G,t:t,rows:rows,over:over,A:A,B:B,C:C};
+}
+
+/* ---- the sheet ---- */
+const fillN=n=>Math.round(Math.abs(n)).toLocaleString();
+function fillLeft(t,G){
+  const one=(lab,v,go,unit)=>{ const d=go-v;
+    return '<div class="r"><span>'+lab+'</span><b>'+(Math.abs(d)<0.5?tr("on target","مظبوط"):
+      (d>0?tr(fillN(d)+unit+" left","فاضل "+fillN(d)+unit):tr(fillN(d)+unit+" over","زيادة "+fillN(d)+unit)))+
+      ' <em class="mplof">'+tr("of "+fillN(go),"من "+fillN(go))+'</em></b></div>'; };
+  return '<div class="prev mplsum">'+one(tr("Calories","السعرات"),t.k,G.k,"")+
+    one(tr("Protein","بروتين"),t.p,G.p,tr(" g"," جم"))+
+    one(tr("Fat","دهون"),t.f,G.f,tr(" g"," جم"))+
+    one(tr("Carbs","كارب"),t.b,G.b,tr(" g"," جم"))+'</div>';
+}
+/* a count reads as a plain number in "from 1 to 2"; an addition keeps the app's ×2 */
+function fillQ(u,q,plain){ return plain&&u==="pc"?String(r1(+q||0)):mplQty({u:u,q:q}); }
+function fillRow(v){
+  const dk=v.unit.k*(v.q-v.q0);
+  let what;
+  if(v.kind==="a") what=v.combo?tr("add it once","ضيفها مرة"):v.had?tr(fillQ(v.u,v.q)+" more",fillQ(v.u,v.q)+" زيادة"):fillQ(v.u,v.q);
+  else if(v.q===0) what=tr("drop it","شيلها");
+  else what=tr("from "+fillQ(v.u,v.q0,1)+" to "+fillQ(v.u,v.q,1),"من "+fillQ(v.u,v.q0,1)+" لـ "+fillQ(v.u,v.q,1));
+  return '<div class="mplr"><span class="mpln">'+esc(v.n)+(v.combo?' <i class="mplw">'+tr("combo","combo")+'</i>':'')+'</span>'+
+    '<span class="mplq">'+what+'</span><span class="mplk">'+(dk>0?'+':dk<0?'−':'')+fillN(dk)+'</span></div>';
+}
+function fillRes(t,G){
+  const ok=mplOk(t,G), pOk=t.p>=G.p-5&&t.p<=G.p*1.4, kOk=Math.abs(t.k-G.k)<=0.05*G.k;
+  return '<div class="mplf">'+tr("Your day becomes","يومك هيبقى")+' <b>'+fillN(t.k)+'</b> '+tr("kcal","سعر")+(kOk?' ✓':'')+
+    ' · '+tr("Protein","بروتين")+' '+fillN(t.p)+(pOk?' ✓':'')+' · '+tr("Fat","دهون")+' '+fillN(t.f)+' · '+tr("Carbs","كارب")+' '+fillN(t.b)+
+    (ok?'':'<br><span class="fillno">'+tr("Still not on target on its own.","لوحده مش هيوصّلك للهدف.")+'</span>')+'</div>';
+}
+function fillCard(title,R,G,more){
+  if(!R||!R.moves.length) return '';
+  return '<div class="mplm"><div class="mplh"><b>'+title+'</b>'+
+    (more?'<button class="mplsw" onclick="GYM4.fillMore()">'+tr("Another idea","فكرة تانية")+'</button>':'')+'</div>'+
+    R.moves.map(fillRow).join("")+fillRes(R.total,G)+'</div>';
+}
+function fillShow(){
+  closeAll();
+  const P=fillPlan(), G=P.G, t=P.t;
+  const sub=(G.heavy===true?tr("Training day","يوم تمرين")+' · ':G.heavy===false?tr("Rest day","يوم راحة")+' · ':'')+
+    tr("today's target "+fillN(G.k)+" kcal","هدف النهارده "+fillN(G.k)+" سعر");
+  let b=fillLeft(t,G);
+  if(!P.rows.length) b+='<p class="mplnote">'+tr("Log what you will eat today first, then come back here. Until then, this is a whole day from your usual foods.",
+      "سجّل الأكل اللي هتاكله النهارده الأول وارجع هنا. لحد ما تعمل كده، دي اقتراحات ليوم كامل من أكلك المعتاد.")+'</p>';
+  if(mplOk(t,G)) b+='<div class="mplgood">✓ '+tr("Your day is already on target. Nothing to change.","يومك مظبوط على الهدف. مفيش حاجة تتغير.")+'</div>';
+  else {
+    b+=fillPickBox();
+    if(P.over) b+='<p class="mplnote">'+tr("You are over today's target, so nothing is added: here is what to cut.","انت فوق هدف النهارده، فمفيش حاجة تتضاف. ده اللي ممكن تقلله.")+'</p>';
+    const has=R=>R&&R.moves.length, okR=R=>has(R)&&mplOk(R.total,G);
+    if(P.K){
+      if(has(P.K)) b+=fillCard(tr("From what you picked","من الأكل اللي اخترته"),P.K,G,false);
+      else b+='<div class="mplbad">'+tr("Nothing you picked brings this day closer.","الأكل اللي اخترته مش هيقرّبك من الهدف.")+'</div>';
+      if(has(P.K2)) b+='<div class="mplm"><div class="mplh"><b>'+tr("To reach the target, also add","علشان توصل للهدف، ضيف كمان")+'</b></div>'+
+        '<p class="mplnote">'+tr("Not from your picks: from the foods you usually eat.","دول مش من اختيارك، من الأكل اللي بتاكله عادةً.")+'</p>'+
+        P.K2.moves.map(fillRow).join("")+fillRes(P.K2.total,G)+'</div>';
+    } else {
+    /* a card that cannot get there is only shown when none can */
+    const any=okR(P.A)||okR(P.B)||okR(P.C), sh=R=>any?okR(R):has(R);
+    if(sh(P.A)) b+=fillCard(P.over?tr("Cut down","قلّل"):tr("Change your amounts","عدّل الكميات اللي كاتبها"),P.A,G,false);
+    if(sh(P.B)) b+=fillCard(tr("Add food","ضيف أكل"),P.B,G,true);
+    if(sh(P.C)) b+=fillCard(tr("Both together","الاتنين مع بعض"),P.C,G,false);
+    if(!(P.A&&P.A.moves.length)&&!(P.B&&P.B.moves.length)&&!(P.C&&P.C.moves.length))
+      b+='<div class="mplbad">'+tr("Nothing from your foods brings this day closer.","مفيش حاجة من أكلك تقرّب اليوم ده من الهدف.")+'</div>';
+    }
+    b+='<p class="mplnote">'+tr("These are suggestions only: nothing in your day changes. Log or edit what you pick yourself.",
+      "دي اقتراحات بس، ومفيش حاجة في يومك بتتغير. اللي يعجبك سجّله أو عدّله بنفسك.")+'</p>';
+  }
+  b+=MPL_HEALTH();
+  fsheet(tr("Complete my day","كمّل يومي"),sub,'',b);
+  /* "another idea" leaves out the main food of this one, so the next idea is built around another */
+  if(P.B&&P.B.moves.length&&P.B.moves[0].id) fillOut.push(P.B.moves[0].id);
+}
+/* the picks, shown above the ideas, with a way to change them */
+function fillPickBox(){
+  const ids=fillPicks();
+  const name=id=>{ const x=libOf().find(z=>z&&z.id===id)||comboOf().find(z=>z&&z.id===id); return x?x.n:""; };
+  return '<div class="mplm fillpk"><div class="mplh"><b>'+tr("What do you have now?","عندك إيه دلوقتي؟")+'</b></div>'+
+    (ids.length?'<div class="fillchips">'+ids.map(id=>'<button onclick="GYM4.fillUnpick(\x27'+id+'\x27)">'+esc(name(id))+' <i>×</i></button>').join("")+'</div>'
+      :'<p class="mplnote">'+tr("Tick the foods you can get right now, and the app picks from them.","علّم على الأكل اللي تقدر توفّره دلوقتي، والتطبيق يختار منهم.")+'</p>')+
+    '<button class="fpin" onclick="GYM4.fillPickOpen()">'+(ids.length?tr("Change your picks","عدّل اختيارك"):tr("Pick the foods you have","اختار الأكل المتوفر عندك"))+'</button></div>';
+}
+function fillPickShow(){
+  closeAll(); MPL_US=mplUsual();
+  const ids=new Set(fillPicks()), US=MPL_US||{}, cnt=x=>(US[x.n]&&US[x.n].c)||0;
+  const per=u=>u==="pc"?tr("per piece","للقطعة"):u==="ml"?tr("per 100 ml","لكل 100 مل"):tr("per 100 g","لكل 100 جم");
+  const row=(id,n,meta)=>'<div class="mplfood" data-n="'+esc(String(n||"").toLowerCase())+'"><div class="mplft"><div class="fn">'+esc(n)+'</div>'+
+    '<div class="mplfm">'+meta+'</div></div><button class="mpltg w'+(ids.has(id)?' on':'')+'" onclick="GYM4.fillPickT(\x27'+id+'\x27,this)">✓</button></div>';
+  const combos=comboOf().filter(fillComboOk).map(c=>row(c.id,c.n,Math.round(sumRows(c.rows).k)+' '+tr("kcal","سعر")+' · combo'));
+  const foods=libOf().filter(x=>x&&x.id&&+x.k>0).sort((a,b)=>cnt(b)-cnt(a)||String(a.n).localeCompare(String(b.n)))
+    .map(x=>row(x.id,x.n,Math.round(+x.k||0)+' '+tr("kcal","سعر")+' '+per(x.u)));
+  fsheet(tr("What do you have now?","عندك إيه دلوقتي؟"),
+    tr("Tick what you can eat now. The app picks from them and sets the amounts.","علّم على الأكل اللي تقدر توفّره دلوقتي، والتطبيق يختار منهم ويحدد الكميات."),
+    '<div class="srow"><input class="fsearch" type="search" placeholder="'+tr("Search","دوّر")+'" autocomplete="off" oninput="GYM4.fillPickF(this.value)"></div>'+
+    /* up top, so it is in reach however long the list is */
+    '<button class="fpin fillgo" onclick="GYM4.fillBack()">'+tr("Done, suggest","خلاص، اقترح")+'</button>',
+    '<div id="g4fillpk">'+combos.concat(foods).join("")+'</div>');
+}
+const FILL_API={
+  fillOpen(){ fillOut=[]; fillShow(); },
+  fillMore(){ fillShow(); },
+  fillBack(){ fillOut=[]; fillShow(); },
+  fillPickOpen(){ fillPickShow(); },
+  fillPickT(id,btn){ const L=fillPicks(), i=L.indexOf(id);
+    if(i>=0) L.splice(i,1); else L.push(id);
+    if(btn) btn.classList.toggle("on",i<0); },
+  fillUnpick(id){ const L=fillPicks(), i=L.indexOf(id); if(i>=0) L.splice(i,1); fillShow(); },
+  fillPickF(q){ q=String(q||"").trim().toLowerCase();
+    document.querySelectorAll("#g4fillpk .mplfood").forEach(r=>{ r.style.display=(!q||(r.getAttribute("data-n")||"").indexOf(q)>=0)?"":"none"; }); }
+};
+Object.assign(API,FILL_API);
+
 return API;
 })();
 </script>
