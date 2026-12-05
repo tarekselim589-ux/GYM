@@ -1326,7 +1326,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.03-9";
+const APP_V="2026.12.05-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2124,15 +2124,45 @@ function fdFavs(){
 }
 /* Average intake against the weight trend: what his own numbers say his
    maintenance is, rather than a formula's guess. */
+/* The dates one closed food record really covers. A day left open for three
+   days holds three days of food; counted as one, it made his intake - and so
+   his burn - look far bigger than it was. A date counts when the record ran at
+   least six hours into it (days run 5am to 5am); its own date always counts. */
+function eatDates(x){
+  const out=[x.d], a=+x.start, H=36e5;
+  let b=+x.end;
+  if(!(a>0)||!(b>a)) return out;
+  b=Math.min(b,a+60*864e5);
+  const seen={};
+  for(let t=a-GYMH*H;t<b-GYMH*H;t+=H){ const d=iso(new Date(t)); seen[d]=(seen[d]||0)+1; }
+  Object.keys(seen).forEach(d=>{ if(d!==x.d&&seen[d]>=6) out.push(d); });
+  return out;
+}
+/* Everything he logged since a date, over the days it really covers */
+function eatSince(cut){
+  const days={}; let k=0;
+  (store.eatLog||[]).forEach(x=>{
+    if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
+    k+=sumRows(x.rows).k;
+    eatDates(x).forEach(d=>{ days[d]=1; });
+  });
+  const dates=Object.keys(days).sort();
+  return {dates:dates, avg:dates.length?k/dates.length:0};
+}
+/* Weight change per day along a line through every weigh-in. First against
+   last alone let one heavy morning at either end swing the burn by hundreds. */
+function wSlope(W){
+  const n=W.length; if(n<2) return 0;
+  const xs=W.map(w=>t0(w.d)/864e5), ys=W.map(w=>+w.v);
+  const mx=xs.reduce((a,v)=>a+v,0)/n, my=ys.reduce((a,v)=>a+v,0)/n;
+  let sxy=0, sxx=0;
+  xs.forEach((v,i)=>{ sxy+=(v-mx)*(ys[i]-my); sxx+=(v-mx)*(v-mx); });
+  return sxx>0?sxy/sxx:0;
+}
 function fdCalib(){
   const WIN=21, KCAL_PER_KG=7700;
   const cut=iso(new Date(Date.now()-WIN*864e5));
-  const byDay={};
-  (store.eatLog||[]).forEach(x=>{
-    if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
-    byDay[x.d]=(byDay[x.d]||0)+sumRows(x.rows).k;
-  });
-  const dates=Object.keys(byDay).sort();
+  const E=eatSince(cut), dates=E.dates;
   const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&isFinite(+w.v))
     .slice().sort((a,b)=>a.d<b.d?-1:1);
   const span=W.length>1?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0;
@@ -2141,9 +2171,9 @@ function fdCalib(){
   if(W.length<2||span<10) return {ok:false,why:"weight",need:need};
   const covered=dates.filter(d=>d>=W[0].d&&d<=W[W.length-1].d).length;
   if(covered<Math.ceil(span*0.6)) return {ok:false,why:"gaps",need:{days:covered,span:span,weighs:W.length}};
-  const avg=dates.reduce((a,d)=>a+byDay[d],0)/dates.length;
-  const dkg=(+W[W.length-1].v)-(+W[0].v);
-  const maint=avg-(dkg*KCAL_PER_KG/span);
+  const avg=E.avg;
+  const slope=wSlope(W), dkg=slope*span;
+  const maint=avg-slope*KCAL_PER_KG;
   const rate=fdRate();
   const raw=Math.round((maint-rate*KCAL_PER_KG/7)/10)*10;
   /* never suggest starving: below this the number stops being advice */
@@ -2251,19 +2281,13 @@ function planEta(pc){
    is the nudge: it names what he still owes it. */
 function planReal(){
   const WIN=14, cut=iso(new Date(Date.now()-WIN*864e5));
-  const byDay={};
-  (store.eatLog||[]).forEach(x=>{
-    if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
-    byDay[x.d]=(byDay[x.d]||0)+sumRows(x.rows).k;
-  });
-  const ds=Object.keys(byDay).sort();
+  const E=eatSince(cut);
   const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&isFinite(+w.v))
     .slice().sort((a,b)=>a.d<b.d?-1:1);
-  const avg=ds.length?ds.reduce((a,d)=>a+byDay[d],0)/ds.length:0;
   const two=W.length>1;
-  return {days:ds.length, avg:avg, weighs:W.length,
-    dkg:two?(+W[W.length-1].v)-(+W[0].v):null,
-    span:two?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0};
+  const span=two?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0;
+  return {days:E.dates.length, avg:E.avg, weighs:W.length,
+    dkg:two?wSlope(W)*span:null, span:span};
 }
 /* a date that is the kind of day we want, so the editor can show both versions */
 function nextDayOfKind(heavy){
