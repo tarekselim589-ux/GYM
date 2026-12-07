@@ -296,6 +296,10 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .egrid input,#g4 .egrid select{width:100%;font-variant-numeric:tabular-nums}
   #g4 .egrid select{appearance:none;background-image:none}
   #g4 .rungn{color:var(--muted);font-size:11px;line-height:1.55;margin-top:5px}
+  /* exercise clip at the top of the history sheet; hidden until it loads */
+  #g4 .exclip{display:none;margin:8px 0 12px;border-radius:12px;overflow:hidden;background:#000}
+  #g4 .exclip.on{display:block}
+  #g4 .exclip video{width:100%;display:block;max-height:46vh;object-fit:contain}
   #g4 .rungn.rungbad{color:var(--amber)}
   #g4 .rmbtn{width:100%;background:rgba(234,171,159,.12);border:1px solid rgba(234,171,159,.5);
     color:var(--rose);border-radius:9px;padding:12px;font-family:inherit;font-size:13.5px;
@@ -1361,7 +1365,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.05-2";
+const APP_V="2026.12.07-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1511,7 +1515,7 @@ const EXAR={"flat bench press":"بنش مستوي بالبار","incline bench p
 "flat chest press (smith)":"بنش مستوي سميث","incline press (smith)":"بنش عالي سميث","machine chest press":"ضغط صدر جهاز",
 "incline chest press":"ضغط صدر عالي جهاز","pec deck fly":"فراشة جهاز","cable crossover":"كروس أوفر كابل",
 "low-to-high cable fly":"فلاي كابل من تحت لفوق","high-to-low cable fly":"فلاي كابل من فوق لتحت","dumbbell fly":"فلاي دمبلز",
-"incline dumbbell fly":"فلاي دمبلز عالي","cable / machine fly":"فلاي كابل أو جهاز","push-up":"ضغط","dips (chest)":"متوازي للصدر",
+"incline dumbbell fly":"فلاي دمبلز عالي","decline dumbbell fly":"فلاي دمبلز واطي","cable / machine fly":"فلاي كابل أو جهاز","push-up":"ضغط","dips (chest)":"متوازي للصدر",
 "pull-up":"عقلة","chin-up":"عقلة قبضة معكوسة","wide grip pull-up / lat pulldown":"عقلة واسعة / سحب أمامي",
 "lat pulldown":"سحب أمامي","neutral grip lat pulldown":"سحب أمامي قبضة متوازية","single-arm lat pulldown":"سحب أمامي دراع واحد",
 "straight-arm pulldown":"سحب بدراع مفرود","assisted pull-up":"عقلة بالجهاز","barbell row":"سحب بالبار","pendlay row":"بندلاي رو",
@@ -1751,7 +1755,7 @@ const EXLIB=[
 ["Flat Chest Press (Smith)","chest","mid","Smith"],["Incline Press (Smith)","chest","upper","Smith"],["Machine Chest Press","chest","mid","Machine"],
 ["Incline Chest Press","chest","upper","Machine"],["Pec Deck Fly","chest","mid","Machine"],["Cable Crossover","chest","mid","Cable"],
 ["Low-to-High Cable Fly","chest","upper","Cable"],["High-to-Low Cable Fly","chest","lower","Cable"],["Dumbbell Fly","chest","mid","Dumbbell"],
-["Incline Dumbbell Fly","chest","upper","Dumbbell"],["Push-up","chest","mid","Bodyweight"],["Dips (Chest)","chest","lower","Bodyweight"],
+["Incline Dumbbell Fly","chest","upper","Dumbbell"],["Decline Dumbbell Fly","chest","lower","Dumbbell"],["Push-up","chest","mid","Bodyweight"],["Dips (Chest)","chest","lower","Bodyweight"],
 ["Pull-up","back","width","Bodyweight"],["Chin-up","back","width","Bodyweight"],["Wide Grip Pull-up / Lat Pulldown","back","width","Cable"],
 ["Lat Pulldown","back","width","Cable"],["Neutral Grip Lat Pulldown","back","width","Cable"],["Single-Arm Lat Pulldown","back","width","Cable"],
 ["Straight-Arm Pulldown","back","width","Cable"],["Assisted Pull-up","back","width","Machine"],["Barbell Row","back","thickness","Barbell"],
@@ -5105,6 +5109,34 @@ function gapBody(){
   return h;
 }
 
+/* Exercise clips: ex/<name as a slug>.mp4 next to index.html, shown at the top
+   of an exercise's history sheet, looping and silent. Fetched into a blob, not
+   <video src>: a src asks for byte ranges, which the service worker cannot keep,
+   so this way the clip plays offline after the first open. An exercise without a
+   clip shows nothing. CLIPV goes up whenever a clip is REPLACED, so phones fetch
+   the new file instead of the cached one (new clips need no bump). */
+const CLIPV=1;
+/* one movement under two names: both show the same clip */
+const CLIP_SAME={"cable-machine-fly":"cable-crossover"};
+const clipSlug=n=>String(n||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+function clipSrc(e){ const s=clipSlug(e&&e.clip?e.clip:e&&e.n); return s?"ex/"+(CLIP_SAME[s]||s)+".mp4?v="+CLIPV:""; }
+/* only the clip on screen holds memory: the one before is let go */
+let clipURL="";
+function clipLoad(e,box){
+  if(!box) return;
+  const src=clipSrc(e);
+  if(!src){ box.remove(); return; }
+  fetch(src).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{
+    if(!box.isConnected) return;
+    if(clipURL) URL.revokeObjectURL(clipURL);
+    clipURL=URL.createObjectURL(b);
+    const v=document.createElement("video");
+    v.autoplay=true; v.loop=true; v.muted=true; v.defaultMuted=true;
+    v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("aria-hidden","true");
+    v.src=clipURL;
+    box.appendChild(v); box.classList.add("on"); v.play().catch(()=>{});
+  }).catch(()=>{ box.remove(); });
+}
 function sheet(html){
   const w=document.createElement("div");
   w.className="sheet";
@@ -7245,7 +7277,8 @@ const API={
         chartSVG(S);
       if(S.length>1) top+='<p class="sub" style="margin-top:12px">The line is your best set each session, scored by weight and reps together. Orange dot = record.</p>';
     }else top='<p class="sub">No sessions logged for this exercise yet</p>';
-    sheet('<h2>'+esc(e.n)+'</h2>'+top+rows);
+    const hs=sheet('<h2>'+esc(e.n)+'</h2>'+'<div class="exclip"></div>'+top+rows);
+    clipLoad(e,hs.querySelector(".exclip"));
   },
 
   settings(){
