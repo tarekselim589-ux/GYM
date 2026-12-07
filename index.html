@@ -300,6 +300,14 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .exclip{display:none;margin:8px 0 12px;border-radius:12px;overflow:hidden;background:#000}
   #g4 .exclip.on{display:block}
   #g4 .exclip video{width:100%;display:block;max-height:46vh;object-fit:contain}
+  /* the library: ▶ beside a row that has a clip, and the clip under it */
+  #g4 .xlrow{display:flex;gap:6px;align-items:stretch}
+  #g4 .xlrow .benchrow{flex:1;min-width:0}
+  #g4 .xlplay{flex:0 0 46px;margin-bottom:8px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
+    color:var(--aqua);font-size:15px;font-family:inherit;cursor:pointer}
+  #g4 .xlplay:active{background:var(--aqua);color:#0A3B39}
+  #g4 .xlclip{margin:-2px 0 10px}
+  #g4 .xlhas{flex:0 0 auto;color:var(--aqua);font-size:12px;font-weight:800}
   #g4 .rungn.rungbad{color:var(--amber)}
   #g4 .rmbtn{width:100%;background:rgba(234,171,159,.12);border:1px solid rgba(234,171,159,.5);
     color:var(--rose);border-radius:9px;padding:12px;font-family:inherit;font-size:13.5px;
@@ -1365,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.07-1";
+const APP_V="2026.12.07-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2691,7 +2699,7 @@ const MZ_OF={chest:"chest",obliques:"abs",abs:"abs",biceps:"biceps",triceps:"tri
 const MZ_COL={none:"#A35A67",low:"#ECB053",ok:"#4CDCD6",high:"#EAAB9F"};
 let mzSel=null;
 /* the library's open filter and the rows it is showing */
-let xlF="all", xlRows=[];
+let xlF="all", xlRows=[], xlBrowse=false;   /* xlBrowse: looking only, from Settings */
 /* sets per muscle over the last 7 days against its target, from weeklyVolume */
 function mzState(){
   const v=weeklyVolume(Date.now()), o={};
@@ -5121,6 +5129,10 @@ const CLIP_SAME={"cable-machine-fly":"cable-crossover"};
 const clipSlug=n=>String(n||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 function clipSrc(e){ const s=clipSlug(e&&e.clip?e.clip:e&&e.n); return s?"ex/"+(CLIP_SAME[s]||s)+".mp4?v="+CLIPV:""; }
 /* only the clip on screen holds memory: the one before is let go */
+/* the clips in ex/, so the library knows where to put a ▶ without asking the
+   network. A new batch of clips adds its names here. */
+const CLIPS=new Set(["cable-crossover","decline-bench-press","decline-dumbbell-fly","decline-dumbbell-press","dips-chest","dumbbell-fly","flat-bench-press","flat-chest-press-smith","flat-dumbbell-press","high-to-low-cable-fly","incline-bench-press","incline-chest-press","incline-dumbbell-fly","incline-press-db","incline-press-smith","low-to-high-cable-fly","machine-chest-press","pec-deck-fly","push-up"]);
+const clipHas=n=>{ const s=clipSlug(n); return CLIPS.has(CLIP_SAME[s]||s); };
 let clipURL="";
 function clipLoad(e,box){
   if(!box) return;
@@ -6012,19 +6024,39 @@ const API={
   mzPick(k){ mzSel=(mzSel===k)?null:k; render(); },
   /* ---- the exercise library ---- */
   libOpen(){
-    closeAll(); xlF="all";
+    closeAll(); xlF="all"; xlBrowse=false;
     fsheet(tr("Exercise library","مكتبة التمارين"),tr("Pick one and it comes with its muscle set, so the stats count it.","اختار تمرين وهيتضاف بعضلته، فالإحصائيات تحسبه."),
       '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.length+" exercises","دوّر في "+EXLIB.length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
       '<div class="xlchips" id="g4xc"></div>',
       '<div id="g4xl"></div>');
     API.libFilt();
   },
+  /* the same library, to look at the clips: nothing is added from here */
+  libBrowse(){
+    closeAll(); xlF="all"; xlBrowse=true;
+    fsheet(tr("Exercise library","مكتبة التمارين"),tr("Tap an exercise with ▶ to see how it is done.","دوس على أي تمرين عليه ▶ وتشوف شكله."),
+      '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.length+" exercises","دوّر في "+EXLIB.length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
+      '<div class="xlchips" id="g4xc"></div>',
+      '<div id="g4xl"></div>');
+    API.libFilt();
+  },
+  /* one clip open at a time, under its row; tapping it again closes it */
+  libClip(i,el){
+    const r=xlRows&&xlRows[i]; if(!r||!el) return;
+    const row=el.closest(".xlrow")||el, open=document.querySelector("#g4 .xlclip");
+    const same=open&&open.previousElementSibling===row;
+    if(open) open.remove();
+    if(same) return;
+    if(!clipHas(r.n)){ note(tr("No clip for this one yet","لسه مفيش مقطع للتمرين ده")); return; }
+    const box=document.createElement("div"); box.className="exclip xlclip"; row.after(box);
+    clipLoad({n:r.n},box);
+  },
   libChip(k){ xlF=k; API.libFilt(); },
   libFilt(){
     const box=$("g4xl"), cb=$("g4xc"); if(!box||!cb) return;
     const qv=(($("g4xq")||{}).value||"").trim(), q=qv.toLowerCase();
     const p=plan(), K=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim();
-    const inDay={}; (p.ex||[]).forEach(e=>{ inDay[K(e.n)]=1; });
+    const inDay={}; ((p&&!xlBrowse&&p.ex)||[]).forEach(e=>{ inDay[K(e.n)]=1; });
     /* the newest numbers he has for each name, from any day or the bench */
     const last={}, mine={};
     const libNames={}; EXLIB.forEach(x=>{ libNames[K(x[0])]=1; });
@@ -6042,10 +6074,11 @@ const API={
       (xlF==="all"||xlF===r.m||(xlF==="done"&&last[K(r.n)]));
     cb.innerHTML=[["all",tr("All","الكل")],["done",tr("Done before","عملته قبل كده")]].concat(MZ.map(k=>[k,musName(k)]))
       .map(c=>'<button class="xlchip'+(xlF===c[0]?" on":"")+'" onclick="GYM4.libChip(\''+c[0]+'\')">'+esc(c[1])+'</button>').join("");
-    const line=i=>{ const r=rows[i], L=last[K(r.n)];
-      return '<button class="benchrow" onclick="GYM4.libPick('+i+')"><span class="bq" style="background:'+mcol(r)+'"></span>'+
+    const line=i=>{ const r=rows[i], L=last[K(r.n)], cl=clipHas(r.n);
+      const b='<button class="benchrow" onclick="GYM4.'+(xlBrowse?'libClip('+i+',this)':'libPick('+i+')')+'"><span class="bq" style="background:'+mcol(r)+'"></span>'+
         '<span class="bt"><b>'+esc(exName(r.n))+'</b><em>'+esc(musName(r.m))+' · '+esc(r.h)+(L?' · <i>'+tr('Last ','آخر مرة ')+esc(L.t)+'</i>':'')+'</em></span>'+
-        (inDay[K(r.n)]?'<span class="xlin">'+tr("IN THIS DAY","موجود في اليوم")+'</span>':'<span class="xleq">'+esc(isAR()?({Barbell:"بار",Dumbbell:"دمبلز",Machine:"جهاز",Cable:"كابل",Smith:"سميث",Bodyweight:"وزن الجسم",Yours:"بتاعك"})[r.q]||r.q:r.q)+'</span>')+'</button>'; };
+        (xlBrowse&&cl?'<span class="xlhas">\u25b6</span>':'')+(inDay[K(r.n)]?'<span class="xlin">'+tr("IN THIS DAY","موجود في اليوم")+'</span>':'<span class="xleq">'+esc(isAR()?({Barbell:"بار",Dumbbell:"دمبلز",Machine:"جهاز",Cable:"كابل",Smith:"سميث",Bodyweight:"وزن الجسم",Yours:"بتاعك"})[r.q]||r.q:r.q)+'</span>')+'</button>';
+      return cl&&!xlBrowse?'<div class="xlrow">'+b+'<button class="xlplay" onclick="GYM4.libClip('+i+',this)" aria-label="'+tr("See how","شوف شكله")+'">\u25b6</button></div>':b; };
     let h="";
     const own=rows.map((r,i)=>i).filter(i=>rows[i].own&&ok(rows[i]));
     if(own.length) h+='<p class="fcat">'+tr("Yours","بتوعك")+' · '+own.length+'</p>'+own.map(line).join("");
@@ -6056,7 +6089,7 @@ const API={
       if(L.length) h+='<p class="fcat">'+esc(musName(m))+' · '+L.length+'</p>'+L.map(line).join("");
     });
     if(!h) h='<p class="fnone">'+tr('Nothing called \u201c'+esc(qv)+'\u201d.<br>Add it as your own below.','مفيش حاجة اسمها \u201c'+esc(qv)+'\u201d.<br>ضيفه بنفسك تحت.')+'</p>';
-    h+='<button class="fnewrow" onclick="GYM4.libOwn()">'+tr('+ Type your own','+ اكتبه بنفسك')+(qv?' \u201c'+esc(qv)+'\u201d':'')+'</button>';
+    if(!xlBrowse) h+='<button class="fnewrow" onclick="GYM4.libOwn()">'+tr('+ Type your own','+ اكتبه بنفسك')+(qv?' \u201c'+esc(qv)+'\u201d':'')+'</button>';
     box.innerHTML=h;
   },
   libPick(i){
@@ -7299,7 +7332,8 @@ const API={
       reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5"/>',
       out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
       inst:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M11 18h2"/>',
-      back:'<path d="M15 6l-6 6 6 6"/>'};
+      back:'<path d="M15 6l-6 6 6 6"/>',
+      play:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9v6l5-3z"/>'};
     /* one row: the label sits in .stl so the old actions that rename their button keep working */
     const row=(icon,label,value,on,cls)=>'<button class="sgr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+ic(icon)+
       '<span class="stl">'+label+'</span>'+(value?'<span class="sgv">'+value+'</span>':'')+'<span class="sgc">\u203a</span></button>';
@@ -7319,6 +7353,8 @@ const API={
     const body=
       '<div class="sgp"><span class="sga">'+esc(navMark())+'</span><span class="sgn"><b>'+esc(who)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'+
       (isStandalone()?'':grp(tr("App","التطبيق"),row(I.inst,tr("Install the app on your phone","ثبّت التطبيق على موبايلك"),"","GYM4.install()")))+
+      /* the clips, to look through: the owner only */
+      (ACC.mode==="owner"?grp(tr("Exercises","التمارين"),row(I.play,tr("Exercise library","مكتبة التمارين"),CLIPS.size+" \u25b6","GYM4.libBrowse()")):'')+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()"))+
