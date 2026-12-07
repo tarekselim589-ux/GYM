@@ -1373,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.07-3";
+const APP_V="2026.12.07-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1529,8 +1529,8 @@ const EXAR={"flat bench press":"بنش مستوي بالبار","incline bench p
 "straight-arm pulldown":"سحب بدراع مفرود","assisted pull-up":"عقلة بالجهاز","barbell row":"سحب بالبار","pendlay row":"بندلاي رو",
 "t-bar row":"تي بار رو","chest-supported row":"سحب بسند صدر","seated cable row":"سحب أرضي كابل","close grip cable row":"سحب أرضي قبضة ضيقة",
 "wide grip cable row":"سحب أرضي قبضة واسعة","one-arm dumbbell row":"سحب دمبل دراع واحد","machine row":"سحب جهاز","meadows row":"ميدوز رو",
-"deadlift":"ديدليفت","rack pull":"راك بول","back extension":"ضهر سفلي","overhead press":"ضغط كتف بالبار","shoulder press":"ضغط كتف جهاز",
-"seated dumbbell press":"ضغط كتف دمبلز","arnold press":"أرنولد بريس","smith shoulder press":"ضغط كتف سميث","front raise":"رفرفة أمامي",
+"deadlift":"ديدليفت","rack pull":"راك بول","back extension":"ضهر سفلي","overhead press":"ضغط كتف بالبار (واقف)","shoulder press":"ضغط كتف جهاز","barbell overhead press":"ضغط كتف بالبار (واقف)","machine shoulder press":"ضغط كتف جهاز",
+"seated dumbbell press":"ضغط كتف دمبلز (قاعد)","arnold press":"أرنولد بريس","smith shoulder press":"ضغط كتف سميث","front raise":"رفرفة أمامي",
 "cable front raise":"رفرفة أمامي كابل","db side lateral":"رفرفة جانبي دمبلز","db side laterals":"رفرفة جانبي دمبلز",
 "machine lateral raise":"رفرفة جانبي جهاز","cable lateral raise":"رفرفة جانبي كابل","lean-away lateral raise":"رفرفة جانبي كابل مايل",
 "upright row":"سحب لفوق بالبار","rear delt fly":"كتف خلفي جهاز","reverse cable fly":"كتف خلفي كابل","bent-over rear delt raise":"كتف خلفي دمبلز",
@@ -1771,7 +1771,7 @@ const EXLIB=[
 ["Seated Cable Row","back","thickness","Cable"],["Close Grip Cable Row","back","thickness","Cable"],
 ["One-Arm Dumbbell Row","back","thickness","Dumbbell"],
 ["Deadlift","back","lower","Barbell"],["Back Extension","back","lower","Bodyweight"],
-["Overhead Press","delts","front","Barbell"],["Shoulder Press","delts","front","Machine"],["Seated Dumbbell Press","delts","front","Dumbbell"],
+["Barbell Overhead Press","delts","front","Barbell"],["Machine Shoulder Press","delts","front","Machine"],["Seated Dumbbell Press","delts","front","Dumbbell"],
 ["Arnold Press","delts","front","Dumbbell"],["Smith Shoulder Press","delts","front","Smith"],["Front Raise","delts","front","Dumbbell"],
 ["Cable Front Raise","delts","front","Cable"],["DB Side Lateral","delts","side","Dumbbell"],["Machine Lateral Raise","delts","side","Machine"],
 ["Cable Lateral Raise","delts","side","Cable"],["Lean-Away Lateral Raise","delts","side","Cable"],["Upright Row","delts","side","Barbell"],
@@ -1810,7 +1810,7 @@ function seed(){
     ["Flat Chest Press (Smith)",4,"6-10",120,"Primary chest load","chest","mid"],
     ["Incline Chest Press",3,"8-12",90,"Upper chest","chest","upper"],
     ["Preacher Curl",3,"10-12",60,"Short head - arm in front of the body","biceps","short"],
-    ["Shoulder Press",3,"8-12",90,"Front delt","delts","front"],
+    ["Machine Shoulder Press",3,"8-12",90,"Front delt","delts","front"],
     ["Overhead Rope Extension",3,"10-12",60,"Triceps long head, in stretch","triceps","long"],
     ["Cable / Machine Fly",3,"12-15",60,"Stretch and isolation","chest","mid"],
     ["DB Side Lateral",3,"12-20",60,"Side delt, width","delts","side"],
@@ -5494,7 +5494,7 @@ function normalize(){
     note("wed","Cable Face Pull","Rope, overhand - rear delt and shoulder health");
     note("fri","Shrugs","Traps - last, it burns your grip");
 
-    order("sun",["Flat Chest Press (Smith)","Incline Chest Press","Preacher Curl","Shoulder Press",
+    order("sun",["Flat Chest Press (Smith)","Incline Chest Press","Preacher Curl","Machine Shoulder Press",
                  "Overhead Rope Extension","Cable / Machine Fly","DB Side Lateral","Triceps Cable Pushdown"]);
     order("tue",["Narrow Hack Squat","Romanian Deadlift","Leg Extension","Leg Curl",
                  "hip adduction","Calf Raise","Abdominal Machine"]);
@@ -5626,6 +5626,22 @@ function normalize(){
     }
     L.sort((a,b)=>a&&b?(a.d<b.d?-1:a.d>b.d?1:0):0);
     store.mig.eat2=1;
+    if(n) migWrote=true;
+  }
+  /* One-off: two names said nothing about the equipment - Overhead Press is the
+     barbell one, Shoulder Press the machine - so the library names them clearly
+     now. Same exercise and same id, so every logged set stays attached. */
+  if(!store.mig.name1){
+    const K=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+    const NEW={"overhead press":"Barbell Overhead Press","shoulder press":"Machine Shoulder Press"};
+    let n=0;
+    (store.program||[]).concat(Array.isArray(store.archive)?store.archive:[]).forEach(p=>{
+      ((p&&p.ex)||[]).concat((p&&p.bench)||[]).forEach(e=>{
+        const to=e&&NEW[K(e.n)];
+        if(to){ e.n=to; n++; }
+      });
+    });
+    store.mig.name1=1;
     if(n) migWrote=true;
   }
 }
