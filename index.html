@@ -1373,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.07-4";
+const APP_V="2026.12.08-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1768,16 +1768,16 @@ const EXLIB=[
 ["Neutral Grip Lat Pulldown","back","width","Cable"],["Single-Arm Lat Pulldown","back","width","Cable"],
 ["Straight-Arm Pulldown","back","width","Cable"],["Assisted Pull-up","back","width","Machine"],["Barbell Row","back","thickness","Barbell"],
 ["T-Bar Row","back","thickness","Machine"],["Chest-Supported Row","back","thickness","Machine"],
-["Seated Cable Row","back","thickness","Cable"],["Close Grip Cable Row","back","thickness","Cable"],
+["Seated Cable Row","back","thickness","Cable"],["Close Grip Cable Row","back","thickness","Cable"],["Wide Grip Cable Row","back","thickness","Cable"],
 ["One-Arm Dumbbell Row","back","thickness","Dumbbell"],
 ["Deadlift","back","lower","Barbell"],["Back Extension","back","lower","Bodyweight"],
 ["Barbell Overhead Press","delts","front","Barbell"],["Machine Shoulder Press","delts","front","Machine"],["Seated Dumbbell Press","delts","front","Dumbbell"],
 ["Arnold Press","delts","front","Dumbbell"],["Smith Shoulder Press","delts","front","Smith"],["Front Raise","delts","front","Dumbbell"],
 ["Cable Front Raise","delts","front","Cable"],["DB Side Lateral","delts","side","Dumbbell"],["Machine Lateral Raise","delts","side","Machine"],
-["Cable Lateral Raise","delts","side","Cable"],["Lean-Away Lateral Raise","delts","side","Cable"],["Upright Row","delts","side","Barbell"],
+["Cable Lateral Raise","delts","side","Cable"],["Upright Row","delts","side","Barbell"],
 ["Rear Delt Fly","delts","rear","Machine"],["Reverse Cable Fly","delts","rear","Cable"],["Bent-Over Rear Delt Raise","delts","rear","Dumbbell"],
 ["Cable Face Pull","delts","rear","Cable"],["Barbell Shrug","traps","upper","Barbell"],["Shrugs","traps","upper","Dumbbell"],
-["Machine Shrug","traps","upper","Machine"],["Cable Shrug","traps","upper","Cable"],["Barbell Curl","biceps","mid","Barbell"],
+["Barbell Curl","biceps","mid","Barbell"],
 ["EZ-Bar Curl","biceps","mid","Barbell"],["Dumbbell Curl","biceps","mid","Dumbbell"],["Incline DB Curl","biceps","long","Dumbbell"],
 ["Incline Cable Curl","biceps","long","Cable"],["Bayesian Cable Curl","biceps","long","Cable"],["Preacher Curl","biceps","short","Machine"],
 ["EZ-Bar Preacher Curl","biceps","short","Barbell"],["Spider Curl","biceps","short","Dumbbell"],["Concentration Curl","biceps","short","Dumbbell"],
@@ -5131,7 +5131,7 @@ function clipSrc(e){ const s=clipSlug(e&&e.clip?e.clip:e&&e.n); return s?"ex/"+(
 /* only the clip on screen holds memory: the one before is let go */
 /* the clips in ex/, so the library knows where to put a ▶ without asking the
    network. A new batch of clips adds its names here. */
-const CLIPS=new Set(["assisted-pull-up","back-extension","barbell-row","cable-crossover","chest-supported-row","chin-up","close-grip-cable-row","deadlift","decline-bench-press","decline-dumbbell-fly","decline-dumbbell-press","dips-chest","dumbbell-fly","flat-bench-press","flat-chest-press-smith","flat-dumbbell-press","high-to-low-cable-fly","incline-bench-press","incline-chest-press","incline-dumbbell-fly","incline-press-db","incline-press-smith","low-to-high-cable-fly","machine-chest-press","neutral-grip-lat-pulldown","one-arm-dumbbell-row","pec-deck-fly","pull-up","push-up","seated-cable-row","single-arm-lat-pulldown","straight-arm-pulldown","t-bar-row","wide-grip-pull-up-lat-pulldown"]);
+const CLIPS=new Set(["arnold-press","assisted-pull-up","back-extension","barbell-overhead-press","barbell-row","barbell-shrug","bent-over-rear-delt-raise","cable-crossover","cable-face-pull","cable-front-raise","cable-lateral-raise","chest-supported-row","chin-up","close-grip-cable-row","db-side-lateral","deadlift","decline-bench-press","decline-dumbbell-fly","decline-dumbbell-press","dips-chest","dumbbell-fly","flat-bench-press","flat-chest-press-smith","flat-dumbbell-press","front-raise","high-to-low-cable-fly","incline-bench-press","incline-chest-press","incline-dumbbell-fly","incline-press-db","incline-press-smith","low-to-high-cable-fly","machine-chest-press","machine-lateral-raise","machine-shoulder-press","neutral-grip-lat-pulldown","one-arm-dumbbell-row","pec-deck-fly","pull-up","push-up","rear-delt-fly","reverse-cable-fly","seated-cable-row","seated-dumbbell-press","shrugs","single-arm-lat-pulldown","smith-shoulder-press","straight-arm-pulldown","t-bar-row","upright-row","wide-grip-cable-row","wide-grip-pull-up-lat-pulldown"]);
 const clipHas=n=>{ const s=clipSlug(n); return CLIPS.has(CLIP_SAME[s]||s); };
 let clipURL="";
 function clipLoad(e,box){
