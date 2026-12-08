@@ -1373,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.08-6";
+const APP_V="2026.12.09-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5123,7 +5123,7 @@ function gapBody(){
    so this way the clip plays offline after the first open. An exercise without a
    clip shows nothing. CLIPV goes up whenever a clip is REPLACED, so phones fetch
    the new file instead of the cached one (new clips need no bump). */
-const CLIPV=1;
+const CLIPV=2;
 /* one movement under two names: both show the same clip */
 const CLIP_SAME={"cable-machine-fly":"cable-crossover","close-grip-row":"close-grip-cable-row","overhead-cable-triceps":"overhead-rope-extension","romanian-deadlift-db":"dumbbell-rdl"};
 const clipSlug=n=>String(n||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
