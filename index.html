@@ -1373,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.09-2";
+const APP_V="2026.12.09-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1536,7 +1536,7 @@ const EXAR={"flat bench press":"بنش مستوي بالبار","incline bench p
 "upright row":"سحب لفوق بالبار","rear delt fly":"كتف خلفي جهاز","reverse cable fly":"كتف خلفي كابل","bent-over rear delt raise":"كتف خلفي دمبلز",
 "cable face pull":"فيس بول كابل","barbell shrug":"ترابيس بالبار","shrugs":"ترابيس دمبلز","machine shrug":"ترابيس جهاز","cable shrug":"ترابيس كابل",
 "barbell curl":"باي بالبار","ez-bar curl":"باي بار زجزاج","dumbbell curl":"باي دمبلز","incline db curl":"باي دمبلز مايل",
-"incline cable curl":"باي كابل مايل","bayesian cable curl":"باي كابل بايزيان","preacher curl":"باي ارتكاز جهاز",
+"incline cable curl":"باي كابل مايل","bayesian cable curl":"باي كابل من ورا","preacher curl":"باي ارتكاز جهاز",
 "ez-bar preacher curl":"باي ارتكاز بار زجزاج","spider curl":"سبايدر كيرل","concentration curl":"باي تركيز","cable curl":"باي كابل",
 "machine curl":"باي جهاز","hammer curl":"هامر دمبلز","rope hammer curl":"هامر بالحبل","reverse curl":"باي قبضة معكوسة",
 "triceps cable pushdown":"تراي كابل","rope pushdown":"تراي حبل","one-arm cable pushdown":"تراي كابل دراع واحد",
@@ -1779,8 +1779,8 @@ const EXLIB=[
 ["Cable Face Pull","delts","rear","Cable"],["Barbell Shrug","traps","upper","Barbell"],["Shrugs","traps","upper","Dumbbell"],
 ["Barbell Curl","biceps","mid","Barbell"],
 ["EZ-Bar Curl","biceps","mid","Barbell"],["Dumbbell Curl","biceps","mid","Dumbbell"],["Incline DB Curl","biceps","long","Dumbbell"],
-["Incline Cable Curl","biceps","long","Cable"],["Preacher Curl","biceps","short","Machine"],
-["EZ-Bar Preacher Curl","biceps","short","Barbell"],["Dumbbell Preacher Curl","biceps","short","Dumbbell"],["Spider Curl","biceps","short","Dumbbell"],["Concentration Curl","biceps","short","Dumbbell"],
+["Bayesian Cable Curl","biceps","long","Cable"],["Preacher Curl","biceps","short","Machine"],
+["EZ-Bar Preacher Curl","biceps","short","Barbell"],["Dumbbell Preacher Curl","biceps","short","Dumbbell"],["Spider Curl","biceps","short","Barbell"],["Concentration Curl","biceps","short","Dumbbell"],
 ["Cable Curl","biceps","mid","Cable"],["Hammer Curl","biceps","brachialis","Dumbbell"],
 ["Rope Hammer Curl","biceps","brachialis","Cable"],["Reverse Curl","biceps","brachialis","Barbell"],["Triceps Cable Pushdown","triceps","lateral","Cable"],
 ["One-Arm Cable Pushdown","triceps","lateral","Cable"],["Overhead Cable Triceps","triceps","long","Cable"],
@@ -1794,7 +1794,7 @@ const EXLIB=[
 ["Dumbbell RDL","hams","general","Dumbbell"],["Leg Curl","hams","general","Machine"],
 
 ["Hip Thrust","glutes","max","Barbell"],["Machine Hip Thrust","glutes","max","Machine"],
-["Glute Bridge","glutes","max","Barbell"],["Cable Kickback","glutes","max","Cable"],["Hip Abduction","glutes","medius","Machine"],["Cable Hip Abduction","glutes","medius","Cable"],
+["Glute Bridge","glutes","max","Dumbbell"],["Cable Kickback","glutes","max","Cable"],["Hip Abduction","glutes","medius","Machine"],["Cable Hip Abduction","glutes","medius","Cable"],
 ["hip adduction","glutes","adductors","Machine"],["Step-up","glutes","max","Dumbbell"],["Calf Raise","calves","gastrocnemius","Machine"],
 ["Seated Calf Raise","calves","soleus","Machine"],["Leg Press Calf Raise","calves","gastrocnemius","Machine"],
 ["Smith Calf Raise","calves","gastrocnemius","Smith"],["Abdominal Machine","abs","upper","Machine"],["Kneeling Cable Crunch","abs","upper","Cable"],
@@ -5134,7 +5134,7 @@ function gapBody(){
    so this way the clip plays offline after the first open. An exercise without a
    clip shows nothing. CLIPV goes up whenever a clip is REPLACED, so phones fetch
    the new file instead of the cached one (new clips need no bump). */
-const CLIPV=2;
+const CLIPV=3;
 /* one movement under two names: both show the same clip */
 const CLIP_SAME={"cable-machine-fly":"cable-crossover","close-grip-row":"close-grip-cable-row","overhead-cable-triceps":"overhead-rope-extension","romanian-deadlift-db":"dumbbell-rdl"};
 const clipSlug=n=>String(n||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
@@ -5142,7 +5142,7 @@ function clipSrc(e){ const s=clipSlug(e&&e.clip?e.clip:e&&e.n); return s?"ex/"+(
 /* only the clip on screen holds memory: the one before is let go */
 /* the clips in ex/, so the library knows where to put a ▶ without asking the
    network. A new batch of clips adds its names here. */
-const CLIPS=new Set(["ab-wheel-rollout","abdominal-machine","air-bike","arnold-press","assisted-pull-up","back-extension","back-squat","barbell-curl","barbell-overhead-press","barbell-reverse-wrist-curl","barbell-row","barbell-shrug","barbell-wrist-curl","bench-dips","bench-knee-tuck","bent-over-rear-delt-raise","bird-dog-plank","bulgarian-split-squat","cable-bent-over-row","cable-crossover","cable-curl","cable-face-pull","cable-front-raise","cable-hip-abduction","cable-kickback","cable-lateral-raise","cable-rear-delt-pullback","cable-woodchop","calf-raise","captain-s-chair-knee","chest-supported-lateral-raise","chest-supported-row","chin-up","close-grip-bench-press","close-grip-cable-row","concentration-curl","cross-body-triceps-extension","crunch","db-side-lateral","deadlift","decline-bench-press","decline-dumbbell-fly","decline-dumbbell-press","dips-chest","dips-machine","dumbbell-curl","dumbbell-fly","dumbbell-preacher-curl","dumbbell-pullover","dumbbell-rdl","dumbbell-reverse-wrist-curl","dumbbell-side-bend","dumbbell-sumo-squat","dumbbell-v-up","dumbbell-wrist-curl","elliptical","ez-bar-curl","ez-bar-front-raise","ez-bar-preacher-curl","flat-bench-press","flat-chest-press-smith","flat-dumbbell-press","flutter-kicks","front-raise","front-squat","glute-bridge","goblet-squat","hammer-curl","high-to-low-cable-fly","hip-abduction","hip-adduction","hip-thrust","incline-bench-press","incline-cable-curl","incline-chest-press","incline-db-curl","incline-dumbbell-fly","incline-dumbbell-row","incline-press-db","incline-press-smith","incline-treadmill-walk","kneeling-cable-crunch","kneeling-cable-shoulder-press","landmine-squat","leg-curl","leg-extension","leg-press","leg-press-calf-raise","low-to-high-cable-fly","lying-leg-raise","machine-chest-press","machine-hip-thrust","machine-lateral-raise","machine-shoulder-press","narrow-hack-squat","neutral-grip-lat-pulldown","one-arm-cable-pushdown","one-arm-dumbbell-row","one-arm-overhead-extension","overhead-dumbbell-extension","overhead-rope-extension","pallof-press","pec-deck-fly","plank","plate-front-raise","plate-steering-wheel","preacher-curl","pull-up","push-up","rear-delt-fly","recumbent-bike","reverse-cable-fly","reverse-curl","roman-chair-side-bend","romanian-deadlift","rope-hammer-curl","russian-twist","seated-cable-row","seated-calf-raise","seated-dumbbell-press","shrugs","side-plank","single-arm-lat-pulldown","skull-crusher","smith-calf-raise","smith-close-grip-bench-press","smith-shoulder-press","smith-squat","spider-curl","spin-bike","stability-ball-pass","stair-climber","stationary-bike","step-up","stepper","straight-arm-pulldown","t-bar-row","treadmill-run","triceps-cable-pushdown","triceps-kickback","upright-row","walking-lunge","wide-grip-cable-row","wide-grip-pull-up-lat-pulldown"]);
+const CLIPS=new Set(["ab-wheel-rollout","abdominal-machine","air-bike","arnold-press","assisted-pull-up","back-extension","back-squat","barbell-curl","barbell-overhead-press","barbell-reverse-wrist-curl","barbell-row","barbell-shrug","barbell-wrist-curl","bayesian-cable-curl","bench-dips","bench-knee-tuck","bent-over-rear-delt-raise","bird-dog-plank","bulgarian-split-squat","cable-bent-over-row","cable-crossover","cable-curl","cable-face-pull","cable-front-raise","cable-hip-abduction","cable-kickback","cable-lateral-raise","cable-rear-delt-pullback","cable-woodchop","calf-raise","captain-s-chair-knee","chest-supported-lateral-raise","chest-supported-row","chin-up","close-grip-bench-press","close-grip-cable-row","concentration-curl","cross-body-triceps-extension","crunch","db-side-lateral","deadlift","decline-bench-press","decline-dumbbell-fly","decline-dumbbell-press","dips-chest","dips-machine","dumbbell-curl","dumbbell-fly","dumbbell-preacher-curl","dumbbell-pullover","dumbbell-rdl","dumbbell-reverse-wrist-curl","dumbbell-side-bend","dumbbell-sumo-squat","dumbbell-v-up","dumbbell-wrist-curl","elliptical","ez-bar-curl","ez-bar-front-raise","ez-bar-preacher-curl","flat-bench-press","flat-chest-press-smith","flat-dumbbell-press","flutter-kicks","front-raise","front-squat","glute-bridge","goblet-squat","hammer-curl","high-to-low-cable-fly","hip-abduction","hip-adduction","hip-thrust","incline-bench-press","incline-chest-press","incline-db-curl","incline-dumbbell-fly","incline-dumbbell-row","incline-press-db","incline-press-smith","incline-treadmill-walk","kneeling-cable-crunch","kneeling-cable-shoulder-press","landmine-squat","leg-curl","leg-extension","leg-press","leg-press-calf-raise","low-to-high-cable-fly","lying-leg-raise","machine-chest-press","machine-hip-thrust","machine-lateral-raise","machine-shoulder-press","narrow-hack-squat","neutral-grip-lat-pulldown","one-arm-cable-pushdown","one-arm-dumbbell-row","one-arm-overhead-extension","overhead-dumbbell-extension","overhead-rope-extension","pallof-press","pec-deck-fly","plank","plate-front-raise","plate-steering-wheel","preacher-curl","pull-up","push-up","rear-delt-fly","recumbent-bike","reverse-cable-fly","reverse-curl","roman-chair-side-bend","romanian-deadlift","rope-hammer-curl","russian-twist","seated-cable-row","seated-calf-raise","seated-dumbbell-press","shrugs","side-plank","single-arm-lat-pulldown","skull-crusher","smith-calf-raise","smith-close-grip-bench-press","smith-shoulder-press","smith-squat","spider-curl","spin-bike","stability-ball-pass","stair-climber","stationary-bike","step-up","stepper","straight-arm-pulldown","t-bar-row","treadmill-run","triceps-cable-pushdown","triceps-kickback","upright-row","walking-lunge","wide-grip-cable-row","wide-grip-pull-up-lat-pulldown"]);
 const clipHas=n=>{ const s=clipSlug(n); return CLIPS.has(CLIP_SAME[s]||s); };
 let clipURL="";
 function clipLoad(e,box){
@@ -5653,6 +5653,22 @@ function normalize(){
       });
     });
     store.mig.name1=1;
+    if(n) migWrote=true;
+  }
+  /* One-off: the clip for Incline Cable Curl shows the cable behind the body,
+     standing, so the exercise is named for what it shows. Same id, so every
+     logged set stays attached. */
+  if(!store.mig.name2){
+    const K=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+    const NEW={"incline cable curl":"Bayesian Cable Curl"};
+    let n=0;
+    (store.program||[]).concat(Array.isArray(store.archive)?store.archive:[]).forEach(p=>{
+      ((p&&p.ex)||[]).concat((p&&p.bench)||[]).forEach(e=>{
+        const to=e&&NEW[K(e.n)];
+        if(to){ e.n=to; n++; }
+      });
+    });
+    store.mig.name2=1;
     if(n) migWrote=true;
   }
 }
