@@ -46,6 +46,8 @@ window.FB={
   /* merge: a coach's ready program keeps its name beside the log */
   setPath(d,c,m){ P={doc:d,col:c,merge:!!m}; },
   async read(){ let d; try{ d=await getDocFromServer(ref()); }catch(e){ try{ d=await getDoc(ref()); }catch(x){ return null; } } return d.exists()?d.data():null; },
+  /* the server's copy or an error, never this phone's cached one */
+  async readSrv(){ const d=await getDocFromServer(ref()); return d.exists()?d.data():null; },
   write:(s,ts)=>P.merge?setDoc(ref(),{s:s,ts:ts},{merge:true}):setDoc(ref(),{s:s,ts:ts}),
   /* Daily restore points. They live in the same collection as the live doc so the
      same security rule covers them, and nothing that writes the live doc touches them. */
@@ -426,6 +428,16 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .rtbtn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px dashed var(--line);
     background:transparent;color:var(--muted);font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
     font-variant-numeric:tabular-nums}
+  #g4 .rtbtn.over{border:1px solid var(--amber);background:rgba(236,176,83,.18);color:#FFE7B8}
+  /* Edit: the closed row of an exercise */
+  #g4 section.ex.ecol{display:flex;align-items:center;gap:9px;padding:11px 12px;margin:7px 0;cursor:pointer}
+  #g4 section.ex.eopen{scroll-margin-top:78px}
+  #g4 .ecol .ect{flex:1;min-width:0;text-align:start}
+  #g4 .ecol .ect b{display:block;font-size:14.5px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+  #g4 .ecol .ect em{font-style:normal;color:var(--muted);font-size:12px}
+  #g4 .ecol .ecv{color:var(--aqua);font-size:15px;padding:0 2px}
+  #g4 .eclose{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--aqua);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  #g4 .vlogo{width:100%;height:100%;display:block;border-radius:inherit}
   #g4 .rtbtn.on{border:1px solid rgba(76,220,214,.6);color:var(--aqua);
     background:linear-gradient(90deg,rgba(76,220,214,.2) var(--p,0%),transparent var(--p,0%))}
   /* muscle map: the week's sets per muscle, drawn on the body */
@@ -470,6 +482,20 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
     border-radius:14px;background:rgba(236,176,83,.12);border:1px solid rgba(236,176,83,.45);color:#F8E2BB;
     font-family:inherit;font-size:13.5px;cursor:pointer}
   #g4 .dlcard b{color:#FFE7B8}
+  /* home cards that ask for an answer: the burn, the open food day, the coach's note */
+  #g4 .askc{margin:0 0 12px;padding:13px 14px;border:1px solid rgba(236,176,83,.45);background:rgba(236,176,83,.09);border-radius:14px}
+  #g4 .askc>b{color:#FFE7B8;font-size:15px}
+  #g4 .askc p{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink,#F1F7F9)}
+  #g4 .askc .row{display:flex;gap:8px;margin-top:11px}
+  #g4 .askc .row button{flex:1;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  #g4 .askc .row button.yes{background:var(--amber);border-color:var(--amber);color:#3B2A07}
+  #g4 .askc.cn{border-color:rgba(76,220,214,.5);background:rgba(76,220,214,.08)}
+  #g4 .askc.cn>b{color:#86E8E2}
+  #g4 .askc.cn .row button.yes{background:var(--aqua);border-color:var(--aqua);color:#0A3B39}
+  #g4 .askc .cnt{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+  #g4 .askc textarea{width:100%;box-sizing:border-box;margin-top:9px;min-height:74px;resize:vertical;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:16px;padding:10px;unicode-bidi:plaintext}
+  #g4 .askc small{display:block;margin-top:7px;color:var(--muted);font-size:12px}
+  #g4 .wkvs{margin:6px 2px 0;color:var(--muted);font-size:11.5px;text-align:center}
   #g4 .dlcard .dli{font-size:20px;flex:0 0 auto}
   #g4 .dlcard .dlt{flex:1;min-width:0}
   #g4 .dlcard .dlgo{flex:0 0 auto;font-weight:800;color:#3B2A07;background:var(--amber);border-radius:9px;padding:6px 11px;font-size:12.5px}
@@ -857,7 +883,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   /* stats + body */
   #g4 h3{margin:22px 0 4px;font-size:12px;font-weight:650;color:var(--muted);
     text-transform:uppercase;letter-spacing:.5px}
-  #g4 .axis{display:flex;justify-content:space-between;color:var(--muted);
+  #g4 .axis{direction:ltr;display:flex;justify-content:space-between;color:var(--muted);
     font-size:10.5px;font-variant-numeric:tabular-nums;margin-bottom:4px}
   #g4 .srow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
   #g4 .srow.plain{cursor:default}
@@ -1110,7 +1136,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .hday .ht{flex:1;min-width:0;cursor:pointer}
   #g4 .hday .ht:active .hd{color:var(--aqua)}
   #g4 .hday .hd{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
-  #g4 .hday .hd i{font-style:normal;color:var(--muted);font-weight:400;font-size:11.5px;margin-left:7px}
+  #g4 .hday .hd i{font-style:normal;color:var(--muted);font-weight:400;font-size:11.5px;margin-inline-start:7px;unicode-bidi:isolate}
   #g4 .hday .hm{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;margin-top:3px}
   #g4 .hday .hk{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   #g4 .hday .hk em{font-style:normal;color:var(--muted);font-size:10px;font-weight:500;
@@ -1434,7 +1460,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-3";
+const APP_V="2026.12.10-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1521,14 +1547,15 @@ const Store=(function(){
     tsOf:ts,
     async readLocal(){
       const found=[];
-      if(this.cloud&&!this.hold){ const c=await window.FB.read(); if(c&&c.s) found.push(c.s); }
+      if(this.cloud&&!this.hold){ const c=await window.FB.read(); if(c&&c.s){ found.push(c.s); this.seen=c.s; } }
       if(!this.noLocal){
         if(local){ try{ const v=localStorage.getItem(KEY); if(v) found.push(v); }catch(e){} }
         if(idb){ const v=await IDB.get(KEY); if(v) found.push(v); }
       }
       return newest(found)||mem;
     },
-    async write(s){
+    /* here: this phone only - the account already has exactly this */
+    async write(s,here){
       if(this.readonly) return false;
       let ok=false;
       if(!this.noLocal){
@@ -1536,8 +1563,8 @@ const Store=(function(){
         if(idb){ if(await IDB.set(KEY,s)) ok=true; }
       }
       if(!ok) mem=s;
-      if(this.cloud&&!this.hold){ clearTimeout(this._t); const self=this; this._t=setTimeout(function(){
-        window.FB.write(s,ts(s)).catch(function(x){
+      if(this.cloud&&!this.hold&&!here){ clearTimeout(this._t); const self=this; this._t=setTimeout(function(){
+        pushCloud().catch(function(x){
           if(x&&x.code==="permission-denied"&&self.onDenied){ self.onDenied(); return; }
           const b=document.getElementById("g4cloudErr"); if(b){ b.hidden=false; setTimeout(function(){b.hidden=true;},5000);} });
       },800); }
@@ -1576,6 +1603,12 @@ function dayName(p){
 }
 const MUSCLES_AR={chest:"صدر",back:"ضهر",delts:"كتف",biceps:"باي",triceps:"تراي",quads:"فخذ أمامي",
   hams:"فخذ خلفي",glutes:"مؤخرة",calves:"سمانة",abs:"بطن",traps:"ترابيس",forearms:"ساعد",cardio:"كارديو",other:"تاني"};
+/* the part of the muscle, as the library and the program write it */
+const HEAD_AR={mid:"الوسط",upper:"فوق",lower:"تحت",width:"عرض",thickness:"سُمك",front:"أمامي",side:"جانبي",rear:"خلفي",long:"الرأس الطويل",short:"الرأس القصير",
+  brachialis:"براكياليس",lateral:"الرأس الخارجي",medial:"الرأس الداخلي",general:"عام",rectus:"أمامية",max:"الكبيرة",medius:"الوسطى",adductors:"الضامة",adduction:"الضامة",
+  gastrocnemius:"السمانة الكبيرة",soleus:"السمانة السفلية",core:"كور",obliques:"الجنب",flexors:"قابضة",extensors:"باسطة",stretch:"إطالة",
+  treadmill:"مشاية",bike:"عجلة",elliptical:"إليبتيكال",stairs:"سلم"};
+const headName=h=>isAR()?(HEAD_AR[String(h||"").toLowerCase()]||h):h;
 const musName=k=>isAR()?(MUSCLES_AR[k]||MUSCLES_AR.other):(MUSCLES[k]||MUSCLES.other);
 /* Exercise names in Arabic: shown only, never saved, so the log keeps its English
    name and switching back changes nothing. A name he typed himself stays as typed. */
@@ -1624,7 +1657,46 @@ const exName=n=>isAR()?(EXAR[exKey(n)]||n):n;
    they are drawn: each text piece is looked up whole (or by a pattern when it
    carries a number). Mix never runs it. Names he typed (foods, labels) are not
    in the dictionary, so they stay as typed. */
-const TX_AR={"+ Add a food":"+ ضيف أكلة","+ Add a new food":"+ ضيف أكلة جديدة","+ New combo":"+ وجبة مجمّعة جديدة",
+const TX_AR={"+ Add a food":"+ ضيف أكلة",
+"Primary chest load":"التمرين الأساسي للصدر",
+"Upper chest":"الصدر العلوي",
+"Short head - arm in front of the body":"الرأس القصير، الدراع قدام الجسم",
+"Front delt":"الكتف الأمامي",
+"Triceps long head, in stretch":"الرأس الطويل للتراي، وهو مشدود",
+"Stretch and isolation":"إطالة وعزل",
+"Side delt, width":"الكتف الجانبي، للعرض",
+"Primary quad load":"التمرين الأساسي للفخذ الأمامي",
+"Hamstrings and glutes":"الفخذ الخلفي والأرداف",
+"Quad isolation":"عزل الفخذ الأمامي",
+"Hamstring isolation":"عزل الفخذ الخلفي",
+"Adductors":"العضلة الضامة",
+"Overhand, wide - back width":"مسكة من فوق وواسعة، لعرض الضهر",
+"Overhand, shoulder width - back thickness":"مسكة من فوق بعرض الكتف، لسُمك الضهر",
+"Neutral close (V-handle) - lower lats, not a repeat of #1":"مسكة ضيقة (V)، للاتس من تحت، مش تكرار للأول",
+"Underhand, shoulder width - biceps":"مسكة من تحت بعرض الكتف، للباي",
+"Overhand, arms locked straight - lats only":"مسكة من فوق والدراع مفرود، للاتس بس",
+"Neutral grip - brachialis under the biceps":"مسكة جانبية، للعضلة اللي تحت الباي",
+"Rope, overhand - rear delt and shoulder health":"بالحبل ومسكة من فوق، للكتف الخلفي وصحة الكتف",
+"Upper chest, longer range":"الصدر العلوي بمدى أطول",
+"Mid back":"وسط الضهر",
+"Biceps in full stretch":"الباي وهو مشدود للآخر",
+"Lower chest":"الصدر السفلي",
+"Triceps long head":"الرأس الطويل للتراي",
+"Best muscle for width":"أحسن عضلة للعرض",
+"Rear delt":"الكتف الخلفي",
+"Triceps isolation":"عزل التراي",
+"Traps - last, it burns your grip":"الترابيس، آخر حاجة لأنه بيتعب القبضة",
+"Brachialis, pushes the biceps up":"العضلة اللي تحت الباي، بترفعه",
+"Nothing logged yet.":"لسه مسجلتش حاجة.",
+"Nothing in it yet. Tap":"لسه فاضي. دوس",
+"No match for":"مفيش حاجة اسمها",
+"Nothing logged yet. Once you log a couple of sessions this tab shows your records, weekly volume per muscle, push/pull balance and month-on-month change.":"لسه مفيش تسجيل. أول ما تسجّل كام تمرين هتلاقي هنا أرقامك القياسية، وستات كل عضلة في الأسبوع، وتوازن الدفع والسحب، والتغيير من شهر لشهر.",
+"Month-on-month comparison needs about 8 weeks of logs. It will appear here on its own.":"المقارنة من شهر لشهر محتاجة حوالي 8 أسابيع تسجيل. هتظهر هنا لوحدها.",
+"Nothing on the bench for this day yet. Anything you swap out or take out waits here.":"لسه مفيش حاجة على الجنب في اليوم ده. أي تمرين تبدّله أو تشيله بيستنى هنا.",
+"reps written, weight empty":"العدّات مكتوبة والوزن فاضي",
+"weight written, reps empty":"الوزن مكتوب والعدّات فاضية",
+"both boxes empty":"الخانتين فاضيين",
+"Put it in":"حطه","Log some pressing and pulling and this fills in.":"سجّل كام تمرين دفع وسحب وده هيتملي لوحده.","+ Add a new food":"+ ضيف أكلة جديدة","+ New combo":"+ وجبة مجمّعة جديدة",
 "/100ml":"/100مل","/piece":"/قطعة","Add food":"ضيف أكل","Arm L (cm)":"الدراع الشمال (سم)","Arm R (cm)":"الدراع اليمين (سم)",
 "At least 6 characters.":"6 حروف على الأقل.","Average change":"متوسط التغيير","Balanced or pull-dominant.":"متوازن أو السحب أكتر.",
 "Best:":"الأحسن:","Body":"الجسم","Body weight":"وزن الجسم","Calf L (cm)":"السمانة الشمال (سم)","Calf R (cm)":"السمانة اليمين (سم)",
@@ -1739,8 +1811,9 @@ const TX_EN={"آخر":"Last","أثبت":"Hold","أزيد":"Gain","أنشّف":"C
 const TXRX_AR=[
  [/^Editing, (\d+) items?$/,"تعديل، $1 صنف"],[/^Food list, (\d+) items?$/,"قايمة الأكل، $1 صنف"],[/^Combos, (\d+)$/,"وجبات مجمّعة، $1"],
  [/^Quick row, (\d+)$/,"الصف السريع، $1"],[/^([\d.]+)P · ([\d.]+)F · ([\d.]+)C · (\d+) items?$/,"$1 بروتين · $2 دهون · $3 كارب · $4 صنف"],
- [/^([\d,.]+) kcal$/,"$1 سعر"],[/^(\d+)-day avg$/,"متوسط $1 يوم"],[/^([\d/]+) · ([\d,.]+) kcal · ([\d.]+)g protein$/,"$1 · $2 سعر · $3 جم بروتين"],
- [/^([\d.]+) kg$/,"$1 كجم"],[/^best ([\d.]+kg × \d+) · (\d+) sessions?$/,"أحسن $1 · $2 مرة"],[/^in range ([\d-]+)$/,"المطلوب $1"],[/^below (\d+)$/,"أقل من $1"],
+ [/^([\d,.]+) kcal$/,"$1 سعر"],[/^(\d+) items?$/,"$1 صنف"],[/^above (\d+)$/,"أكتر من $1"],
+ [/^([\d.]+)P · ([\d.]+)F · ([\d.]+)C$/,"$1 بروتين · $2 دهون · $3 كارب"],[/^(\d+)-day avg$/,"متوسط $1 يوم"],[/^([\d/]+) · ([\d,.]+) kcal · ([\d.]+)g protein$/,"$1 · $2 سعر · $3 جم بروتين"],
+ [/^([\d,.]+) kg$/,"$1 كجم"],[/^best ([\d.]+kg × \d+) · (\d+) sessions?$/,"أحسن $1 · $2 مرة"],[/^in range ([\d-]+)$/,"المطلوب $1"],[/^below (\d+)$/,"أقل من $1"],
  [/^on ([\d/]+) · (\d+) sessions? logged · 4-week change$/,"يوم $1 · $2 مرة متسجلة · التغيير في 4 أسابيع"],
  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\d\d:\d\d)$/,m=>WEEK_AR[["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(m[1])]+" "+m[2]],
  [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Any day)( · (.+))?$/,m=>dayName({day:m[1]})+(m[2]?" · "+m[3]:"")],
@@ -2475,11 +2548,87 @@ function save(){
 
 /* ================= analysis engine ================= */
 const e1rm=(w,r)=>w*(1+r/30);
-function mark(cur,prev){
+/* What the two boxes mean is not the same on every exercise:
+   load   - weight and reps, the usual
+   bw     - body weight, the weight box is only what he adds (0 = nothing added)
+   hold   - held for time: the second box is seconds
+   assist - the machine's weight is help, so less of it is harder
+   cardio - speed or level and minutes: logged, never scored
+   Only the name and the muscle say which; nothing new is kept in the log. */
+const ASSIST_RX=/\bassist|بمساعدة|العقلة بالجهاز|عقلة بالجهاز/i;
+const HOLD_RX=/^(?!.*bird dog).*\bplank\b|\bwall[- ]sit\b|\bdead hang\b|\bhollow hold\b|\bl-sit\b|بلانك/i;
+let libBw=null;
+function isLibBw(n){
+  if(!libBw){ libBw={}; EXLIB.forEach(x=>{ if(x[3]==="Bodyweight") libBw[exKey(x[0])]=1; }); }
+  return !!libBw[exKey(n)];
+}
+function nameKind(e){
+  if(!e) return "load";
+  if(e.m==="cardio") return "cardio";
+  const n=String(e.n||"");
+  return ASSIST_RX.test(n)?"assist":HOLD_RX.test(n)?"hold":isLibBw(n)?"bw":"load";
+}
+/* every exercise he has anywhere, by id (ids are unique across days) */
+function exById(id){
+  let m=latCache["*ex"];
+  if(!m||m.s!==store){
+    m=latCache["*ex"]={s:store,o:{}};
+    (store.archive||[]).concat(store.program||[]).forEach(d=>(d&&d.bench||[]).concat(d&&d.ex||[]).forEach(e=>{ if(e&&e.id) m.o[e.id]=e; }));
+  }
+  return m.o[id]||null;
+}
+/* Is nothing on the bar? An exercise the library calls body weight counts as soon
+   as one set was logged with 0; any other one only when most of its sets were. */
+function zeroSets(dayId,exId,bw){
+  let z=0,n=0;
+  ((store.days[dayId]||{sessions:[]}).sessions||[]).forEach(s=>((s&&s.ex&&s.ex[exId])||[]).forEach(x=>{
+    if(!filled(x)) return; n++; if(+x[0]===0) z++; }));
+  return bw?z>0:z*2>n;
+}
+function exKind(e,dayId){
+  const k=nameKind(e);
+  return (k==="load"&&zeroSets(dayId||day,e.id,false))?"bw":k;
+}
+/* One number for a set, so sessions can be compared. A weighted exercise scores
+   exactly as it always did; his own body weight comes in only where the bar can
+   be empty. Null = this set is not scored. */
+function scorer(dayId,exId){
+  const e=exById(exId), k=nameKind(e);
+  if(k==="cardio") return ()=>null;
+  const B=curKg()||75;
+  if(k==="assist") return (w,r)=>Math.max(5,B-w)*(1+r/30);
+  if(k==="hold") return (w,r)=>r>0?r*(1+w/B):null;
+  if(zeroSets(dayId,exId,k==="bw")) return (w,r)=>(B+w)*(1+r/30);
+  return (w,r)=>w?e1rm(w,r):null;
+}
+/* one set in words, by kind */
+function setTxt(e,w,r){
+  const k=nameKind(e); w=w===""||w===undefined?0:w;
+  if(k==="cardio") return (+w?w+" \u00b7 ":"")+r+tr(" min"," دقيقة");
+  if(k==="hold") return (+w?w+"kg \u00b7 ":"")+r+tr("s"," ث");
+  if(k==="assist") return "\u2212"+w+"kg \u00d7 "+r;
+  return +w===0?r+tr(" reps"," عدّة"):w+"kg \u00d7 "+r;
+}
+/* the same, safe to draw, and in the right order inside an Arabic line */
+function setHtml(e,w,r){ const t=setTxt(e,w,r); return /[؀-ۿ]/.test(t)?'<bdi>'+esc(t)+'</bdi>':'<span class="ltr">'+esc(t)+'</span>'; }
+/* all the sets of one session in one line, already safe to draw */
+function setsRes(e,a){
+  const k=nameKind(e), w=a.length?a[0][0]:"", same=a.every(x=>x[0]===w), R=a.map(x=>esc(x[1])).join(",");
+  if(same&&+w===0) return '<b class="ltr">'+R+'</b>'+(k==="cardio"?tr(" min"," دقيقة"):k==="hold"?tr("s"," ث"):tr(" reps"," عدّة"));
+  if(k==="cardio") return a.map(x=>(+x[0]?esc(x[0])+" \u00b7 ":"")+'<b>'+esc(x[1])+'</b>'+tr(" min"," دقيقة")).join(tr(", ","، "));
+  if(k==="hold") return same?'<b>'+esc(w)+'</b>kg \u00b7 '+R+tr("s"," ث"):a.map(x=>'<b>'+esc(x[0])+'</b>\u00d7'+esc(x[1])).join(" \u00b7 ");
+  const h=same?'<b>'+esc(w)+'</b>kg × '+R:a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
+  return k==="assist"?'<span class="ltr">\u2212'+h+'</span>':h;
+}
+const KU=e=>{ const k=nameKind(e);   /* the two units beside the boxes */
+  return k==="cardio"?["",tr("min","د")]:k==="hold"?["kg",tr("sec","ث")]:["kg","rep"]; };
+function mark(cur,prev,sc){
   if(!filled(cur)||!filled(prev)) return "";
   const cw=+cur[0],cr=+cur[1],pw=+prev[0],pr=+prev[1];
-  if(!isFinite(cw)||!isFinite(cr)||!isFinite(pw)||!isFinite(pr)||!pw) return "";
-  const d=e1rm(cw,cr)-e1rm(pw,pr);
+  if(!isFinite(cw)||!isFinite(cr)||!isFinite(pw)||!isFinite(pr)) return "";
+  const a=sc(cw,cr), b=sc(pw,pr);
+  if(a===null||b===null) return "";
+  const d=a-b;
   if(Math.abs(d)<0.05) return "same";
   return d>0?"up":"down";
 }
@@ -2494,27 +2643,34 @@ function benchOf(p){
 }
 /* the last real set he did on it, so he can see what he is bringing back */
 function exLast(dayId,exId){
+  const e=exById(exId);
+  if(nameKind(e)==="cardio"){
+    const S=((store.days[dayId]||{}).sessions)||[];
+    for(let i=S.length-1;i>=0;i--){ const a=((S[i].ex||{})[exId]||[]).filter(filled);
+      if(a.length) return {date:S[i].date,w:a[a.length-1][0],r:a[a.length-1][1]}; }
+    return null;
+  }
   const ss=exSeries(dayId,exId);
   return ss.length?ss[ss.length-1]:null;
 }
 function lastTxt(dayId,exId){
   const l=exLast(dayId,exId);
-  if(!l) return "never logged";
+  if(!l) return tr("never logged","عمره ما اتسجل");
   const d=daysAgo(l.date);
-  return r1(l.w)+" kg \u00d7 "+l.r+" \u00b7 "+
-    (d<=0?"today":d===1?"yesterday":d+" days ago");
+  return setTxt(exById(exId),r1(+l.w||0),l.r)+" \u00b7 "+
+    (d<=0?tr("today","النهارده"):d===1?tr("yesterday","امبارح"):tr(d+" days ago","من "+d+" يوم"));
 }
 function exSeries(dayId,exId){
-  const out=[];
+  const out=[], sc=scorer(dayId,exId);
   ((store.days[dayId]||{sessions:[]}).sessions||[]).forEach(s=>{
     const sets=s.ex&&s.ex[exId]; if(!sets) return;
     let best=null; const all=[];
     sets.forEach(x=>{
       if(!filled(x)) return;
       const w=+x[0],r=+x[1];
-      if(!isFinite(w)||!isFinite(r)||!w) return;
+      if(!isFinite(w)||!isFinite(r)) return;
+      const e=sc(w,r); if(e===null) return;
       all.push(x);
-      const e=e1rm(w,r);
       if(!best||e>best.e) best={w:w,r:r,e:e};
     });
     if(best) out.push({date:s.date,w:best.w,r:best.r,e:best.e,all:all,dl:dlMarked(s,exId)});
@@ -2688,6 +2844,35 @@ function latUp(L,w){
   return v;
 }
 const atCap=(L,w)=>!!(L&&L.cap>0&&w>=L.cap-1e-9);
+/* Help, one pin less or more. With no known stack, the next multiple of 5: these
+   machines rarely have anything finer. Never under zero. */
+function helpDown(L,w){
+  if(L&&L.step>0){
+    let k=Math.ceil(w/L.step-(L.A||0)-1e-6)-1, v=k<1?0:latPin(L,k);
+    while(v>=w&&k>1){ k--; v=latPin(L,k); }
+    return v<w?Math.max(0,v):0;
+  }
+  return Math.max(0,Math.ceil(w/5-1e-6)*5-5);
+}
+const helpUp=(L,w)=>(L&&L.step>0)?latUp(L,w):Math.floor(w/5+1e-6)*5+5;
+/* Next for the exercises whose numbers do not climb the usual way */
+function nextKind(k,ps,range,L){
+  const done=(ps||[]).filter(filled).map(x=>({w:+x[0],r:+x[1]}))
+    .filter(x=>isFinite(x.w)&&isFinite(x.r)&&x.w>=0&&x.r>0);
+  if(!done.length) return null;
+  if(k==="hold") return {mode:"hold",items:done.map(x=>({w:x.w,r:x.r+5}))};
+  const hi=repMax(range), lo=repLo(range);
+  if(k==="assist"){
+    /* the hardest set is the one with the least help */
+    let top=done[0];
+    done.forEach(x=>{ if(x.w<top.w||(x.w===top.w&&x.r>top.r)) top=x; });
+    if(hi&&top.r>=hi&&top.w>0) return {mode:"lesshelp",items:done.map(x=>({w:x.w>0?helpDown(L,x.w):0,r:x.r}))};
+    if(lo&&done.every(x=>x.r<lo)) return {mode:"morehelp",items:done.map(x=>({w:helpUp(L,x.w),r:lo}))};
+    return {mode:"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
+  }
+  const best=Math.max.apply(null,done.map(x=>x.r));
+  return {mode:hi&&best>=hi?"bwtop":"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
+}
 function nextLadder(ps,range,wantSets,L){
   const done=(ps||[]).filter(filled).map(x=>({w:+x[0],r:+x[1]}))
     .filter(x=>isFinite(x.w)&&isFinite(x.r)&&x.w>0&&x.r>0);
@@ -2722,8 +2907,9 @@ function nextLadder(ps,range,wantSets,L){
   /* 3. otherwise: same weights, one more rep on every set */
   return {mode:"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
 }
-function failureFlags(series,curSets){
-  const bestAt={};
+function failureFlags(series,curSets,e){
+  const bestAt={}, k=nameKind(e), gap=k==="hold"?10:3;
+  if(k==="cardio") return [];
   series.forEach(s=>s.all.forEach(x=>{
     const w=+x[0],r=+x[1];
     if(bestAt[w]===undefined||r>bestAt[w]) bestAt[w]=r;
@@ -2732,10 +2918,10 @@ function failureFlags(series,curSets){
   (curSets||[]).forEach((x,i)=>{
     if(!filled(x)) return;
     const w=+x[0],r=+x[1],rpe=(x[2]!==undefined&&x[2]!=="")?+x[2]:null;
-    if(bestAt[w]!==undefined && bestAt[w]-r>=3)
-      msgs.push("set "+(i+1)+": you have done "+bestAt[w]+" reps at "+w+"kg before");
+    if(bestAt[w]!==undefined && bestAt[w]-r>=gap)
+      msgs.push(tr("set "+(i+1)+": you have done "+setTxt(e,w,bestAt[w])+" before","ست "+(i+1)+": عملت قبل كده \u2066"+setTxt(e,w,bestAt[w])+"\u2069"));
     if(rpe!==null && rpe<=7)
-      msgs.push("set "+(i+1)+": RPE "+rpe+" means about "+(10-rpe)+" reps left unused");
+      msgs.push(tr("set "+(i+1)+": RPE "+rpe+" means about "+(10-rpe)+" reps left unused","ست "+(i+1)+": RPE "+rpe+" يعني كان فاضلك حوالي "+(10-rpe)+" عدّات"));
   });
   return msgs;
 }
@@ -2758,7 +2944,7 @@ function weeklyVolume(now){
       if(t0(s.date)<=now-7*864e5) return;
       p.ex.forEach(e=>{
         const sets=(s.ex||{})[e.id]; if(!sets) return;
-        const n=sets.filter(filled).length; if(!n) return;
+        const n=sets.filter(filled).length; if(!n||e.m==="cardio") return;
         const m=e.m||"other";
         out[m]=out[m]||{total:0,heads:{}};
         out[m].total+=n;
@@ -2918,15 +3104,22 @@ function dlW(L,w,p){
 }
 /* Next: during a deload, last time's sets lighter; otherwise the usual ladder */
 function nextFor(e,ps,L){
-  const p=dlFor(e.id);
+  const p=dlFor(e.id), k=exKind(e,day);
+  if(k==="cardio") return null;
   if(p&&ps){
-    const m=dlMode();
-    let items=ps.filter(filled).map(x=>m==="weight"?{w:dlW(L,+x[0],p),r:+x[1]}
+    const m=dlMode(), B=curKg()||75;
+    /* lighter = more help on an assisted machine, fewer reps where the bar is empty */
+    const ease=x=>k==="assist"?{w:helpUp(L,Math.max(+x[0],+x[0]+(B-x[0])*p/100-5)),r:+x[1]}
+      :(k==="bw"||k==="hold")&&!(+x[0]>0)?{w:0,r:Math.max(1,Math.round(+x[1]*(1-p/100)))}
+      :{w:dlW(L,+x[0],p),r:+x[1]};
+    let items=ps.filter(filled).map(x=>m==="weight"?ease(x)
         :{w:+x[0],r:m==="reps"?dlCut(+x[1]):+x[1]})
-      .filter(x=>isFinite(x.w)&&(m==="weight"?x.w>0:x.w>=0)&&isFinite(x.r)&&x.r>0);
+      .filter(x=>isFinite(x.w)&&(m==="weight"&&k==="load"?x.w>0:x.w>=0)&&isFinite(x.r)&&x.r>0);
     if(m==="sets") items=items.slice(0,dlSets(e));
     return items.length?{mode:"deload",items:items}:null;
   }
+  /* body weight with plates on every set climbs like any other weight */
+  if(k==="assist"||k==="hold"||(k==="bw"&&(ps||[]).some(x=>filled(x)&&+x[0]===0))) return nextKind(k,ps,e.r,L);
   return nextLadder(ps,e.r,e.s,L);
 }
 /* every exercise in the program whose last three real sessions did not move */
@@ -3059,8 +3252,9 @@ function ssClean(p){
    A third value "a" = the app wrote the weight and he has not touched the row, so
    it follows its set when that weight is changed. */
 const DR_PCT=[20,25,30];
+const noDrop=e=>["cardio","assist","hold"].indexOf(nameKind(e))>=0;
 function dropOf(e){
-  const d=e&&e.drop; if(!d||typeof d!=="object") return null;
+  const d=e&&e.drop; if(!d||typeof d!=="object"||noDrop(e)) return null;
   const on=d.on==="all"?"all":(+d.on===1||+d.on===2)?+d.on:0;
   return on?{on:on,n:+d.n===2?2:1,p:DR_PCT.indexOf(+d.p)>=0?+d.p:25}:null;
 }
@@ -3141,7 +3335,7 @@ function dropTag(e){
 /* the three choices in Edit */
 function dropEdit(e,i){
   const d=dropOf(e);
-  if(!d&&e.m==="cardio") return "";
+  if(noDrop(e)) return "";
   const seg=(k,cur,list)=>'<div class="drseg">'+list.map(x=>
     '<button type="button" class="'+(cur===x[0]?"on":"")+'" onclick="GYM4.dropSet('+i+',\''+k+'\',\''+x[0]+'\')">'+x[1]+'</button>').join("")+'</div>';
   let h='<div class="dred"><label>'+tr("Drop sets on","دروب سيت على")+'</label>'+
@@ -3285,8 +3479,8 @@ function dsDraw(){
         (c.slow?'<br>'+dtr('A faster pace would leave you too little to train on, so this one is gentler.','التنشيف الأسرع كان هيسيبلك أكل قليل أوي على التمرين، فاخترنالك أهدى.'):'')+
         (c.wks?'<br>'+dtr('At this pace you reach <b>'+AN(r1(c.t))+' kg</b> in about <b>'+AN(c.wks)+' weeks</b>.',
           'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.'):'')+
-        '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and adjusts it.',
-          'ده رقم البداية. بعد ما تسجّل أكلك ووزنك 10 أيام، التطبيق هيعرف حرقك الحقيقي ويظبط الرقم لوحده.')+'</div>'+
+        '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and asks you before changing it.',
+          'ده رقم البداية. بعد ما تسجّل أكلك ووزنك 10 أيام، التطبيق هيعرف حرقك الحقيقي، ويسألك قبل ما يغيّر الرقم.')+'</div>'+
       '<button type="button" class="dsgo" onclick="GYM4.dsSave()">'+dtr("Let's start","يلا نبدأ")+'</button>'+
       '<button type="button" class="dsback" onclick="GYM4.dsStep(1)">'+dtr("Back to change my answers","رجوع أعدّل إجاباتي")+'</button></div>';
   }else{
@@ -3315,10 +3509,52 @@ function dsBtn(){
   const bad=dsBad(); b.disabled=!!bad; if(m) m.textContent=bad;
 }
 
-/* ---- rest timer: only on an exercise he gave a time (e.rt, seconds) ----
-   A button under the open exercise: tap to count down, tap again to stop, and
-   when it reaches zero it simply goes back. Nothing is saved; the time left is
-   read off the clock, so a locked screen does not throw it off. */
+/* ---- rest timer ----
+   A button under the open exercise: tap to count down, tap again to stop. At
+   zero it beeps, vibrates where the phone can, and says so. The time is his own
+   (e.rt, seconds), else the program's (e.rest), else 90; emptied in Edit (rt 0)
+   means no timer. Nothing is saved; the time left is read off the clock, so a
+   locked screen does not throw it off. */
+function rtOf(e,tag){
+  if(!e) return 0;
+  if(+e.rt>0) return +e.rt;
+  if(e.rt===0||e.m==="cardio") return 0;
+  if(tag&&/1$/.test(tag)) return 0;             /* the first of a superset goes straight to the second */
+  return +e.rest>=5?Math.min(900,+e.rest):90;
+}
+/* The sound: the phone only allows it after a tap, so the tap that starts the
+   timer readies it, and it sleeps until the end so his music is left alone. */
+let rtAC=null;
+function rtReady(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+    if(!rtAC) rtAC=new C();
+    const b=rtAC.createBufferSource(); b.buffer=rtAC.createBuffer(1,1,22050); b.connect(rtAC.destination);
+    const p=rtAC.resume(); b.start(0);
+    const s=()=>setTimeout(()=>{ if(rtAC&&rtRun) rtAC.suspend().catch(()=>{}); },300);
+    if(p&&p.then) p.then(s,()=>{}); else s();
+  }catch(e){}
+}
+function rtBeep(){
+  try{ if(navigator.vibrate) navigator.vibrate([250,120,250,120,400]); }catch(e){}
+  try{
+    if(!rtAC) return;
+    try{ if(navigator.audioSession) navigator.audioSession.type="transient"; }catch(e){}
+    const go=()=>{
+      const t=rtAC.currentTime+0.05;
+      [0,0.28,0.56].forEach((d,i)=>{
+        const o=rtAC.createOscillator(), g=rtAC.createGain();
+        o.type="sine"; o.frequency.value=i===2?1175:880;
+        g.gain.setValueAtTime(0.0001,t+d); g.gain.exponentialRampToValueAtTime(0.55,t+d+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+d+(i===2?0.4:0.2));
+        o.connect(g); g.connect(rtAC.destination); o.start(t+d); o.stop(t+d+0.45);
+      });
+      setTimeout(()=>{ if(rtAC&&!rtRun) rtAC.suspend().catch(()=>{});
+        try{ if(navigator.audioSession) navigator.audioSession.type="auto"; }catch(e){} },1500);
+    };
+    const p=rtAC.resume(); if(p&&p.then) p.then(go,()=>{}); else go();
+  }catch(e){}
+}
 const rtFmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function rtParse(v){
   v=String(v||"").trim(); if(!v) return 0;
@@ -3328,12 +3564,13 @@ function rtParse(v){
 }
 let rtRun=null;
 function rtLeft(){ return rtRun?Math.max(0,Math.ceil((rtRun.end-Date.now())/1000)):0; }
-function rtBtn(e){
-  if(!(+e.rt>0)) return "";
+function rtBtn(e,tag){
+  const sec=rtOf(e,tag);
+  if(!sec&&!(rtRun&&rtRun.id===e.id)) return "";
   const on=!!(rtRun&&rtRun.id===e.id);
   const pct=on?Math.round((1-rtLeft()/rtRun.sec)*100):0;
   return '<button class="rtbtn'+(on?' on':'')+'" id="g4rt-'+e.id+'" style="--p:'+pct+'%" onclick="GYM4.rest(\''+e.id+'\')">'+
-    (on?'⏱ '+rtFmt(rtLeft())+tr(' · tap to stop',' · دوس توقّفه'):'⏱ '+tr('Rest ','راحة ')+rtFmt(+e.rt))+'</button>';
+    (on?'⏱ '+rtFmt(rtLeft())+tr(' · tap to stop',' · دوس توقّفه'):'⏱ '+tr('Rest ','راحة ')+rtFmt(sec))+'</button>';
 }
 function rtShow(){
   if(!rtRun) return;
@@ -3349,7 +3586,19 @@ function rtStop(){
   rtRun=null;
   if(b){ b.classList.remove("on"); b.style.setProperty("--p","0%"); b.textContent="⏱ "+tr("Rest ","راحة ")+rtFmt(sec); }
 }
-function rtTick(){ if(!rtRun) return; if(rtLeft()<=0) rtStop(); else rtShow(); }
+function rtTick(){
+  if(!rtRun) return;
+  if(rtLeft()>0){ rtShow(); return; }
+  /* back from a locked screen long after it ended: no late beep */
+  const id=rtRun.id, late=Date.now()-rtRun.end>15000;
+  rtStop();
+  if(late) return;
+  rtBeep();
+  note(tr("Rest is over — next set","الراحة خلصت — يلا الست اللي بعده"));
+  const b=$("g4rt-"+id);
+  if(b){ const t=b.textContent; b.classList.add("over"); b.textContent=tr("Rest is over ✓","الراحة خلصت ✓");
+    setTimeout(()=>{ if(b.classList.contains("over")){ b.classList.remove("over"); if(!b.classList.contains("on")) b.textContent=t; } },6000); }
+}
 
 /* taking one exercise of a pair out, or swapping it, unlinks the pair */
 function ssBreak(ex,i){
@@ -3383,11 +3632,15 @@ function prevReal(){
 }
 function sessVol(s){
   let v=0;
-  Object.keys((s||{}).ex||{}).forEach(k=>((s.ex[k])||[]).forEach(x=>{
-    if(!filled(x)) return;
-    const w=+x[0], r=+x[1];
-    if(isFinite(w)&&isFinite(r)) v+=w*r;
-  }));
+  Object.keys((s||{}).ex||{}).forEach(k=>{
+    /* a treadmill's speed is not kilos, seconds are not reps, and an assisted machine's weight is help */
+    if(["cardio","assist","hold"].indexOf(nameKind(exById(k)))>=0) return;
+    ((s.ex[k])||[]).forEach(x=>{
+      if(!filled(x)) return;
+      const w=+x[0], r=+x[1];
+      if(isFinite(w)&&isFinite(r)) v+=w*r;
+    });
+  });
   return Math.round(v);
 }
 function sessSets(s){
@@ -3397,8 +3650,17 @@ function sessSets(s){
 }
 function sessReps(s){
   let n=0;
-  Object.keys((s||{}).ex||{}).forEach(k=>((s.ex[k])||[]).forEach(x=>{
-    if(filled(x)){ const r=+x[1]; if(isFinite(r)) n+=r; } }));
+  Object.keys((s||{}).ex||{}).forEach(k=>{
+    if(["cardio","hold"].indexOf(nameKind(exById(k)))>=0) return;   /* minutes and seconds */
+    ((s.ex[k])||[]).forEach(x=>{ if(filled(x)){ const r=+x[1]; if(isFinite(r)) n+=r; } });
+  });
+  return n;
+}
+/* the sets those reps came from, for the reps-per-set line */
+function sessRepSets(s){
+  let n=0;
+  Object.keys((s||{}).ex||{}).forEach(k=>{
+    if(["cardio","hold"].indexOf(nameKind(exById(k)))<0) n+=(s.ex[k]||[]).filter(filled).length; });
   return n;
 }
 /* minutes between the first number typed and the last — nothing to start or stop */
@@ -3414,11 +3676,12 @@ function sessPRs(s,dayId){
   (p?p.ex:[]).forEach(e=>{
     const sets=((s.ex||{})[e.id]||[]).filter(filled);
     if(!sets.length) return;
+    const sc=scorer(dk,e.id);
     let best=0,bw=0,br=0;
     sets.forEach(x=>{
       const w=+x[0], r=+x[1];
-      if(!isFinite(w)||!isFinite(r)||!w) return;
-      const v=e1rm(w,r);
+      if(!isFinite(w)||!isFinite(r)) return;
+      const v=sc(w,r); if(v===null) return;
       if(v>best){ best=v; bw=w; br=r; }
     });
     if(!best) return;
@@ -3502,6 +3765,16 @@ function weekSessions(back){
   return out;
 }
 const weekVol=back=>weekSessions(back).reduce((a,s)=>a+sessVol(s),0);
+/* Last week only up to the weekday this week has reached: a Tuesday is measured
+   against last Sunday-to-Tuesday, not against a whole week. Today counts once he
+   has trained today, so the morning does not start him off behind. */
+function weekSoFar(){
+  const A=weekSessions(0), t=gymIso(), from=iso(weekStart(0));
+  const till=A.some(s=>s.date>=t)?t:isoPlus(t,-1);
+  const lim=isoPlus(till,-7), full=till>=isoPlus(from,6);
+  return {now:A.reduce((a,s)=>a+sessVol(s),0), full:full,
+    was:weekSessions(1).filter(s=>s.date<=lim).reduce((a,s)=>a+sessVol(s),0)};
+}
 
 /* records broken this week, counted across all four days */
 function weekPRs(){
@@ -3535,13 +3808,66 @@ function dayCard(p){
   else badge='<span class="badge due">'+tr("DUE","عليه الدور")+'</span>';
   const mc=p.ex&&p.ex.length?mcol(p.ex[0]):"#A9C1CD";
   const foot=last
-    ? '<b>'+sessVol(last).toLocaleString()+'</b>'+tr(' kg',' كيلو')+' · '+fmt(last.date)
+    ? (sessVol(last)?'<b>'+sessVol(last).toLocaleString()+'</b>'+tr(' kg',' كيلو'):'<b>'+sessSets(last)+'</b>'+tr(' sets',' ستات'))+' · '+fmt(last.date)
     : tr('not logged yet','لسه متسجلش');
   return '<button class="tile'+flag+'" style="--mc:'+mc+'" onclick="GYM4.go(\''+p.id+'\')">'+
     badge+'<div class="dn">'+esc(dayName(p))+'</div><div class="sp">'+esc(p.label)+'</div>'+
     '<div class="ft">'+foot+'</div></button>';
 }
 
+/* ---- a note from the coach ----
+   store.cnote={n:text,at,seen}. Whoever opens the client's log writes it on the
+   client's home; the client sees it first thing and says he has read it. It stays
+   a week after that, then leaves the screen (the text stays for the coach). */
+let cnEdit=false;
+function noteCard(){
+  if(ACC.tpl) return "";
+  const c=store.cnote&&typeof store.cnote==="object"?store.cnote:null, txt=c?String(c.n||"").trim():"";
+  if(ACC.mode==="view"){
+    const who=esc(ACC.name||tr("the client","العميل"));
+    if(cnEdit||(!txt)) return '<div class="askc cn"><b>'+tr("A note to ","رسالة لـ ")+who+'</b>'+
+      (cnEdit?'<textarea id="g4cn" maxlength="1000" placeholder="'+tr("He sees it on his home screen","هيشوفها في الشاشة الرئيسية عنده")+'">'+esc(txt)+'</textarea>'+
+        '<div class="row"><button class="yes" onclick="GYM4.cnSave()">'+tr("Send","ابعت")+'</button><button onclick="GYM4.cnOpen(0)">'+tr("Cancel","إلغاء")+'</button></div>'
+       :'<div class="row"><button onclick="GYM4.cnOpen(1)">✎ '+tr("Write a note","اكتب رسالة")+'</button></div>')+'</div>';
+    return '<div class="askc cn"><b>'+tr("Your note to ","رسالتك لـ ")+who+'</b><p class="cnt">'+esc(txt)+'</p>'+
+      '<small>'+(c.at?fmt(iso(new Date(+c.at)))+' · ':'')+(c.seen?tr("Read ","قراها ")+fmt(iso(new Date(+c.seen)))+' ✓':tr("Not read yet","لسه مقراهاش"))+'</small>'+
+      '<div class="row"><button onclick="GYM4.cnOpen(1)">'+tr("Change it","غيّرها")+'</button><button onclick="GYM4.cnClear()">'+tr("Remove it","شيلها")+'</button></div></div>';
+  }
+  if(ACC.mode!=="user"||!txt||(c.seen&&Date.now()-(+c.seen)>7*864e5)) return "";
+  return '<div class="askc cn"><b>💬 '+tr("From your coach","رسالة من الكوتش")+'</b><p class="cnt">'+esc(txt)+'</p>'+
+    (c.seen||Store.readonly?'':'<div class="row"><button class="yes" onclick="GYM4.cnSeen()">'+tr("Got it","تمام، شفتها")+'</button></div>')+'</div>';
+}
+/* Home: his real burn is known and his food target does not match it. The app
+   asks and waits - the target never moves on its own. Said no: not again for two
+   weeks. Only on the client's own phone, never for someone looking at his log. */
+function burnAsk(){
+  if(ACC.mode!=="user"||Store.readonly) return "";
+  const g=dietBase();
+  if(g.askNo&&g.askNo>=gymIso()) return "";
+  const pc=planCalc();
+  if(!pc.ok||pc.burn.src!=="own") return "";
+  const now=Math.round(+g.k||0), to=pc.kcal, odd=pc.warn==="floor"||pc.warn==="carb";
+  if(Math.abs(to-now)<50) return "";
+  const goal={lose:tr("lose fat","تنشف"),hold:tr("hold your weight","تثبت على وزنك"),gain:tr("build","تضخم")}[pc.goal];
+  return '<div class="askc"><b>'+tr("We know your real burn now","عرفنا حرقك الحقيقي")+'</b>'+
+    '<p>'+tr('From your own food and weight, you burn about <b>'+AN(pc.burn.v)+'</b> kcal a day. Your target is <b>'+AN(now)+'</b>; to '+goal+' it should be ',
+      'من أكلك ووزنك إنت، بتحرق حوالي <b>'+AN(pc.burn.v)+'</b> سعر في اليوم. هدفك دلوقتي <b>'+AN(now)+'</b>، وعشان '+goal+' المفروض يبقى ')+
+      (odd?tr('lower than is sensible at this pace. Pick a gentler one in Plan.','أقل من المعقول بالسرعة دي. اختار سرعة أهدى من الخطة.')
+          :'<b>'+AN(to)+'</b>.')+'</p>'+
+    '<div class="row">'+(odd
+      ?'<button class="yes" onclick="GYM4.go(\'pl\')">'+tr("Open the plan","افتح الخطة")+'</button>'
+      :'<button class="yes" onclick="GYM4.burnYes('+to+')">'+tr("Change it to ","غيّره لـ ")+AN(to)+'</button>')+
+      '<button onclick="GYM4.burnNo()">'+tr("Leave it","سيبه زي ما هو")+'</button></div></div>';
+}
+/* 12: an open food day nobody closed keeps adding tomorrow's food to today's */
+const fdOpenHrs=()=>{ const o=eatNow(); return o.rows.length&&o.start?Math.floor((Date.now()-o.start)/36e5):0; };
+function openDayCard(){
+  if(ACC.mode==="view"||Store.readonly) return "";
+  const h=fdOpenHrs(); if(h<=30) return "";
+  return '<div class="askc"><b>'+tr("Your food day is still open","يوم الأكل لسه مفتوح")+'</b>'+
+    '<p>'+tr("It has been open for "+h+" hours, so it is adding more than one day together.","مفتوح من "+h+" ساعة، فبيجمع أكل أكتر من يوم مع بعض.")+'</p>'+
+    '<div class="row"><button class="yes" onclick="GYM4.go(\'fd\')">'+tr("Go and close it","روح اقفله")+'</button></div></div>';
+}
 function homeView(){
   const from=iso(weekStart());
   const prog=store.program||[];
@@ -3602,7 +3928,7 @@ function homeView(){
       '<span class="n">'+pct+'%</span></div>'+
     '<div class="b"><div class="dn lbl">'+tr("Food","الأكل")+'</div><div class="big">'+Math.abs(left).toLocaleString()+
       '<s>'+tr('kcal '+(left<0?"over":"left"),left<0?"سعر زيادة":"سعر فاضل")+'</s></div>'+
-      '<span class="pill">'+tr((g.heavy?"High":"Light")+' carb day',g.heavy?"يوم كارب عالي":"يوم كارب خفيف")+'</span>'+
+      (g.heavy===undefined?'':'<span class="pill">'+tr((g.heavy?"High":"Light")+' carb day',g.heavy?"يوم كارب عالي":"يوم كارب خفيف")+'</span>')+
       '<div class="m"><span>P <i>'+Math.round(t.p)+'/'+g.p+'</i></span>'+
         '<span>F <i>'+Math.round(t.f)+'/'+g.f+'</i></span>'+
         '<span>C <i>'+Math.round(t.b)+'/'+g.b+'</i></span></div></div></button>';
@@ -3648,16 +3974,17 @@ function homeView(){
   }
 
   /* the week in one line */
-  const v1=weekVol(0), v0=weekVol(1);
+  const WS=weekSoFar(), v1=WS.now, v0=WS.was;
   let wl="";
   if(v1>0){
     const d=v0>0?Math.round((v1-v0)/v0*100):null;
     wl='<div class="wkline"><span class="v">'+v1.toLocaleString()+'</span>'+
       '<span class="t">'+tr("kg moved this week","كيلو اتشالوا الأسبوع ده")+'</span>'+
-      (d===null?'':'<span class="d'+(d<0?' dn2':'')+'">'+(d>=0?"+":"")+d+'%</span>')+'</div>';
+      (d===null?'':'<span class="d'+(d<0?' dn2':'')+'"><span class="ltr">'+(d>=0?"+":"")+d+'%</span></span>')+'</div>'+
+      (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+hero+dlCard()+
+  return '<div class="hw">'+noteCard()+openDayCard()+burnAsk()+hero+dlCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -3742,10 +4069,7 @@ function miniView(e,ei,s,tag){
       '<span class="tg">'+tr("skipped","اتخطّى")+'</span></div></section>';
   if(exDone(s,e)){
     const a=(s.ex[e.id]||[]).filter(filled);
-    const w=a.length?a[0][0]:"";
-    const same=a.every(x=>x[0]===w);
-    const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
-                  :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
+    const res=setsRes(e,a);
     return '<section class="ex cmp" style="--mc:'+mcol(e)+'" '+open+'>'+
       '<div class="done"><span class="dn">✓</span>'+(tag?'<span class="sslab">'+tag+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
       (isPRex(s,e.id)?'<span class="prb">'+tr("PR","رقم قياسي")+'</span>':'')+
@@ -3777,9 +4101,7 @@ function closedView(p,s){
       return '<div class="rowq sk"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+tr("skipped","اتخطّى")+'</span></div>';
     const a=(s.ex[e.id]||[]).filter(filled);
     if(!a.length) return "";
-    const w=a[0][0], same=a.every(x=>x[0]===w);
-    const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
-                  :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
+    const res=setsRes(e,a);
     return '<div class="rowq">'+(isPRex(s,e.id)?'<span class="prb">'+tr("PR","رقم قياسي")+'</span>':'')+
       '<span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+dropLine(s,e.id)+'</span></div>';
   }).join("");
@@ -3802,14 +4124,15 @@ function closedView(p,s){
     '<div class="hint">'+tr("This day opens as normal next week — closing locks this date only.","اليوم ده هيفتح عادي الأسبوع الجاي — القفل على التاريخ ده بس.")+'</div>';
 }
 
+const LOGO='<img class="vlogo" src="icon-192.png?v=2" alt="Ventor">';
 /* The round mark top-left: the owner's "ta"; anyone else, the first two letters
    of whose log it is (a subscriber, or the one the owner or coach opened); a
-   coach's ready program belongs to nobody, so it shows V for Ventor. */
+   coach's ready program belongs to nobody, so it shows the app's icon. */
 function navMark(){
   if(ACC.mode==="owner") return "ta";
-  if(ACC.tpl) return "V";
+  if(ACC.tpl) return "";
   const n=String(ACC.name||"").trim();
-  return n?Array.from(n).slice(0,2).join("").toLowerCase():"V";
+  return n?Array.from(n).slice(0,2).join("").toLowerCase():"";
 }
 function render(){
   const m=$("g4main");
@@ -3821,7 +4144,8 @@ function render(){
   const warn=Store.ok?"":'<div class="warn">Saving is not available here. Open this in Safari so your logs persist.</div>';
   const nav=$("g4nav");
   if(nav){
-    nav.textContent=home?navMark():"\u2039";
+    const mk=home?navMark():"\u2039";
+    if(mk) nav.textContent=mk; else nav.innerHTML=LOGO;
     nav.className="nav"+(home?" logo":"");
     nav.setAttribute("aria-label",home?"Home":"Back to home");
   }
@@ -3909,8 +4233,8 @@ function render(){
     }
     const free=p.ex.filter((e,i)=>!T[i]).length;
     m.innerHTML=warn+
-      '<div class="hint">'+tr("Rename, reorder, delete, or change sets and reps. Muscle and head feed the volume and balance stats, so set them on any exercise you add. History follows the exercise, not its name.",
-        "غيّر الاسم أو الترتيب، امسح، أو عدّل الستات والعدّات. العضلة والجزء بيتحسبوا في الإحصائيات، فحددهم لأي تمرين تضيفه. التاريخ ماشي مع التمرين، مش مع اسمه.")+'</div>'+
+      '<div class="hint">'+tr("Tap an exercise to open it: rename it, change its sets and reps, or take it out. Muscle and head feed the volume and balance stats, so set them on any exercise you add. History follows the exercise, not its name.",
+        "دوس على أي تمرين يفتح: غيّر اسمه، عدّل الستات والعدّات، أو شيله. العضلة والجزء بيتحسبوا في الإحصائيات، فحددهم لأي تمرين تضيفه. التاريخ ماشي مع التمرين، مش مع اسمه.")+'</div>'+
       (free>=2?'<div class="sstop"><button class="ssbtn" onclick="GYM4.ssStart()">⛓ '+tr("Superset","سوبر سيت")+'</button><span>'+tr("Link any two exercises","اربط أي تمرينين")+'</span></div>':'')+
       U.map((u,k)=>{
         if(u.length===1) return editView(p.ex[u[0]],u[0],p.ex.length);
@@ -3959,12 +4283,12 @@ function render(){
 }
 
 function logView(e,ei,pv,s,tag){
-  const cur=s.ex[e.id]||[];
+  const cur=s.ex[e.id]||[], KD=exKind(e,day), U=KU(e), sc=scorer(day,e.id);
   const pr=prevFor(e.id);
   const ps=pr?pr.sets:null;
   const chips=ps
     ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+'</span>'+ps.map((x,i)=>{ const dk=dropHtml(dropKg(pr.s,e.id,i));
-        return filled(x)?'<span class="chip'+(dk?' ltr':'')+'">'+esc(x[0])+'kg × '+esc(x[1])+(x[2]?' @'+esc(x[2]):'')+(dk?' '+dk:'')+'</span>':""; }).join("")
+        return filled(x)?'<span class="chip'+(dk||KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x[0],x[1]))+(x[2]?' @'+esc(x[2]):'')+(dk?' '+dk:'')+'</span>':""; }).join("")
     : '<span class="none">'+tr('No previous log for this exercise','مفيش تسجيل قبل كده للتمرين ده')+'</span>';
 
   // series excluding today, for suggestions
@@ -3975,22 +4299,28 @@ function logView(e,ei,pv,s,tag){
   const L=ps?nextFor(e,ps,LT):null;
   if(L){
     cue+='<div class="next"><span class="lbl">'+tr("Next","المرة دي")+'</span>'+
-      L.items.map(function(x){ return '<span class="chip">'+x.w+'kg × '+x.r+'</span>'; }).join("")+
+      L.items.map(function(x){ return '<span class="chip'+(KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x.w,x.r))+'</span>'; }).join("")+
       (L.mode==="deload"?''
         :L.mode==="rebuilt"?'<span class="nb">'+tr('rebuilt so every set lands inside '+esc(e.r),'اتظبطت عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
         :L.mode==="stepped"?'<span class="nb">'+tr('new weights — match last time\'s reps, then build from there','وزن جديد — اعمل نفس عدّات المرة اللي فاتت، وكمّل منها')+'</span>'
-        :L.mode==="capped"?'<span class="nb">'+tr('the machine tops out here — add reps, not weight','الجهاز آخره كده — زوّد عدّات، مش وزن')+'</span>':'')+
+        :L.mode==="capped"?'<span class="nb">'+tr('the machine tops out here — add reps, not weight','الجهاز آخره كده — زوّد عدّات، مش وزن')+'</span>'
+        :L.mode==="lesshelp"?'<span class="nb">'+tr("less help from the machine — try for the same reps",'مساعدة أقل من الجهاز — حاول تجيب نفس العدّات')+'</span>'
+        :L.mode==="morehelp"?'<span class="nb">'+tr("a bit more help, so every set lands inside "+esc(e.r),'مساعدة أكتر شوية، عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
+        :L.mode==="bwtop"?'<span class="nb">'+tr("top of the range — add reps, or a little weight",'وصلت لآخر المطلوب — زوّد عدّات، أو وزن بسيط')+'</span>'
+        :L.mode==="hold"?'<span class="nb">'+tr("5 seconds longer",'5 ثواني زيادة')+'</span>':'')+
       /* only while the exercise is untouched, so it can never overwrite him */
       ((cur||[]).some(filled)?'':'<button class="fillnext" onclick="GYM4.fillNext('+ei+')">'+tr("Fill these in","املاهم")+'</button>')+
       '</div>';
   }
   if(!dlFor(e.id)&&stalled(past.filter(x=>!x.dl))) cue+='<div class="cue hold"><div class="hl">'+tr("Stalled — 3 sessions","واقف — 3 مرات")+'</div>'+
     '<div class="ex2">'+tr("Same weight is not moving. Deload this week or swap the exercise.","نفس الوزن مش بيتحرك. اعمل أسبوع خفيف أو بدّل التمرين.")+'</div></div>';
-  const flags=failureFlags(past,cur);
+  const flags=failureFlags(past,cur,e);
   if(flags.length) cue+='<div class="cue hold"><div class="hl">'+tr("Stopping short?","بتقف بدري؟")+'</div>'+
     '<div class="ex2">'+flags.slice(0,2).map(esc).join('<br>')+'</div></div>';
 
-  let rows='<div class="shead"><span>#</span><span>'+tr("Weight","الوزن")+'</span><span>'+tr("Reps","العدّات")+'</span><span></span></div>';
+  let rows='<div class="shead"><span>#</span><span>'+(KD==="cardio"?tr("Speed / level","السرعة / المستوى"):KD==="assist"?tr("Help (kg)","المساعدة"):KD==="bw"||KD==="hold"?tr("Added weight","وزن زيادة"):tr("Weight","الوزن"))+
+    '</span><span>'+(KD==="cardio"?tr("Minutes","الدقايق"):KD==="hold"?tr("Seconds","الثواني"):tr("Reps","العدّات"))+'</span><span></span></div>';
+  const ph0=KD==="bw"||KD==="hold"?"0":"";
   for(let i=0,n=dlRows(cur,e);i<n;i++){
     const c=cur[i]||["","",""], p=ps&&ps[i]?ps[i]:null;
     /* in a deload week the hint is the lighter weight, and no arrow calls it a drop */
@@ -3999,13 +4329,13 @@ function logView(e,ei,pv,s,tag){
     rows+='<div class="set" id="g4r-'+ei+'-'+i+'"><span class="n">'+(i+1)+'</span>'+
       '<div class="field'+(c[0]!==""&&c[0]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="decimal" step="0.5" value="'+esc(c[0]||"")+'"'+
-        ' placeholder="'+(dw!==null?esc(dw):p?esc(p[0]):"")+'" oninput="GYM4.log('+ei+','+i+',0,this.value)"'+
-        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' weight"><span class="unit">kg</span></div>'+
+        ' placeholder="'+(dw!==null?esc(dw):p?esc(p[0]):ph0)+'" oninput="GYM4.log('+ei+','+i+',0,this.value)"'+
+        ' onfocus="GYM4.awake();if(this.value===\'0\')this.select()" aria-label="Set '+(i+1)+' weight">'+(U[0]?'<span class="unit">'+U[0]+'</span>':'')+'</div>'+
       '<div class="field'+(c[1]!==""&&c[1]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="numeric" step="1" value="'+esc(c[1]||"")+'"'+
         ' placeholder="'+(dr!==null?esc(dr):p?esc(p[1]):"")+'" oninput="GYM4.log('+ei+','+i+',1,this.value)"'+
-        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">rep</span></div>'+
-      '<span class="mark" data-state="'+(dw!==null?"":mark(c,p))+'">▲</span></div>'+
+        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">'+U[1]+'</span></div>'+
+      '<span class="mark" data-state="'+(dw!==null?"":mark(c,p,sc))+'">▲</span></div>'+
       dropView(e,ei,i,s,pr?pr.s:null,half(c[0])?c[0]:dw!==null?dw:p?p[0]:"");
   }
   return '<section class="ex cur" style="--mc:'+mcol(e)+'">'+
@@ -4017,7 +4347,7 @@ function logView(e,ei,pv,s,tag){
     '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+cue+
-    '<div class="sets">'+rows+'</div>'+rtBtn(e)+
+    '<div class="sets">'+rows+'</div>'+rtBtn(e,tag)+
     '</section>';
 }
 
@@ -4075,7 +4405,36 @@ function benchView(){
   }).join("");
   return h;
 }
+/* Edit shows a row per exercise; the one he taps opens, and only that one */
+let editOpen=null, edT=null;
+function editRow(e,i,total,tag){
+  const c=mcol(e), dr=dropOf(e);
+  return '<section class="ex ecol" id="g4e-'+e.id+'" style="--mc:'+c+'" onclick="GYM4.editOne(\''+e.id+'\')">'+
+    (tag?'<span class="sslab">'+tag+'</span>':'')+
+    '<span class="ect"><b>'+esc(exName(e.n))+'</b><em><bdi>'+e.s+' × '+esc(e.r)+'</bdi> · '+esc(musName(e.m))+
+      (dr?' · <bdi>'+tr("DROP","دروب")+'</bdi>':'')+'</em></span>'+
+    (tag?'':'<button class="ebtn" onclick="event.stopPropagation();GYM4.move('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
+      '<button class="ebtn" onclick="event.stopPropagation();GYM4.move('+i+',1)" '+(i===total-1?"disabled":"")+' aria-label="Move down">▼</button>')+
+    '<span class="ecv">✎</span></section>';
+}
+/* A change is drawn a moment later, so the tap that ended the typing still lands
+   on what he tapped; and never while he is already typing in the next box. */
+function editSoon(){
+  clearTimeout(edT);
+  edT=setTimeout(()=>{
+    const a=document.activeElement;
+    if(!editing||(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&ROOT().contains(a))) return;
+    render();
+  },350);
+}
+/* a new exercise opens by itself, with its name ready to be typed over */
+function editName(id){
+  editOpen=id; render();
+  const f=document.querySelector('#g4e-'+id+' .nm');
+  if(f){ f.focus(); f.select(); }
+}
 function editView(e,i,total,tag){
+  if(confirmId!==e.id&&editOpen!==e.id) return editRow(e,i,total,tag);
   if(confirmId===e.id){
     return '<section class="ex"><div class="confirm">'+
       tr('<p>Take <b>'+esc(e.n)+'</b> out of this day? Its numbers are kept, and '+
@@ -4086,7 +4445,7 @@ function editView(e,i,total,tag){
   }
   const opts=Object.keys(MUSCLES).filter(k=>k!=="cardio"||e.m==="cardio").map(k=>
     '<option value="'+k+'"'+((e.m||"other")===k?" selected":"")+'>'+musName(k)+'</option>').join("");
-  return '<section class="ex">'+
+  return '<section class="ex eopen" id="g4e-'+e.id+'">'+
     '<div class="erow">'+
       '<input class="nm" type="text" value="'+esc(e.n)+'" onchange="GYM4.set('+i+',\'n\',this.value)" aria-label="Exercise name">'+
       /* one of a pair moves with its partner, from the arrows on the frame */
@@ -4102,10 +4461,10 @@ function editView(e,i,total,tag){
       '<div><label>'+tr("Muscle","العضلة")+'</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
       '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(e.h||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
     '</div>'+
-    /* empty = no timer on this exercise; only one he fills in shows the button */
-    '<div class="egrid">'+
-      '<div><label>'+tr("Rest timer","عداد الراحة")+'</label><input type="text" inputmode="numeric" value="'+(+e.rt>0?rtFmt(+e.rt):"")+'" placeholder="'+tr("off · e.g. 90 or 1:30","مقفول · مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
-    '</div>'+
+    /* empty = no timer on this exercise */
+    (e.m==="cardio"?'':'<div class="egrid">'+
+      '<div><label>'+tr("Rest timer","عداد الراحة")+(tag&&/1$/.test(tag)&&!(+e.rt>0)?' · '+tr("rest comes after the second","الراحة بعد التاني"):'')+'</label><input type="text" inputmode="numeric" value="'+(rtOf(e,tag)?rtFmt(rtOf(e,tag)):"")+'" placeholder="'+tr("off · e.g. 90 or 1:30","مقفول · مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
+    '</div>')+
     dropEdit(e,i)+
     '<div class="egrid two">'+
       '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
@@ -4121,6 +4480,7 @@ function editView(e,i,total,tag){
       '<button class="swapbtn" onclick="GYM4.swapAsk('+i+')">'+tr("Swap it","بدّله")+'</button>'+
       '<button class="rmbtn" onclick="GYM4.ask('+i+')">'+tr("Take it out","شيله")+'</button>'+
     '</div>'+
+    '<button class="eclose" onclick="GYM4.editOne(\''+e.id+'\')">'+tr("Done with this one ▴","خلصت ده ▴")+'</button>'+
   '</section>';
 }
 
@@ -4206,8 +4566,7 @@ function foodView(){
   h+='<div class="fhead"><h3>Open day</h3>'+
      '<span>'+fmt(iso())+'</span></div>';
   if(!rows.length)
-    return h+'<p class="fnone">Nothing logged yet.<br>'+
-      'Tap <b>Add food</b> and pick from the list.</p>'+fdHist();
+    return h+'<p class="fnone">'+tr('Nothing logged yet.<br>Tap <b>Add food</b> and pick from the list.','لسه مسجلتش حاجة.<br>دوس <b>ضيف أكل</b> واختار من القايمة.')+'</p>'+fdHist();
   return h+rows.map((x,i)=>
     '<div class="frow"><span class="fdot '+fdTone(x)+'"></span>'+
       '<div class="ft" onclick="GYM4.fdRowEdit('+i+')"><div class="fn">'+esc(x.n)+'</div>'+
@@ -4434,6 +4793,32 @@ function planView(){
   h+=planCycleView()+fdCoachView();
   return h+'</div>';
 }
+/* The log keeps the last 60 closed days item by item. Older than that, the items
+   go and the day's totals stay for good: store.eatSum[date]=[kcal,p,f,c]. */
+function eatTrim(){
+  const L=store.eatLog;
+  while(L.length>60){
+    const x=L.shift(); if(!x||!x.d||!Array.isArray(x.rows)||!x.rows.length) continue;
+    const t=sumRows(x.rows);
+    if(!store.eatSum||typeof store.eatSum!=="object"||Array.isArray(store.eatSum)) store.eatSum={};
+    store.eatSum[x.d]=[Math.round(t.k),r1(t.p),r1(t.f),r1(t.b)];
+  }
+}
+/* average of every month that has closed days, newest first */
+function fdMonths(){
+  const by={}, S=store.eatSum&&typeof store.eatSum==="object"?store.eatSum:{};
+  Object.keys(S).forEach(d=>{ if(/^\d{4}-\d\d-\d\d$/.test(d)&&Array.isArray(S[d])) by[d]=S[d].map(Number); });
+  (store.eatLog||[]).forEach(x=>{ if(!x||!x.d||!(x.rows||[]).length) return; const t=sumRows(x.rows); by[x.d]=[t.k,t.p,t.f,t.b]; });
+  const M={};
+  Object.keys(by).forEach(d=>{ const m=d.slice(0,7), a=M[m]=M[m]||{n:0,k:0,p:0}; a.n++; a.k+=by[d][0]||0; a.p+=by[d][1]||0; });
+  const ks=Object.keys(M).sort().reverse().slice(0,12);
+  if(!ks.length) return "";
+  return '<div class="fhead"><h3>'+tr("Month by month","كل شهر")+'</h3><span>'+tr("average a day","متوسط اليوم")+'</span></div>'+
+    ks.map(m=>{ const a=M[m];
+      return '<div class="hday"><div class="ht" style="cursor:default"><div class="hd"><bdi>'+m.slice(5)+"/"+m.slice(0,4)+'</bdi></div>'+
+        '<div class="hm">'+tr(a.n+' day'+(a.n===1?'':'s')+' logged · '+Math.round(a.p/a.n)+'g protein',a.n+' يوم متسجل · '+Math.round(a.p/a.n)+' جم بروتين')+'</div></div>'+
+        '<span class="hk">'+Math.round(a.k/a.n)+'<em>kcal</em></span></div>'; }).join("");
+}
 /* the days he has closed, newest first */
 const CLOSE_LABEL="Close this day and start a new one";
 function fdHist(edit){
@@ -4453,7 +4838,7 @@ function fdHist(edit){
         '<span class="hk">'+Math.round(t.k)+'<em>kcal</em></span>'+
         (edit?'<button class="hrep" onclick="GYM4.fdDateAsk('+o.i+')">\ud83d\udcc5 '+tr("Change date","غيّر التاريخ")+'</button>'
              :'<button class="hrep" onclick="GYM4.fdRepeat('+o.i+')">Repeat</button>')+'</div>';
-    }).join("");
+    }).join("")+(edit?"":fdMonths());
 }
 
 function foodEditView(){
@@ -4535,11 +4920,22 @@ function statsView(){
     let inner="";
     p.ex.forEach((e,i)=>{
       const S=exSeries(p.id,e.id);
+      /* cardio has no record and no trend, only what was done */
+      if(!S.length&&e.m==="cardio"){
+        const l=exLast(p.id,e.id); if(!l) return;
+        any=true;
+        const n=((store.days[p.id]||{}).sessions||[]).filter(s=>((s.ex||{})[e.id]||[]).some(filled)).length;
+        inner+='<div class="srow" onclick="GYM4.jump(\''+p.id+'\','+i+')"><div class="sn">'+esc(e.n)+
+          '<div class="sm">'+tr(n+' session'+(n===1?'':'s')+' · last '+fmt(l.date),n+' مرة · آخر مرة '+fmt(l.date))+'</div></div>'+
+          '<div class="sv">'+setHtml(e,l.w,l.r)+'</div><span></span></div>';
+        return;
+      }
       if(!S.length) return;
       any=true;
       const last=S[S.length-1], prev=S.length>1?S[S.length-2]:null;
       const pr=S.reduce((a,b)=>b.e>a.e?b:a,S[0]);
-      const isPR=S.length>1 && last.e>=pr.e-0.001;
+      /* a record beats every session before it; matching the best is not one */
+      const isPR=S.length>1 && S.slice(0,-1).every(x=>last.e>x.e+0.001);
       if(isPR) prs.push(e.n);
       const st=stalled(S.filter(x=>!x.dl));
       if(st) stalls.push(e.n);
@@ -4550,13 +4946,13 @@ function statsView(){
       if(prev){
         const pct=((last.e-prev.e)/prev.e)*100;
         if(Math.abs(pct)<0.4){ tag='<span class="t flat">—</span>'; flats++; }
-        else if(pct>0){ tag='<span class="t up">+'+pct.toFixed(1)+'%</span>'; ups++; }
-        else { tag='<span class="t down">'+pct.toFixed(1)+'%</span>'; downs++; }
+        else if(pct>0){ tag='<span class="t up"><span class="ltr">+'+pct.toFixed(1)+'%</span></span>'; ups++; }
+        else { tag='<span class="t down"><span class="ltr">'+pct.toFixed(1)+'%</span></span>'; downs++; }
       }
       inner+='<div class="srow" onclick="GYM4.jump(\''+p.id+'\','+i+')">'+
         '<div class="sn">'+esc(e.n)+(isPR?' <span class="star">PR</span>':'')+(st?' <span class="stall">STALL</span>':'')+
-          '<div class="sm">best '+pr.w+'kg × '+pr.r+' · '+S.length+' session'+(S.length>1?'s':'')+'</div></div>'+
-        '<div class="sv">'+last.w+'×'+last.r+'</div>'+tag+'</div>';
+          '<div class="sm">'+tr('best '+setHtml(e,pr.w,pr.r)+' · '+S.length+' session'+(S.length>1?'s':''),'أحسن '+setHtml(e,pr.w,pr.r)+' · '+S.length+' مرة')+'</div></div>'+
+        '<div class="sv">'+(nameKind(e)==="load"&&last.w?last.w+'×'+last.r:setHtml(e,last.w,last.r))+'</div>'+tag+'</div>';
     });
     if(inner) rows+='<h3>'+esc(p.day)+' · '+esc(p.label)+'</h3>'+inner;
   });
@@ -4605,7 +5001,7 @@ function statsView(){
       const seg=hk.map((h,i)=>'<i style="width:'+((v.heads[h]/v.total)*100).toFixed(1)+'%;background:'+
         ["#4CDCD6","#ECB053","#8FBBE2","#EAAB9F","#AABCCF"][i%5]+'"></i>').join("");
       head+='<div class="srow plain"><div class="sn">'+(MUSCLES[k]||k)+
-        '<div class="sm">'+hk.map(h=>esc(h)+" "+v.heads[h]).join(" · ")+'</div>'+
+        '<div class="sm">'+hk.map(h=>esc(headName(h))+" "+v.heads[h]).join(" · ")+'</div>'+
         '<div class="bar">'+seg+'</div></div>'+
         '<div class="sv">'+v.total+'</div><span class="t '+cls+'">'+note+'</span></div>';
     });
@@ -4660,13 +5056,18 @@ function mval(rec,k){
   v=parseFloat(v);
   return (isFinite(v)&&v>0)?v:null;
 }
-/* US Navy estimate for men: neck, waist, height. Off by 3-4 points in absolute
-   terms, but the same formula every time, so the direction is trustworthy. */
+/* said in the food setup or picked in Body; "" when nobody said, and then the
+   men's numbers are used, as they always were */
+const sexSaid=()=>{ const s=store.sex||((store.diet||{}).est||{}).sex; return s==="m"||s==="f"?s:""; };
+/* US Navy estimate. Men: neck, waist, height; women: the hip as well. Off by 3-4
+   points in absolute terms, but the same formula every time, so the direction is
+   trustworthy. */
 function bfPct(rec){
-  const w=mval(rec,"waist"), n=mval(rec,"neck"), h=parseFloat(store.height);
-  if(!w||!n||!isFinite(h)||h<120||w<=n) return null;
+  const w=mval(rec,"waist"), n=mval(rec,"neck"), h=parseFloat(store.height), hp=mval(rec,"hip"), fem=sexSaid()==="f";
+  if(!w||!n||!isFinite(h)||h<120||(fem?!hp||w+hp<=n:w<=n)) return null;
   const L=x=>Math.log(x)/Math.LN10;
-  const b=495/(1.0324-0.19077*L(w-n)+0.15456*L(h))-450;
+  const b=fem?495/(1.29579-0.35004*L(w+hp-n)+0.22100*L(h))-450
+    :495/(1.0324-0.19077*L(w-n)+0.15456*L(h))-450;
   return (b>3&&b<60)?b:null;
 }
 function wNear(d){
@@ -4865,18 +5266,22 @@ function bodyView(){
       'آخر قياس '+fmt(latest.d)+(ref?'، والتغيير مقارنة بـ '+fmt(ref.d):'، ولسه مفيش قياس قبله نقارن بيه')+'.')+
       '</p><div class="mlist">'+rows+'</div>';
     const wa=mval(latest,"waist"), hp=mval(latest,"hip"), bf=bfPct(latest);
-    const whr=(wa&&hp)?wa/hp:null;
+    const whr=(wa&&hp)?wa/hp:null, fem=sexSaid()==="f";
     mstat+='<div class="stat">'+
       '<div><div class="k">'+tr("Body fat est.","نسبة الدهون تقريباً")+'</div><div class="v">'+(bf!==null?bf.toFixed(1)+"%":"—")+'</div></div>'+
       '<div><div class="k">'+tr("Waist ÷ hip","الوسط ÷ الأرداف")+'</div><div class="v">'+(whr!==null?whr.toFixed(2):"—")+'</div></div></div>';
-    if(bf===null) mstat+='<p class="verdict">'+tr('The body fat estimate needs your height, neck and waist. Height is the last field below and you only set it once.',
-      'حساب نسبة الدهون محتاج طولك والرقبة والوسط. الطول آخر خانة تحت، وبتكتبه مرة واحدة بس.')+'</p>';
+    if(bf===null) mstat+='<p class="verdict">'+tr('The body fat estimate needs your height, neck'+(fem?', waist and hip':' and waist')+'. Height is the last field below and you only set it once.',
+      'حساب نسبة الدهون محتاج طولك والرقبة والوسط'+(fem?' والأرداف':'')+'. الطول آخر خانة تحت، وبتكتبه مرة واحدة بس.')+'</p>';
+    else if(whr!==null&&fem) mstat+='<p class="verdict">'+tr('For women, waist ÷ hip under 0.80 is the low-risk band, 0.80-0.84 moderate, 0.85 and over high. It says where the fat sits, not how much there is.',
+      'للستات، الوسط ÷ الأرداف أقل من 0.80 يبقى خطر قليل، من 0.80 لـ 0.84 متوسط، و0.85 وأكتر عالي. الرقم ده بيقول الدهون متجمعة فين، مش كميتها قد إيه.')+'</p>';
     else if(whr!==null) mstat+='<p class="verdict">'+tr('For men, waist ÷ hip under 0.90 is the low-risk band, 0.90-0.99 moderate, 1.00 and over high. It says where the fat sits, not how much there is.',
       'للرجالة، الوسط ÷ الأرداف أقل من 0.90 يبقى خطر قليل، من 0.90 لـ 0.99 متوسط، و1.00 وأكتر عالي. الرقم ده بيقول الدهون متجمعة فين، مش كميتها قد إيه.')+'</p>';
     mstat+=measureReport(latest,ref,refDays);
   }
 
-  const minputs='<div class="mgrid">'+MF.map(f=>
+  const sx=sexSaid(), sxb=(v,t)=>'<button type="button" class="'+(sx===v?'on':'')+'" onclick="GYM4.sexSet(\''+v+'\')">'+t+'</button>';
+  const minputs='<p class="clab">'+tr("For the body fat estimate","عشان حساب نسبة الدهون")+'</p><div class="drseg" style="margin-bottom:12px">'+
+    sxb("m",tr("Male","ذكر"))+sxb("f",tr("Female","أنثى"))+'</div><div class="mgrid">'+MF.map(f=>
     '<div'+(f[2]?' class="wide"':'')+'><label>'+f[1]+' (cm)</label><div class="field">'+
     '<input type="text" inputmode="decimal" step="0.1" id="g4m-'+f[0]+'" placeholder="'+
     (mval(latest,f[0])!==null?mval(latest,f[0]).toFixed(1):"–")+'" aria-label="'+f[1]+'"><span class="unit">cm</span></div></div>'
@@ -5380,7 +5785,7 @@ function finishBody(){
     const near=Math.abs(pct)<1;
     const big=near?(d>=0?"+":"−")+Math.abs(d).toLocaleString()+"<s>kg</s>"
                  :(pct>=0?"+":"")+pct+"%";
-    vs='<div class="vs"><div class="big'+(near?' lvl':'')+'">'+big+'</div>'+
+    vs='<div class="vs"><div class="big'+(near?' lvl':'')+'"><span class="ltr">'+big+'</span></div>'+
       '<div class="tx">'+(near?"Level with last ":d>0?"Heavier than last ":"Lighter than last ")+esc(p.day)+
       ' — <b>'+vol.toLocaleString()+' kg</b> against '+pvol.toLocaleString()+' kg.</div></div>';
   }
@@ -5391,23 +5796,21 @@ function finishBody(){
     cell(mins?mins+'<s>'+tr(' min',' د')+'</s>':'—',"Session","")+
     cell(sets,"Sets",pv?sessSets(pv)+" last time":"")+
     cell(reps,"Reps",pv?sessReps(pv)+" last time":"")+
-    cell(sets?(reps/sets).toFixed(1):"0","Reps / set",
-      pv&&sessSets(pv)?tr("was ","كان ")+(sessReps(pv)/sessSets(pv)).toFixed(1):"")+
+    cell(sessRepSets(s)?(reps/sessRepSets(s)).toFixed(1):"0","Reps / set",
+      pv&&sessRepSets(pv)?tr("was ","كان ")+(sessReps(pv)/sessRepSets(pv)).toFixed(1):"")+
     '</div>';
 
   let pr="";
   if(prs.length) pr='<h3 class="qh">'+tr("New records","أرقام قياسية جديدة")+'</h3>'+prs.map(x=>
     '<div class="prc"><span class="m">★</span><span class="n">'+esc(exName(x.n))+'</span>'+
-    '<span class="r">'+esc(x.w)+tr(' kg × ',' كجم × ')+esc(x.r)+'</span></div>').join("");
+    '<span class="r">'+setHtml(exById(x.id),x.w,x.r)+'</span></div>').join("");
 
   const rows=p.ex.map(e=>{
     if(isSkipped(s,e)||!exTouched(s,e))
       return '<div class="rowq sk"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+tr("skipped","اتخطّى")+'</span></div>';
     const a=(s.ex[e.id]||[]).filter(filled);
     if(!a.length) return "";
-    const w=a[0][0], same=a.every(x=>x[0]===w);
-    const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
-                  :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
+    const res=setsRes(e,a);
     return '<div class="rowq"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+dropLine(s,e.id)+'</span></div>';
   }).join("");
 
@@ -5773,8 +6176,8 @@ function normalize(){
   if(!Array.isArray(store.combo)) store.combo=[];
   if(!Array.isArray(store.pins)) store.pins=[];
   if(!store.eatNow||!Array.isArray(store.eatNow.rows)) store.eatNow={start:0,rows:[]};
-  // keep the closed list small: the last 60 days
-  while(store.eatLog.length>60) store.eatLog.shift();
+  // keep the closed list small: the last 60 days, and older ones as totals
+  eatTrim();
   const ref={};
   seed().forEach(p=>p.ex.forEach(e=>{ ref[e.n]={m:e.m,h:e.h}; }));
   store.program.forEach(p=>p.ex.forEach(e=>{
@@ -6069,6 +6472,11 @@ function mergeIn(d){
     });
   }
   if(d.diet&&typeof d.diet==="object"&&!store.diet) store.diet=clone(d.diet);
+  if(d.eatSum&&typeof d.eatSum==="object"&&!Array.isArray(d.eatSum)){
+    store.eatSum=store.eatSum&&typeof store.eatSum==="object"?store.eatSum:{};
+    Object.keys(d.eatSum).forEach(k=>{ if(!store.eatSum[k]&&Array.isArray(d.eatSum[k])) store.eatSum[k]=clone(d.eatSum[k]); });
+  }
+  if(!store.sex&&(d.sex==="m"||d.sex==="f")) store.sex=d.sex;
 
   if(d.days&&typeof d.days==="object"){
     store.days=store.days||{};
@@ -6181,7 +6589,7 @@ const API={
     if(!plan()) day=store.program[0].id;
     confirmId=null;
     render();
-    if(migWrote){ migWrote=false; save(); } else await Store.write(JSON.stringify(store));
+    if(migWrote){ migWrote=false; save(); } else await Store.write(JSON.stringify(store),true);
   },
   go(id){ home=false; day=id; confirmId=null; editing=false; openId=null; render();
     ROOT().scrollIntoView({block:"start"}); },
@@ -6189,7 +6597,11 @@ const API={
     ROOT().scrollIntoView({block:"start"}); },
   isHome(){ return home; },
   jump(dayId,ei){ home=false; day=dayId; editing=false; confirmId=null; render(); API.history(ei); },
-  toggleEdit(){ editing=!editing; confirmId=null; render(); ROOT().scrollIntoView({block:"start"}); },
+  editOne(id){
+    editOpen=editOpen===id?null:id; confirmId=null; clearTimeout(edT); render();
+    const el=$("g4e-"+id); if(el&&editOpen){ const y=el.getBoundingClientRect(); if(y.top<90||y.bottom>innerHeight) el.scrollIntoView({block:"start"}); }
+  },
+  toggleEdit(){ editing=!editing; editOpen=null; confirmId=null; render(); ROOT().scrollIntoView({block:"start"}); },
 
   /* Open one exercise by hand. Tapping the open one again lets the day go back
      to following whichever exercise is next. */
@@ -6265,7 +6677,14 @@ const API={
     Object.assign(store.diet,{k:c.k,p:c.p,f:c.f,b:c.b,burn:c.burn,goal:DS.goal,
       rate:DS.goal==="hold"?0.5:c.rate,tgtkg:DS.goal==="hold"?0:(c.t?r1(c.t):0),
       est:{sex:DS.sex,age:+DS.age,h:+DS.h,act:DS.act,at:Date.now()}});
-    store.height=+DS.h;
+    /* the same number every day, as he was just told. The starting heavy and light
+       days are the owner's own week; if he turns that on later in Plan, his start
+       from the days he trains. */
+    const wd=[0,0,0,0,0,0,0];
+    (store.program||[]).forEach(p=>{ if(p&&p.wd!==null&&p.wd!==undefined&&p.wd>=0&&p.wd<7) wd[+p.wd]=1; });
+    store.diet.shift=0;
+    if(wd.some(x=>x)) store.diet.days=wd;
+    store.height=+DS.h; store.sex=DS.sex;
     store.weights=(store.weights||[]).filter(x=>x&&x.d!==d);
     store.weights.push({d:d,v:r1(+DS.w)});
     store.weights.sort((a,b)=>a.d<b.d?-1:1);
@@ -6278,8 +6697,10 @@ const API={
   rest(id){
     if(rtRun&&rtRun.id===id){ rtStop(); return; }
     rtStop();
-    const e=(plan().ex||[]).find(x=>x.id===id); if(!e||!(+e.rt>0)) return;
-    rtRun={id:id,sec:+e.rt,end:Date.now()+(+e.rt)*1000,h:setInterval(rtTick,250)};
+    const X=plan().ex||[], i=X.findIndex(x=>x.id===id), sec=rtOf(X[i],ssTags(X)[i]); if(!sec) return;
+    rtRun={id:id,sec:sec,end:Date.now()+sec*1000,h:setInterval(rtTick,250)};
+    const b=$("g4rt-"+id); if(b) b.classList.remove("over");
+    rtReady();
     rtShow();
   },
   openOne(id){
@@ -6359,6 +6780,13 @@ const API={
     for(let k=0;k<e.s;k++) arr[k]=arr[k]||["","",""];
     while(arr[si].length<3) arr[si].push("");
     arr[si][f]=val;
+    /* nothing added: where the bar can be empty, the reps alone are a whole set.
+       Not when last time had weight on it, because then he forgot the number. */
+    const pr0=prevFor(e.id), pw=pr0&&pr0.sets[si]?+pr0.sets[si][0]||0:0;
+    if(f===1&&["bw","hold","cardio"].indexOf(exKind(e,day))>=0){
+      if(val!==""&&!half(arr[si][0])&&!pw) arr[si][0]="0";
+      else if(val===""&&arr[si][0]==="0") arr[si][0]="";
+    }
     if(!arr.some(x=>x[0]!==""||x[1]!=="")) delete s.ex[e.id];
     else dlMark(s,e.id);
     /* the drops follow their set, and the exercise stays open for them */
@@ -6369,13 +6797,13 @@ const API={
     dropSync(e,ei,si,s);
     /* the same lookup logView draws the row from, so the arrow cannot disagree
        with the chips above it */
-    const pr0=prevFor(e.id);
     const ps=pr0?pr0.sets:null;
     const row=$("g4r-"+ei+"-"+si);
     if(row){
-      const ins=row.querySelectorAll("input");
+      const ins=row.querySelectorAll("input"), w0=half(arr[si][0])?String(arr[si][0]):"";
+      if(f===1&&ins[0].value!==w0) ins[0].value=w0;
       row.querySelector(".mark").setAttribute("data-state",
-        dlFor(e.id)?"":mark([ins[0].value,ins[1].value,arr[si][2]||""], ps&&ps[si]?ps[si]:null));
+        dlFor(e.id)?"":mark([ins[0].value,ins[1].value,arr[si][2]||""], ps&&ps[si]?ps[si]:null, scorer(day,e.id)));
       for(let k=0;k<ins.length;k++){
         const fld=ins[k].parentElement;
         if(fld) fld.classList.toggle("has",ins[k].value!=="");
@@ -6419,14 +6847,15 @@ const API={
     else if(key==="h") e.h=String(val).trim()||"general";
     else if(key==="step"){ const v=parseFloat(val); if(v>0) e.step=v; else delete e.step; }
     else if(key==="cap"){ const v=parseFloat(val); if(v>0) e.cap=v; else delete e.cap; }
-    else if(key==="rt"){ const v=rtParse(val); if(v) e.rt=v; else delete e.rt; }
+    else if(key==="rt") e.rt=rtParse(val);   /* emptied = 0: no timer on this one */
     else if(key==="rungs"){
       const v=String(val||"").replace(/[^0-9.]+/g," ").trim();
       if(v) e.rungs=v; else delete e.rungs;
       latCache={};
     }
     else e.r=String(val).trim()||"8-12";
-    save(); render();
+    latCache={};
+    save(); editSoon();
   },
   /* moves a unit past the unit next to it: one exercise, or a superset pair as
      a whole, so nothing ever lands between the two of a pair */
@@ -6483,7 +6912,7 @@ const API={
       (d.ex||[]).concat(d.bench||[]).forEach(e=>{
         if(!e||!e.n) return;
         const k=K(e.n), l=exLast(d.id,e.id);
-        if(l&&(!last[k]||l.date>last[k].date)) last[k]={date:l.date,t:r1(l.w)+'kg × '+l.r+' · '+(dayName(d)||d.label||"")};
+        if(l&&(!last[k]||l.date>last[k].date)) last[k]={date:l.date,t:setTxt(e,r1(+l.w||0),l.r)+' · '+(dayName(d)||d.label||"")};
         if(!libNames[k]&&!mine[k]) mine[k]={n:e.n,m:e.m||"other",h:e.h||"general",q:"Yours",own:1};
       });
     });
@@ -6495,7 +6924,7 @@ const API={
       .map(c=>'<button class="xlchip'+(xlF===c[0]?" on":"")+'" onclick="GYM4.libChip(\''+c[0]+'\')">'+esc(c[1])+'</button>').join("");
     const line=i=>{ const r=rows[i], L=last[K(r.n)], cl=clipHas(r.n);
       const b='<button class="benchrow" onclick="GYM4.'+(xlBrowse?'libClip('+i+',this)':'libPick('+i+')')+'"><span class="bq" style="background:'+mcol(r)+'"></span>'+
-        '<span class="bt"><b>'+esc(exName(r.n))+'</b><em>'+esc(musName(r.m))+' · '+esc(r.h)+(L?' · <i>'+tr('Last ','آخر مرة ')+esc(L.t)+'</i>':'')+'</em></span>'+
+        '<span class="bt"><b>'+esc(exName(r.n))+'</b><em>'+esc(musName(r.m))+' · '+esc(headName(r.h))+(L?' · <i>'+tr('Last ','آخر مرة ')+esc(L.t)+'</i>':'')+'</em></span>'+
         (xlBrowse&&cl?'<span class="xlhas">\u25b6</span>':'')+(inDay[K(r.n)]?'<span class="xlin">'+tr("IN THIS DAY","موجود في اليوم")+'</span>':'<span class="xleq">'+esc(isAR()?({Barbell:"بار",Dumbbell:"دمبلز",Machine:"جهاز",Cable:"كابل",Smith:"سميث",Bodyweight:"وزن الجسم",Plate:"طارة",Yours:"بتاعك"})[r.q]||r.q:r.q)+'</span>')+'</button>';
       return cl&&!xlBrowse?'<div class="xlrow">'+b+'<button class="xlplay" onclick="GYM4.libClip('+i+',this)" aria-label="'+tr("See how","شوف شكله")+'">\u25b6</button></div>':b; };
     let h="";
@@ -6524,15 +6953,15 @@ const API={
     }
     const keep=r.m==="abs"||r.m==="calves"||(r.m==="delts"&&(r.h==="side"||r.h==="rear"));
     p.ex.push({id:uid(),n:r.n,s:3,r:keep?"12-15":"8-13",rest:60,why:"",m:r.m,h:r.h});
+    editOpen=p.ex[p.ex.length-1].id;
     closeAll(); save(); render();
+    const el=$("g4e-"+editOpen); if(el) el.scrollIntoView({block:"center"});
     note(tr("Added: ","اتضاف: ")+exName(r.n));
   },
   libOwn(){
     const name=(($("g4xq")||{}).value||"").trim()||"New exercise";
     plan().ex.push({id:uid(),n:name,s:3,r:"8-13",rest:60,why:"",m:"other",h:"general"});
-    closeAll(); save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm");
-    if(f.length){ const l=f[f.length-1]; l.focus(); l.select(); }
+    closeAll(); save(); editName(plan().ex[plan().ex.length-1].id);
     note(tr("Pick its muscle so the stats count it","حدد عضلته عشان الإحصائيات تحسبه"));
   },
   /* ---- deload: the offer, the choices, start and end ---- */
@@ -6725,9 +7154,7 @@ const API={
     delete out.ss;
     p.ex.splice(i,1,fresh);
     benchOf(p).push(out);
-    closeAll(); openId=null; save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm");
-    if(f.length>i){ f[i].focus(); f[i].select(); }
+    closeAll(); openId=null; save(); editName(fresh.id);
   },
   benchBack(id){
     const p=plan(), B=benchOf(p);
@@ -7018,16 +7445,12 @@ const API={
     const ex=plan().ex;
     ex.push({id:uid(),n:"Exercise A",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general",ss:1},
             {id:uid(),n:"Exercise B",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general"});
-    closeAll(); save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm");
-    if(f.length>1){ const l=f[f.length-2]; l.focus(); l.select(); }
+    closeAll(); save(); editName(ex[ex.length-2].id);
   },
   add(){
     closeAll();
     plan().ex.push({id:uid(),n:"New exercise",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general"});
-    save(); render();
-    const f=document.querySelectorAll("#g4 .erow .nm");
-    if(f.length){ const l=f[f.length-1]; l.focus(); l.select(); }
+    save(); editName(plan().ex[plan().ex.length-1].id);
   },
 
   /* ---- food: pick from the list, weigh it, log it ---- */
@@ -7517,6 +7940,31 @@ const API={
     store.diet.k=pc.kcal; store.diet.p=pc.p; store.diet.f=pc.f; store.diet.b=pc.b;
     save(); render();
   },
+  cnOpen(v){ cnEdit=!!v; render(); const t=$("g4cn"); if(t) t.focus(); },
+  cnSave(){
+    const t=$("g4cn"), v=t?t.value.trim().slice(0,1000):"";
+    if(t) t.blur();
+    cnEdit=false;
+    if(v&&v!==((store.cnote||{}).n||"")) store.cnote={n:v,at:Date.now(),seen:0};
+    else if(!v) delete store.cnote;
+    save(); render();
+    note(v?tr("Sent. He sees it the next time he opens the app.","اتبعتت. هيشوفها أول ما يفتح التطبيق."):tr("Removed","اتشالت"));
+  },
+  cnClear(){ delete store.cnote; save(); render(); },
+  cnSeen(){ if(!store.cnote) return; store.cnote.seen=Date.now(); save(); render(); },
+  /* the number he said yes to; if it moved since the card was drawn, he is asked again */
+  burnYes(k){
+    const pc=planCalc();
+    if(!pc.ok||pc.kcal!==k||pc.warn){ render(); return; }
+    API.plApply();
+    note(tr("Your target is now "+pc.kcal+" kcal","هدفك بقى "+pc.kcal+" سعر"));
+  },
+  burnNo(){
+    store.diet=Object.assign(seedDiet(),store.diet||{});
+    store.diet.askNo=isoPlus(gymIso(),14);
+    save(); render();
+    note(tr("Left as it is. You can change it any time from Plan.","سبناه زي ما هو. تقدر تغيّره في أي وقت من الخطة."));
+  },
   fdApply(k){
     store.diet=Object.assign(seedDiet(),store.diet||{});
     store.diet.k=Math.max(0,+k||0);
@@ -7546,7 +7994,7 @@ const API={
          average, so the rows join the day that is already there */
       if(had){ had.rows=(had.rows||[]).concat(cur.rows); had.end=Date.now(); }
       else store.eatLog.push({d:d,start:st,end:Date.now(),rows:cur.rows});
-      while(store.eatLog.length>60) store.eatLog.shift();
+      eatTrim();
     }
     store.eatNow={start:0,rows:[]};
     save(); render();
@@ -7716,8 +8164,9 @@ const API={
     const S=exSeries(day,e.id);
     const rows=logs(day).sessions.slice().reverse().map(s=>{
       const sets=s.ex&&s.ex[e.id]; if(!sets) return "";
-      const txt=sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,e.id,i));
-        const t=filled(x)?esc(x[0]+"×"+x[1]+(x[2]?" @"+x[2]:"")):"";
+      const fs=sets.filter(filled), plain=nameKind(e)!=="load"&&!fs.some(x=>x[2])&&!dropAll(s,e.id).length;
+      const txt=plain?(fs.length?setsRes(e,fs):""):sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,e.id,i));
+        const t=filled(x)?esc((nameKind(e)==="load"&&+x[0]?x[0]+"×"+x[1]:setTxt(e,x[0],x[1]))+(x[2]?" @"+x[2]:"")):"";
         return t||dk?'<span class="ltr">'+t+(t&&dk?" ":"")+dk+'</span>':""; }).filter(Boolean).join("   ");
       return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+'</span><span class="v">'+txt+'</span></div>':"";
     }).filter(Boolean).join("");
@@ -7725,12 +8174,12 @@ const API={
     if(S.length){
       const pr=S.reduce((a,b)=>b.e>a.e?b:a,S[0]);
       const f4=fourWeek(S,Date.now());
-      top='<p class="sub">Best: <b style="color:#ECB053">'+pr.w+'kg × '+pr.r+'</b> on '+fmt(pr.date)+
-        ' · '+S.length+' session'+(S.length>1?'s':'')+' logged'+
-        (f4!==null?' · 4-week change <b style="color:'+(f4>=0?"#4CDCD6":"#EAAB9F")+'">'+(f4>=0?"+":"")+f4.toFixed(1)+'%</b>':'')+'</p>'+
+      top='<p class="sub">'+tr('Best: ','الأحسن: ')+'<b style="color:#ECB053">'+setHtml(e,pr.w,pr.r)+'</b>'+tr(' on ',' يوم ')+fmt(pr.date)+
+        ' · '+tr(S.length+' session'+(S.length>1?'s':'')+' logged',S.length+' مرة متسجلة')+
+        (f4!==null?tr(' · 4-week change ',' · التغيير في 4 أسابيع ')+'<b class="ltr" style="color:'+(f4>=0?"#4CDCD6":"#EAAB9F")+'">'+(f4>=0?"+":"")+f4.toFixed(1)+'%</b>':'')+'</p>'+
         chartSVG(S);
-      if(S.length>1) top+='<p class="sub" style="margin-top:12px">The line is your best set each session, scored by weight and reps together. Orange dot = record.</p>';
-    }else top='<p class="sub">No sessions logged for this exercise yet</p>';
+      if(S.length>1) top+='<p class="sub" style="margin-top:12px">'+tr('The line is your best set each session, scored by weight and reps together. Orange dot = record.','الخط هو أحسن ست في كل مرة، محسوب بالوزن والعدّات مع بعض. النقطة البرتقالي = رقم قياسي.')+'</p>';
+    }else top=rows?"":'<p class="sub">'+tr('No sessions logged for this exercise yet','لسه مفيش تسجيل للتمرين ده')+'</p>';
     const hs=sheet('<h2>'+esc(e.n)+'</h2>'+'<div class="exclip"></div>'+top+rows);
     clipLoad(e,hs.querySelector(".exclip"));
   },
@@ -7772,7 +8221,7 @@ const API={
     const client=ACC.mode==="user";
     const dl=dlNow();
     const body=
-      '<div class="sgp"><span class="sga">'+esc(navMark())+'</span><span class="sgn"><b>'+esc(who)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'+
+      '<div class="sgp"><span class="sga">'+(esc(navMark())||LOGO)+'</span><span class="sgn"><b>'+esc(who)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'+
       (isStandalone()?'':grp(tr("App","التطبيق"),row(I.inst,tr("Install the app on your phone","ثبّت التطبيق على موبايلك"),"","GYM4.install()")))+
       /* the clips, to look through: the owner only */
       (ACC.mode==="owner"?grp(tr("Exercises","التمارين"),row(I.play,tr("Exercise library","مكتبة التمارين"),CLIPS.size+" \u25b6","GYM4.libBrowse()")):'')+
@@ -8042,6 +8491,13 @@ const API={
     save(); render();
   },
   wdel(d){ store.weights=store.weights.filter(e=>e.d!==d); save(); render(); },
+  sexSet(v){
+    if(v!=="m"&&v!=="f") return;
+    /* what he typed in the boxes and did not save yet stays typed */
+    const keep={}; document.querySelectorAll('#g4 [id^="g4m-"]').forEach(x=>{ if(x.value) keep[x.id]=x.value; });
+    store.sex=v; save(); render();
+    Object.keys(keep).forEach(k=>{ const x=$(k); if(x) x.value=keep[k]; });
+  },
   madd(){
     const rec={d:iso()};
     let any=false;
@@ -8348,7 +8804,7 @@ function instSteps(){
   const SHARE=svg('<path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>');
   const ADD=svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>');
   const DOTS=svg('<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>');
-  const APP='<span class="si" style="background:linear-gradient(160deg,#1d6a66,#124a48);color:#F1F7F9;font-weight:800">V</span>';
+  const APP='<span class="si" style="padding:0;overflow:hidden"><img src="icon-192.png?v=2" alt="" style="width:100%;height:100%;display:block"></span>';
   const st=(n,txt,sub,ic)=>'<div class="st"><span class="sn">'+n+'</span><span class="sx">'+txt+(sub?'<small>'+sub+'</small>':'')+'</span>'+(ic||'')+'</div>';
   return isIOS()
     ? st(1,itr("Tap the <b>Share</b> button","دوس على زرار <b>المشاركة</b>"),itr("In Safari, at the bottom of the screen","في Safari، تحت في الشاشة"),SHARE)+
@@ -8642,20 +9098,163 @@ async function recheck(force){
   }
   if(home) render();
 }
-/* A subscriber coming back to the app picks up anything their coach or the
-   owner changed meanwhile, before they log over it. At most once a minute. */
-let syncAt=0;
-async function syncCloud(){
-  if(ACC.mode!=="user"||!Store.cloud||Store.hold) return;
-  if(Date.now()-syncAt<6e4) return;
-  syncAt=Date.now();
-  try{
-    const c=await window.FB.read();
-    if(c&&c.s&&Store.tsOf(c.s)>(store.ts||0)){
-      await API.load(c.s);
-      if(Store.readonly) RO_RAW=JSON.stringify(store);
+/* ---- one account, more than one device ----
+   The whole log is one document and the last save wins, so a laptop left open
+   since yesterday could save its old copy over today's workout. SY remembers the
+   account copy this one grew from (raw). Before saving, and whenever the app
+   comes back to the front, the account is looked at:
+   - nobody else saved: carry on as always
+   - someone did, and nothing is unsaved here: show theirs
+   - someone did, and there is something unsaved here: put the two together,
+     each side keeping what it added or changed since raw; if both changed the
+     very same number, this device's stays.
+   Nothing is swapped under him while he types or has a sheet open: it waits. */
+const SY={raw:null,ts:0,at:0,busy:null,sent:[],fly:0,due:false,wait:false};
+function sySet(raw){
+  SY.raw=raw; SY.ts=Store.tsOf(raw);
+  if(!Store.noLocal) IDB.set(KEY+".base",raw);
+}
+const syHands=()=>{ const a=document.activeElement;
+  return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&ROOT().contains(a))||document.querySelector("#g4 .sheet, #g4 .fsheet")||$("g4diet")||$("g4lang")); };
+const jEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const jObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+/* the field that names the items of these lists: an id, or a date */
+function listKey(A){
+  const all=A.reduce((a,x)=>a.concat(Array.isArray(x)?x:[]),[]);
+  if(!all.length||!all.every(jObj)) return "";
+  return ["id","date","d"].find(k=>all.every(x=>typeof x[k]==="string"&&x[k])&&
+    A.every(x=>!Array.isArray(x)||new Set(x.map(z=>z[k])).size===x.length))||"";
+}
+function merge3(b,l,c){
+  if(jEq(l,c)||jEq(b,c)) return l;
+  if(jEq(b,l)) return c;
+  if(Array.isArray(l)&&Array.isArray(c)){
+    const B=Array.isArray(b)?b:[], k=listKey([B,l,c]);
+    if(k) return mergeKeyed(k,B,l,c);
+    const all=l.concat(c);
+    /* sets: row by row; one number typed here and another there are both kept */
+    if(all.length&&all.every(Array.isArray)){
+      const out=[]; for(let i=0;i<Math.max(l.length,c.length);i++){
+        const x=l[i], y=c[i], z=B[i]||["",""];
+        out.push(x===undefined?y:y===undefined?x:jEq(x,y)||jEq(z,y)?x:jEq(z,x)?y:(filled(x)||!filled(y))?x:y); }
+      return out;
     }
-  }catch(e){}
+    if(all.some(x=>typeof x==="number")) return l;   /* a row of figures is one thing */
+    /* food rows and plain names: each side's additions and removals */
+    const S=JSON.stringify, count=A=>{ const m={}; A.forEach(x=>{ const s=S(x); m[s]=(m[s]||0)+1; }); return m; };
+    const nb=count(B), nl=count(l), nc=count(c), out=[], drop={};
+    Object.keys(nb).forEach(s=>{ const gone=nb[s]-(nc[s]||0); if(gone>0&&(nl[s]||0)>=nb[s]) drop[s]=gone; });
+    l.forEach(x=>{ const s=S(x); if(drop[s]>0){ drop[s]--; return; } out.push(x); });
+    c.forEach(x=>{ const s=S(x); if((nc[s]||0)>Math.max(nb[s]||0,nl[s]||0)){ nc[s]--; out.push(x); } });
+    return out;
+  }
+  if(jObj(l)&&jObj(c)){
+    const B=jObj(b)?b:{}, out={}, has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    Object.keys(l).concat(Object.keys(c).filter(k=>!has(l,k))).forEach(k=>{
+      const il=has(l,k), ic=has(c,k), ib=has(B,k);
+      if(il&&ic) out[k]=merge3(B[k],l[k],c[k]);
+      else if(il){ if(!ib||!jEq(B[k],l[k])) out[k]=l[k]; }
+      else if(!ib||!jEq(B[k],c[k])) out[k]=c[k];
+    });
+    return out;
+  }
+  return l;
+}
+function mergeKeyed(k,b,l,c){
+  const M=A=>new Map(A.map(x=>[x[k],x])), B=M(b), Lm=M(l), C=M(c), keep=new Map();
+  l.concat(c).forEach(x=>{ const i=x[k]; if(keep.has(i)) return;
+    const il=Lm.get(i), ic=C.get(i), ib=B.get(i);
+    if(il&&ic) keep.set(i,merge3(ib,il,ic));
+    else if(!ib||!jEq(ib,il||ic)) keep.set(i,il||ic); });
+  const both=i=>Lm.has(i)&&C.has(i)&&B.has(i), ids=A=>A.map(x=>x[k]);
+  /* the order of whichever side moved things; here wins if both did */
+  const a=jEq(ids(l).filter(both),ids(b).filter(both))?c:l, z=a===l?c:l;
+  const ord=ids(a).filter(i=>keep.has(i));
+  ids(z).forEach((i,n,A)=>{ if(!keep.has(i)||ord.indexOf(i)>=0) return;
+    let p=n-1; while(p>=0&&ord.indexOf(A[p])<0) p--;
+    ord.splice(p<0?(n?ord.length:0):ord.indexOf(A[p])+1,0,i); });
+  /* sessions, weigh-ins and food days run by date, whoever added them */
+  if(k!=="id") ord.sort((x,y)=>x<y?-1:x>y?1:0);
+  return ord.map(i=>keep.get(i));
+}
+/* what the account has, against what is here. Says what it did:
+   same / theirs / both / wait (hands on the screen, try again later) */
+async function syGot(c){
+  if(!c||!c.s) return "same";
+  const t=Store.tsOf(c.s), mine=+store.ts||0;
+  if(t===SY.ts&&SY.raw) return "same";
+  /* his own save, or the same one this phone already holds */
+  if(SY.sent.indexOf(t)>=0||(t===mine&&!SY.raw)){ sySet(c.s); return "same"; }
+  const clean=SY.raw?mine===SY.ts:t>mine;
+  if(!SY.raw&&!clean) return "same";            /* no common start known: the newest wins, as before */
+  if(syHands()){ SY.wait=true; return "wait"; }
+  SY.wait=false;
+  if(clean){
+    sySet(c.s); await API.load(c.s);
+    if(Store.readonly) RO_RAW=JSON.stringify(store);
+    return "theirs";
+  }
+  if(Store.readonly) return "same";
+  let m=null;
+  try{ m=merge3(JSON.parse(SY.raw),JSON.parse(JSON.stringify(store)),JSON.parse(c.s)); }catch(e){ m=null; }
+  if(!m||!Array.isArray(m.program)||!m.program.length) return "same";
+  if(!Store.noLocal) IDB.set(KEY+".premerge",JSON.stringify({t:Date.now(),here:store,there:c.s}));
+  store=m; normalize(); migWrote=false;
+  store.ts=Math.max(Date.now(),t+1,mine+1);   /* newer than both */
+  sySet(c.s);
+  if(!plan()) day=store.program[0].id;
+  confirmId=null; render();
+  await Store.write(JSON.stringify(store),true);
+  note(tr("Put together with what was saved on your other device","اتدمج مع اللي اتسجل على الجهاز التاني"));
+  return "both";
+}
+/* one look at the server at a time; "off" = could not be reached, "slow" = no answer in time */
+function syLook(){
+  if(SY.busy) return SY.busy;
+  SY.busy=(async function(){
+    let c;
+    try{ c=await Promise.race([window.FB.readSrv(),new Promise((y,n)=>setTimeout(()=>n({code:"slow"}),8000))]); }
+    catch(e){ const k=e&&e.code; return k==="slow"?"slow":k==="permission-denied"?"denied":"off"; }
+    SY.at=Date.now();
+    return syGot(c);
+  })().finally(function(){ SY.busy=null; });
+  return SY.busy;
+}
+/* Every save ends here. A ready program has one editor, so it is just written. */
+async function pushCloud(){
+  if(Store.readonly||!Store.cloud||Store.hold) return;
+  SY.due=true;
+  if(!ACC.tpl){
+    if(SY.wait&&syHands()) return;
+    if(SY.wait||Date.now()-SY.at>(ACC.mode==="view"?5e3:9e4)){
+      const r=await syLook();
+      if(r==="wait"||r==="off") return;         /* kept on this phone, sent as soon as it can be */
+    }
+  }
+  const t=+store.ts||Date.now(), raw=JSON.stringify(store);
+  if(t===SY.ts){ SY.due=false; return; }
+  if(SY.fly===t) return;                        /* on its way already */
+  /* no internet: wait here, not in a queue that would later go over someone else's save */
+  if(navigator.onLine===false&&!ACC.tpl) return;
+  SY.sent.push(t); if(SY.sent.length>40) SY.sent.shift();
+  if(!Store.noLocal) try{ localStorage.setItem(KEY+".sent",JSON.stringify(SY.sent)); }catch(e){}
+  SY.fly=t;
+  try{ await window.FB.write(raw,t); } finally{ if(SY.fly===t) SY.fly=0; }
+  if(t>SY.ts) sySet(raw);
+  if((+store.ts||0)<=t) SY.due=false;
+}
+const syRetry=()=>{ if(SY.due&&started&&!document.hidden) pushCloud().catch(function(x){ if(x&&x.code==="permission-denied"&&Store.onDenied) Store.onDenied(); }); };
+setInterval(syRetry,30000);
+window.addEventListener("online",()=>setTimeout(syRetry,800));
+document.addEventListener("focusout",()=>{ if(SY.wait) setTimeout(()=>{ if(SY.wait&&!syHands()) syncCloud(true); },400); });
+window.addEventListener("focus",()=>syncCloud());
+/* coming back to the app: take what changed meanwhile, before logging over it */
+async function syncCloud(now){
+  if(!started||!Store.cloud||Store.hold||ACC.tpl) return;
+  if(!now&&Date.now()-SY.at<(ACC.mode==="user"?6e4:2e4)) return;
+  if(syHands()&&!now) { if(!SY.due) return; }
+  await syLook();
+  syRetry();
 }
 /* The service worker keeps the newest index.html it fetched; if its APP_V
    differs from the one running, a newer version is one reload away. */
@@ -8684,21 +9283,26 @@ async function openLog(o){
   Store.hold=true;
   const dev=await Store.readLocal();
   if(!dev) Store.hold=false;
-  const baseTs=dev?Store.tsOf(dev):0;
+  else{ const b=await IDB.get(KEY+".base"); if(b){ SY.raw=b; SY.ts=Store.tsOf(b); }
+    /* what this phone sent last time, so it never takes its own save for someone else's */
+    try{ const a=JSON.parse(localStorage.getItem(KEY+".sent")||"[]"); if(Array.isArray(a)) SY.sent=a.map(Number); }catch(e){} }
   await API.init();
+  if(!dev&&Store.seen) sySet(Store.seen);
   if(!o.view) navBack();
   if(Store.hold){
     try{
-      const c=await window.FB.read();
-      if(c&&c.s&&Store.tsOf(c.s)>baseTs) await API.load(c.s);
+      let c=null, srv=true;
+      try{ c=await window.FB.readSrv(); }catch(e){ srv=false; c=await window.FB.read(); }
+      /* no internet: only this phone's own saved copy of the account can answer */
+      if(srv){ SY.at=Date.now(); if(await syGot(c)==="same"&&c&&c.s&&!SY.raw) sySet(c.s); }
+      else if(c&&c.s&&Store.tsOf(c.s)>(+store.ts||0)) await API.load(c.s);
     }catch(e){}
     Store.hold=false;
-  }
+  }else if(Store.seen) SY.at=Date.now();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */
   if(o.ro){ RO_RAW=JSON.stringify(store); return; }
   if(o.view) return;
-  const raw=JSON.stringify(store);
-  window.FB.write(raw,store.ts||Date.now()).catch(function(){});
+  pushCloud().catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
 }
 txLogin();

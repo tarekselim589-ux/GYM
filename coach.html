@@ -88,6 +88,7 @@
       <h2>My subscribers <span id="count" style="color:var(--muted);font-weight:500"></span></h2>
       <p class="msg" style="margin-top:0">Tap <b>Open</b> to set their exercises and food. Edit when they are not using the app.</p>
       <input id="search" type="search" placeholder="Search by name" autocomplete="off" style="margin-top:10px">
+      <div id="flwTop" hidden></div>
       <div id="list"><p class="empty">Loading…</p></div>
     </div>
 
@@ -110,6 +111,7 @@
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
 </div>
 
+<script src="follow.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -182,6 +184,7 @@ async function load(){
     }));
   }catch(e){ $("list").innerHTML='<p class="empty">Could not load. Check your internet.</p>'; return; }
   paint();
+  if(window.FLW) FLW.run(SUBS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),whereIs);
   await loadTpls();
 }
 function paint(){
@@ -192,11 +195,14 @@ function paint(){
   $("list").innerHTML=vis.length?vis.map(u=>
     '<div class="user st-'+u.st.cls+'"><div class="uhead"><div class="uname"><b>'+esc(u.p.name||"(no name)")+'</b>'+
     '<small>'+(u.p.free?"Free":"Last day: "+nice(ms(u.p.until)))+' · Last opened: '+ago(u.seen)+'</small></div>'+
-    '<span class="chip '+u.st.chip+'">'+esc(u.st.label)+'</span></div>'+
+    '<span class="chip '+u.st.chip+'">'+esc(u.st.label)+'</span></div>'+(follows(u)?FLW.box(u.uid):'')+
     '<div class="acts"><a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a></div></div>').join("")
     :'<p class="empty">'+(SUBS.length?"No match.":"No subscribers yet. Tarek adds them for you.")+'</p>';
   paintSrc();
+  if(window.FLW) FLW.paint();
 }
+/* how they are doing is only read for accounts still running (follow.js) */
+const follows=u=>!!window.FLW&&u.st.cls!=="off"&&u.st.cls!=="end";
 /* where a new ready program can start from */
 function paintSrc(){
   const src=$("tSrc"), was=src.value;
@@ -375,13 +381,21 @@ async function applyTpl(uid,t){
   "This page is for the owner only. Coaches use":"الصفحة دي لصاحب التطبيق بس. الكوتشات بيستخدموا",
   "First make the account in Firebase Console (Authentication → Users → Add user), then copy its User UID here.":"اعمل الحساب الأول من Firebase Console (Authentication ← Users ← Add user)، وبعدين انسخ الـ User UID هنا.",
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
-  "Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
-  var RX=[[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
+  "never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
+  var RX=[[/^(\d+) h ago$/,"من $1 ساعة"],[/^(\d+) subscribers$/,"$1 مشتركين"],[/^device resets: (\d+)$/,"مرات تصفير الجهاز: $1"],[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
     [/^Last day: (.+)$/,"آخر يوم: $1"],[/^Given to (.+)$/,"اتدّى لـ $1"],[/^Failed for: (.+)$/,"فشل لـ: $1"],[/^Ended (.+)$/,"انتهى $1"],[/^Coach: (.+)$/,"الكوتش: $1"],
     [/^· Last opened: (.+)$/,"· آخر فتح: $1"],[/^Last opened: (.+)$/,"آخر فتح: $1"],[/^Copy of: (.+)$/,"نسخة من: $1"],[/^Program of: (.+)$/,"برنامج: $1"],[/^Day (\d+)$/,"يوم $1"],
     [/^Delete (.+)$/,"امسح $1"],[/^Give "(.+)"$/,"اديه “$1”"],[/^Coach added ✓ Send them the coach page link: (.*)$/,"الكوتش اتضاف ✓ ابعتله لينك صفحة الكوتش: $1"],
     [/^Deleted ✓ (.*)$/,"اتمسح ✓ $1"]];
-  function find(t){ if(AR[t]!==undefined) return AR[t]; for(var i=0;i<RX.length;i++){ var m=t.match(RX[i][0]); if(m) return t.replace(RX[i][0],RX[i][1]); } return null; }
+  var DT=/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/g, LINE=/Last day: |Last opened: |Free account|in the app ·|device resets: |phone linked|^\d+ subscribers? ·/i;
+  /* a card line is several parts with · between them: each part on its own */
+  function find(t){ if(AR[t]!==undefined) return AR[t];
+    if(t.indexOf("·")>=0&&t.indexOf("📝")<0&&LINE.test(t)) return t.split("·").map(function(x){ var k=x.trim(),o=k?one(k):null; return o===null?x:x.replace(k,function(){ return o; }); }).join("·");
+    return one(t); }
+  function one(t){ if(AR[t]!==undefined) return AR[t];
+    var lo=t.match(/^Last opened: (.+)$/); if(lo) return "آخر فتح: "+(one(lo[1])||lo[1]);
+    if(/^(Last day: |Ended |Renewed until )/.test(t)) t=t.replace(DT,function(a,x,m,y){ return x+" "+AR[m]+" "+y; });
+    for(var i=0;i<RX.length;i++){ var m=t.match(RX[i][0]); if(m) return t.replace(RX[i][0],RX[i][1]); } return null; }
   function tx(root){
     if(L!=="ar"||!root) return;
     if(root.nodeType===3){ var v=root.nodeValue,t=v.trim(); if(t){ var o=find(t); if(o!==null) root.nodeValue=v.replace(t,o); } return; }

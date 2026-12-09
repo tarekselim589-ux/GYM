@@ -142,6 +142,7 @@
       <input id="search" type="search" placeholder="Search by name or email" autocomplete="off" style="flex:2 1 200px">
       <select id="filter" style="flex:1 1 140px"><option value="all">Everyone</option><option value="me">My subscribers</option></select>
     </div>
+    <div id="flwTop" hidden></div>
     <div id="list"><p class="empty">Loading…</p></div>
     <div id="coaches"></div>
     <div id="gone"></div>
@@ -150,6 +151,7 @@
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
 </div>
 
+<script src="follow.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -225,6 +227,7 @@ async function load(){
     return {uid:uid,p:r.data||{},lock:lock,seen:seen?ms(seen.t):0,hold:hold.length,notes:(note&&note.notes)||""};
   }));
   paint();
+  if(window.FLW) FLW.run(USERS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),uid=>whereIs({uid:uid}));
   try{ GONE=(await list("admin")).filter(x=>x.data&&x.data.deleted===true); }catch(e){ GONE=[]; }
   paintGone();
 }
@@ -251,7 +254,10 @@ function paint(){
   const ac=$("aCoach"), was=ac.value;
   ac.innerHTML='<option value="">Me (Tarek)</option>'+COACHES().filter(c=>c.p.active===true).map(c=>'<option value="'+esc(c.uid)+'">Coach: '+esc(c.p.name||"(no name)")+'</option>').join("");
   ac.value=Array.from(ac.options).some(o=>o.value===was)?was:"";
+  if(window.FLW) FLW.paint();
 }
+/* how they are doing is only read for subscribers whose account is running (follow.js) */
+const follows=u=>!!window.FLW&&u.uid!==OWNER&&!isCoach(u)&&["off","end"].indexOf(status(u).cls)<0;
 $("search").addEventListener("input",paint);
 $("filter").addEventListener("change",paint);
 
@@ -269,6 +275,7 @@ function card(u){
       (trains?'<br>Last opened: '+ago(u.seen)+' · '+dev+(p.resets?' · device resets: '+(+p.resets):'')+
         (u.hold?' · <span style="color:var(--amber)">data waiting for the phone</span>':''):'')+
       (u.notes?'<br>📝 '+esc(u.notes.length>80?u.notes.slice(0,80)+"…":u.notes):'')+'</p>'+
+    (follows(u)?FLW.box(u.uid):'')+
     '<div class="acts">'+
       (trains?'<a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a>':'')+
       (co?'':'<button data-act="renew">Renew</button>')+
@@ -664,13 +671,21 @@ $("addForm").addEventListener("submit",async e=>{
   "This page is for the owner only. Coaches use":"الصفحة دي لصاحب التطبيق بس. الكوتشات بيستخدموا",
   "First make the account in Firebase Console (Authentication → Users → Add user), then copy its User UID here.":"اعمل الحساب الأول من Firebase Console (Authentication ← Users ← Add user)، وبعدين انسخ الـ User UID هنا.",
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
-  "Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
-  var RX=[[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
+  "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
+  var RX=[[/^(\d+) h ago$/,"من $1 ساعة"],[/^(\d+) subscribers$/,"$1 مشتركين"],[/^device resets: (\d+)$/,"مرات تصفير الجهاز: $1"],[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
     [/^Last day: (.+)$/,"آخر يوم: $1"],[/^Given to (.+)$/,"اتدّى لـ $1"],[/^Failed for: (.+)$/,"فشل لـ: $1"],[/^Ended (.+)$/,"انتهى $1"],[/^Coach: (.+)$/,"الكوتش: $1"],
     [/^· Last opened: (.+)$/,"· آخر فتح: $1"],[/^Last opened: (.+)$/,"آخر فتح: $1"],[/^Copy of: (.+)$/,"نسخة من: $1"],[/^Program of: (.+)$/,"برنامج: $1"],[/^Day (\d+)$/,"يوم $1"],
     [/^Delete (.+)$/,"امسح $1"],[/^Give "(.+)"$/,"اديه “$1”"],[/^Coach added ✓ Send them the coach page link: (.*)$/,"الكوتش اتضاف ✓ ابعتله لينك صفحة الكوتش: $1"],
     [/^Deleted ✓ (.*)$/,"اتمسح ✓ $1"]];
-  function find(t){ if(AR[t]!==undefined) return AR[t]; for(var i=0;i<RX.length;i++){ var m=t.match(RX[i][0]); if(m) return t.replace(RX[i][0],RX[i][1]); } return null; }
+  var DT=/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/g, LINE=/Last day: |Last opened: |Free account|in the app ·|device resets: |phone linked|^\d+ subscribers? ·/i;
+  /* a card line is several parts with · between them: each part on its own */
+  function find(t){ if(AR[t]!==undefined) return AR[t];
+    if(t.indexOf("·")>=0&&t.indexOf("📝")<0&&LINE.test(t)) return t.split("·").map(function(x){ var k=x.trim(),o=k?one(k):null; return o===null?x:x.replace(k,function(){ return o; }); }).join("·");
+    return one(t); }
+  function one(t){ if(AR[t]!==undefined) return AR[t];
+    var lo=t.match(/^Last opened: (.+)$/); if(lo) return "آخر فتح: "+(one(lo[1])||lo[1]);
+    if(/^(Last day: |Ended |Renewed until )/.test(t)) t=t.replace(DT,function(a,x,m,y){ return x+" "+AR[m]+" "+y; });
+    for(var i=0;i<RX.length;i++){ var m=t.match(RX[i][0]); if(m) return t.replace(RX[i][0],RX[i][1]); } return null; }
   function tx(root){
     if(L!=="ar"||!root) return;
     if(root.nodeType===3){ var v=root.nodeValue,t=v.trim(); if(t){ var o=find(t); if(o!==null) root.nodeValue=v.replace(t,o); } return; }
