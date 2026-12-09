@@ -1373,7 +1373,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.09-4";
+const APP_V="2026.12.09-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -7414,6 +7414,7 @@ const API={
         /* the original program is the owner's own; a subscriber's or a coach's would be replaced by it */
         (ACC.mode==="owner"?row(I.reset,tr("Reset program to original","رجّع البرنامج الأصلي"),"",lab("reset"),"danger"):'')+
         (ACC.mode==="view"?row(I.back,tr("Exit viewing","اخرج"),"","location.href=\'"+(ACC.back||"admin.html")+"\'"):'')+
+        (ACC.mode==="owner"?row(I.clock,tr("Sign-in log","سجل الدخول"),"","GYM4.authLogSheet()"):'')+
         (Store.cloud&&ACC.mode!=="view"?row(I.out,tr("Sign out","تسجيل خروج"),"",lab("signOut"),"danger"):''))+
       '<p class="sgf">'+tr("Numbers save automatically as you type, there is no save button.","الأرقام بتتحفظ لوحدها وانت بتكتب، مفيش زرار حفظ.")+'<br>'+
         (ACC.mode==="user"?tr('Saved to your account. It works on this phone only.','متحفظ في حسابك. شغال على الموبايل ده بس.')
@@ -7684,7 +7685,22 @@ const API={
   },
   signOut(btn){
     if(btn.getAttribute("data-arm")!=="1"){ btn.setAttribute("data-arm","1"); btn.textContent="Sure? Tap again"; setTimeout(function(){ btn.removeAttribute("data-arm"); btn.textContent="Sign out"; },3000); return; }
-    window.FB.signOut();
+    outByHand("btn");
+  },
+  /* Settings > Sign-in log: when and why the sign-in screen showed, on this phone */
+  authLogSheet(){
+    let a=[]; try{ a=JSON.parse(localStorage.getItem("fbAuthLog")||"[]"); }catch(e){}
+    const M={took:["Sign-in check took ","فحص الدخول خد "],slow:["Connection slow screen (no answer in 7 s)","ظهرت شاشة النت بطيء (مفيش رد في 7 ثواني)"],
+      nofb:["Firebase did not load in 8 s","Firebase ما اتحمّلش في 8 ثواني"],gone:["Signed out while the app was open","اتعمل خروج والتطبيق مفتوح"],
+      start:["Opened signed out (it was signed in last time)","فتح من غير دخول (كان داخل المرة اللي فاتت)"],
+      btn:["Signed out with the Sign out button","خروج من زرار تسجيل الخروج"],inst:["Signed out: must open from the home-screen icon","خروج: لازم يتفتح من أيقونة الشاشة الرئيسية"]};
+    const line=x=>{ const m=M[x.m]||[String(x.m),String(x.m)];
+      return x.m==="took"?tr(m[0]+x.s+" s",m[1]+x.s+" ثانية")+(x.e?tr(" · opened from this phone's copy meanwhile"," · التطبيق فتح من نسخة الموبايل"):""):tr(m[0],m[1]); };
+    closeAll();
+    sheet('<h2>'+tr("Sign-in log","سجل الدخول")+'</h2><p class="sub">'+tr("When and why the sign-in screen showed, on this phone.","إمتى وليه ظهرت شاشة الدخول، على الموبايل ده.")+'</p>'+
+      (a.length?a.slice().reverse().map(x=>'<p class="sub" style="margin:10px 0 0"><b>'+
+        esc(new Date(+x.t||0).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "+(x.a||""))+'</b><br>'+esc(line(x))+'</p>').join("")
+        :'<p class="sub">'+tr("Nothing yet.","مفيش حاجة لسه.")+'</p>'));
   },
   mdel(d){ store.measures=(store.measures||[]).filter(e=>e.d!==d); save(); render(); },
   /* read-only handles on the weight-grid maths, so the test suite can check it
@@ -7821,6 +7837,57 @@ const API={
 
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ API.awake(); recheck(); checkUpdate(); syncCloud(); } });
 let started=false;
+/* Sign-in log: when and why the sign-in screen showed, the last 20 on this phone.
+   The four apps share one list (fbAuthLog), each line marked with its app. */
+function authLog(m,x){
+  try{ const a=JSON.parse(localStorage.getItem("fbAuthLog")||"[]");
+    a.push(Object.assign({a:"GYM",t:Date.now(),m:m},x||{}));
+    localStorage.setItem("fbAuthLog",JSON.stringify(a.slice(-20))); }catch(e){}
+}
+let outHand=false;
+function outByHand(why){ outHand=true; authLog(why); window.FB.signOut(); }
+/* The owner's last sign-in: next time the app opens straight from this phone's
+   copy, while Firebase checks the sign-in in the background. Only a clear
+   "signed out" from Firebase shows the sign-in screen, never a slow connection. */
+const LASTUID="g4.lastUid", BOOT_T=Date.now();
+let early=false, authSeen=false;
+async function openEarly(){
+  if(started||!window.FB||("user" in window.FB)) return;
+  const q=new URLSearchParams(location.search); if(q.get("as")||q.get("tpl")) return;
+  let last=null; try{ last=localStorage.getItem(LASTUID); }catch(e){}
+  if(last!==window.FB.OWNER) return;
+  const dev=await Store.readLocal(); if(!dev) return;
+  if(started||("user" in window.FB)) return;
+  early=true; started=true;
+  openLog();
+}
+/* Coming back after the phone closed the app: the same day and exercise as
+   before, if it was left less than 3 hours ago and that day is not closed */
+function navSave(){
+  if(!started||!Store.cloud||Store.noLocal||ACC.mode==="view") return;
+  try{ localStorage.setItem(KEY+".nav",JSON.stringify({h:home?1:0,d:day,o:openId,t:Date.now()})); }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) navSave(); });
+window.addEventListener("pagehide",navSave);
+function navBack(){
+  try{
+    const v=JSON.parse(localStorage.getItem(KEY+".nav")||"null");
+    if(!v||v.h||Date.now()-(+v.t||0)>3*36e5) return;
+    const p=store.program.find(x=>x.id===v.d); if(!p) return;
+    const L=store.days&&store.days[v.d], s=L&&(L.sessions||[]).find(x=>x.date===gymIso());
+    if(s&&s.closed) return;
+    home=false; day=v.d; editing=false; confirmId=null;
+    openId=(v.o&&(p.ex||[]).some(x=>x.id===v.o))?v.o:null;
+    render();
+    const el=document.querySelector('#g4 section.ex.cur'); if(el) el.scrollIntoView({block:"center"});
+  }catch(e){}
+}
+function slowMsg(){
+  const l=$("lgLoad"); if(!l||$("lg").hidden) return;
+  l.textContent="Connection is slow. ";
+  const b=document.createElement("button"); b.type="button"; b.className="lgbtn"; b.style.marginTop="10px"; b.textContent="Try again";
+  b.onclick=function(){ location.reload(); }; l.appendChild(b);
+}
 function showLogin(){
   $("lg").hidden=false; $("lgLoad").hidden=true; $("lgFields").hidden=false;
   /* on iPhone a subscriber may only use the home-screen icon: Safari and the
@@ -7900,7 +7967,7 @@ function gate(title,body,opt){
     (opt.coach?'<button type="button" class="lglink" id="vgCoach">Owner — <b>sign in here</b></button>':'')+
     FOOT;
   $("lg").hidden=true; $("vgate").hidden=false;
-  const o=$("vgOut"); if(o) o.onclick=function(){ o.disabled=true; window.FB.signOut(); };
+  const o=$("vgOut"); if(o) o.onclick=function(){ o.disabled=true; outByHand("btn"); };
   const c=$("vgCoach"); if(c) c.onclick=function(){ $("vgate").hidden=true; $("lg").hidden=false; };
 }
 const P_=t=>'<p class="lgl">'+t+'</p>';
@@ -8009,7 +8076,7 @@ async function startTpl(me,id){
 
 async function startUser(u){
   const uid=u.uid, U="users/"+uid;
-  if(mustInstall()){ window.FB.signOut(); return; }
+  if(mustInstall()){ outByHand("inst"); return; }
   $("lg").hidden=true;
   let prof=null, offline=false;
   try{ prof=await window.FB.getSrv(U); }
@@ -8195,6 +8262,7 @@ async function openLog(o){
   if(!dev) Store.hold=false;
   const baseTs=dev?Store.tsOf(dev):0;
   await API.init();
+  if(!o.view) navBack();
   if(Store.hold){
     try{
       const c=await window.FB.read();
@@ -8212,16 +8280,28 @@ async function openLog(o){
 txLogin();
 instPaint();
 window.addEventListener("fbauth",function(e){
-  if(e.detail) start();
-  else { if(started){ location.reload(); return; } showLogin(); }
+  const u=e.detail;
+  if(!authSeen){ authSeen=true; const s=Math.round((Date.now()-BOOT_T)/1000); if(s>=4) authLog("took",{s:s,e:early?1:0}); }
+  if(u){
+    try{ localStorage.setItem(LASTUID,u.uid); }catch(x){}
+    /* opened early as the owner, but another account is signed in: open again as that one */
+    if(early&&u.uid!==window.FB.OWNER){ location.reload(); return; }
+    start();
+  }else{
+    let last=null; try{ last=localStorage.getItem(LASTUID); localStorage.removeItem(LASTUID); }catch(x){}
+    if(started){ if(!outHand) authLog("gone"); location.reload(); return; }
+    if(last&&!outHand) authLog("start");
+    showLogin();
+  }
 });
 if(window.FB&&("user" in window.FB)){ if(window.FB.user) start(); else showLogin(); }
-setTimeout(function(){ if(!started&&!window.FB) showLogin(); },8000);
-setTimeout(function(){ if(!started&&window.FB&&!("user" in window.FB)){
-  var l=$("lgLoad"); l.textContent="Connection is slow. ";
-  var b=document.createElement("button"); b.type="button"; b.className="lgbtn"; b.style.marginTop="10px"; b.textContent="Try again";
-  b.onclick=function(){ location.reload(); }; l.appendChild(b);
-} },7000);
+/* Firebase loads after this page; as soon as it is there, the owner opens early */
+(function(){ let n=0; const t=setInterval(function(){
+  if(started||++n>100){ clearInterval(t); return; }
+  if(window.FB){ clearInterval(t); openEarly(); }
+},100); })();
+setTimeout(function(){ if(!started&&!window.FB){ authLog("nofb"); slowMsg(); } },8000);
+setTimeout(function(){ if(!started&&window.FB&&!("user" in window.FB)){ authLog("slow"); slowMsg(); } },7000);
 $("lgForm").addEventListener("submit",async function(e){
   e.preventDefault();
   const er=$("lgErr"), btn=$("lgBtn"), em=$("lgEmail").value.trim(), pw=$("lgPass").value; er.hidden=true;
