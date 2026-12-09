@@ -1412,7 +1412,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-1";
+const APP_V="2026.12.10-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -8021,20 +8021,65 @@ function authLog(m,x){
 }
 let outHand=false;
 function outByHand(why){ outHand=true; authLog(why); window.FB.signOut(); }
-/* The owner's last sign-in: next time the app opens straight from this phone's
-   copy, while Firebase checks the sign-in in the background. Only a clear
-   "signed out" from Firebase shows the sign-in screen, never a slow connection. */
+/* The last sign-in: next time the app opens straight from this phone's copy,
+   while Firebase checks the sign-in in the background. Only a clear "signed out"
+   from Firebase shows the sign-in screen, never a slow connection.
+   A client opens early only if the server said yes in the last 3 days, the saved
+   subscription still runs, this is the linked phone and his log is on it; the
+   account is then checked again in the background (verifyEarly). Nothing goes to
+   the account until the log's own check is done (Store.hold). */
 const LASTUID="g4.lastUid", BOOT_T=Date.now();
-let early=false, authSeen=false;
+let early=false, earlyUid=null, authSeen=false;
 async function openEarly(){
   if(started||!window.FB||("user" in window.FB)) return;
   const q=new URLSearchParams(location.search); if(q.get("as")||q.get("tpl")) return;
   let last=null; try{ last=localStorage.getItem(LASTUID); }catch(e){}
-  if(last!==window.FB.OWNER) return;
-  const dev=await Store.readLocal(); if(!dev) return;
+  if(!last) return;
+  if(last===window.FB.OWNER){
+    const dev=await Store.readLocal(); if(!dev) return;
+    if(started||("user" in window.FB)) return;
+    early=true; earlyUid=last; started=true;
+    openLog();
+    return;
+  }
+  if(mustInstall()) return;
+  const c=accLoad(last), now=Date.now();
+  if(!c||!c.key||!(+c.ok>0)||now-(+c.ok)>3*864e5||!(now<+c.until)) return;
+  if(c.role==="coach"&&c.train!==true) return;
+  const key=await keyGet(last); if(key!==c.key) return;
   if(started||("user" in window.FB)) return;
-  early=true; started=true;
-  openLog();
+  KEY="gym4.u."+last;
+  const dev=await Store.readLocal();
+  if(started||("user" in window.FB)||!dev){ if(!started) KEY="gym4"; return; }
+  const U="users/"+last;
+  early=true; earlyUid=last; started=true; $("lg").hidden=true;
+  ACC={mode:"user",uid:last,name:c.name||"",until:+c.until,free:!!c.free,ro:false,vpath:U+"/v/"+key,coachRole:c.role==="coach"};
+  window.FB.setPath(U+"/v/"+key,U+"/v/"+key+"/snap");
+  Store.onDenied=function(){ recheck(true); };
+  paintAcct();
+  openLog({ro:false});
+}
+/* A client opened early: the same account checks startUser makes. Any "no" opens
+   the app again the normal way (which shows the right message), after marking the
+   saved check as stale so it does not open early again. No internet: carry on,
+   as the normal way does. */
+async function verifyEarly(uid){
+  const U="users/"+uid;
+  const again=function(){ const c=accLoad(uid); if(c){ c.ok=0; accSave(uid,c); } location.reload(); };
+  let prof;
+  try{ prof=await window.FB.getSrv(U); }
+  catch(e){ if(e&&e.code==="permission-denied") again(); return; }
+  if(!prof||prof.active!==true) return again();
+  const until=untilOf(prof);
+  if(Date.now()>=until||(prof.role==="coach"&&prof.train!==true)) return again();
+  try{ await window.FB.getSrv(ACC.vpath); }
+  catch(e){ if(e&&e.code==="permission-denied") again(); return; }
+  window.FB.put(U+"/meta/seen",{t:window.FB.now()}).catch(function(){});
+  const c=accLoad(uid)||{};
+  accSave(uid,Object.assign(c,{name:prof.name||"",free:!!prof.free,until:until,role:prof.role||"",train:prof.train===true,ok:Date.now()}));
+  ACC.until=until; ACC.free=!!prof.free; ACC.name=prof.name||""; ACC.coachRole=prof.role==="coach";
+  chkAt=Date.now();
+  if(home) render();
 }
 /* Coming back after the phone closed the app: the same day and exercise as
    before, if it was left less than 3 hours ago and that day is not closed */
@@ -8290,7 +8335,8 @@ async function startUser(u){
     }
     await pullHold(uid,key);
     window.FB.put(U+"/meta/seen",{t:window.FB.now()}).catch(function(){});
-    accSave(uid,{name:prof.name||"",free:!!prof.free,until:until,key:key,role:prof.role||"",train:prof.train===true});
+    /* ok: when the server last said yes - a fast open (openEarly) needs it to be recent */
+    accSave(uid,{name:prof.name||"",free:!!prof.free,until:until,key:key,role:prof.role||"",train:prof.train===true,ok:Date.now()});
   }else if(!key) return gateNet();
   ACC={mode:"user",uid:uid,name:prof.name||"",until:until,free:!!prof.free,ro:ro,vpath:U+"/v/"+key,coachRole:prof.role==="coach"};
   KEY="gym4.u."+uid;
@@ -8459,8 +8505,9 @@ window.addEventListener("fbauth",function(e){
   if(!authSeen){ authSeen=true; const s=Math.round((Date.now()-BOOT_T)/1000); if(s>=4) authLog("took",{s:s,e:early?1:0}); }
   if(u){
     try{ localStorage.setItem(LASTUID,u.uid); }catch(x){}
-    /* opened early as the owner, but another account is signed in: open again as that one */
-    if(early&&u.uid!==window.FB.OWNER){ location.reload(); return; }
+    /* opened early, but another account is signed in: open again as that one */
+    if(early&&u.uid!==earlyUid){ location.reload(); return; }
+    if(early&&earlyUid!==window.FB.OWNER){ verifyEarly(u.uid); return; }
     start();
   }else{
     let last=null; try{ last=localStorage.getItem(LASTUID); localStorage.removeItem(LASTUID); }catch(x){}
