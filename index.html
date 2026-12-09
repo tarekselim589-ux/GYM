@@ -498,6 +498,28 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
     align-items:center;justify-content:center;color:#3B2A07;font-weight:900;font-size:13px}
   #g4 .dlck.on{background:var(--amber);border-color:var(--amber)}
   #g4 .dlpk.off .dln,#g4 .dlpk.off>span:last-child{opacity:.45}
+  /* drop sets: smaller rose rows, right under the set they belong to */
+  #g4 .drow{display:grid;grid-template-columns:18px 1fr 1fr 22px;gap:8px;align-items:center;
+    margin-inline-start:14px;margin-top:-3px}
+  #g4 .drow .n{color:#EAAB9F;font-size:13px;font-weight:800;text-align:center}
+  #g4 .drow .field input{padding:11px 40px 11px 11px;font-size:18px;color:#F6CFC6;box-shadow:none;
+    background:rgba(234,171,159,.10);border:1px dashed rgba(234,171,159,.55)}
+  #g4[dir=rtl] .drow .field input{padding:11px 11px 11px 40px}
+  #g4 .drow .field.has input{background:linear-gradient(180deg,#80595F,#704D55);border:1px solid rgba(234,171,159,.55);color:#FFFFFF}
+  #g4 .drow .field input::placeholder{color:rgba(234,171,159,.6)}
+  #g4 .drow .field input.tf::placeholder{font-size:12px;font-weight:600;letter-spacing:0}
+  #g4 .drow .field.has .unit{color:#F6CFC6;background:rgba(0,0,0,.22)}
+  #g4 .drend{margin-bottom:5px}
+  #g4 .drb{flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.6px;border-radius:6px;padding:1px 6px;
+    background:rgba(234,171,159,.2);color:#F6CFC6;border:1px solid rgba(234,171,159,.55);align-self:center}
+  #g4 .drt{color:#EAAB9F;white-space:nowrap}
+  #g4 .rowq .drl{display:block;margin-top:3px;margin-inline-start:auto;max-width:170px;white-space:normal;text-align:end;line-height:1.5}
+  #g4 .dred{margin:2px 0 11px}
+  #g4 .dred label{display:block;color:var(--muted);font-size:11px;margin:9px 0 4px}
+  #g4 .drseg{display:flex;gap:6px}
+  #g4 .drseg button{flex:1;min-width:0;background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;
+    padding:10px 4px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  #g4 .drseg button.on{background:rgba(234,171,159,.2);border-color:rgba(234,171,159,.65);color:#F6CFC6}
   /* supersets: a violet frame around the two linked exercises */
   #g4 .ssg{margin:10px 0;border-radius:15px;padding:4px 6px 1px;
     background:linear-gradient(180deg,rgba(199,155,242,.13),rgba(199,155,242,.05));border:1px solid rgba(199,155,242,.42)}
@@ -1412,7 +1434,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-2";
+const APP_V="2026.12.10-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1996,6 +2018,7 @@ function sessAny(s){
   if(s.closed) return true;
   if(Array.isArray(s.skip)&&s.skip.length) return true;
   const ex=s.ex||{};
+  if(s.dr&&Object.keys(s.dr).some(k=>Object.keys(s.dr[k]||{}).some(i=>drRows(s,k,i).some(filled)))) return true;
   return Object.keys(ex).some(k=>(ex[k]||[]).some(x=>x&&(half(x[0])||half(x[1]))));
 }
 /* Opening a day used to file a session row there and then, so just looking at
@@ -2035,8 +2058,8 @@ function prevFor(exId){
     if(!x||x.date>=t) continue;
     const sets=x.ex&&x.ex[exId];
     if(!(sets&&sets.some(filled))) continue;
-    if(dlMarked(x,exId)){ if(!light) light={date:x.date,sets:sets}; continue; }
-    return {date:x.date,sets:sets};
+    if(dlMarked(x,exId)){ if(!light) light={date:x.date,sets:sets,s:x}; continue; }
+    return {date:x.date,sets:sets,s:x};
   }
   return light;
 }
@@ -3029,6 +3052,150 @@ function ssClean(p){
   });
   (Array.isArray(p.bench)?p.bench:[]).forEach(b=>{ if(b) delete b.ss; });
 }
+/* Drop sets: e.drop={on,n,p} on an exercise - on: 1, 2 or "all" (which of its last
+   sets carry drops), n: 1 or 2 drops after each, p: how much lighter (%).
+   What he lifts is filed apart from the sets, in s.dr[exId][set]=[[kg,reps],...],
+   so Next, PRs, the stall check and the weekly sets never see a drop.
+   A third value "a" = the app wrote the weight and he has not touched the row, so
+   it follows its set when that weight is changed. */
+const DR_PCT=[20,25,30];
+function dropOf(e){
+  const d=e&&e.drop; if(!d||typeof d!=="object") return null;
+  const on=d.on==="all"?"all":(+d.on===1||+d.on===2)?+d.on:0;
+  return on?{on:on,n:+d.n===2?2:1,p:DR_PCT.indexOf(+d.p)>=0?+d.p:25}:null;
+}
+function drRows(s,id,i){ const o=s&&s.dr&&s.dr[id], a=o&&o[i]; return Array.isArray(a)?a:[]; }
+/* how many drops set i owes today; a deload week owes none */
+function dropN(e,i){
+  const d=dropOf(e); if(!d||dlFor(e.id)) return 0;
+  return (d.on==="all"||i>=(+e.s||0)-d.on)?d.n:0;
+}
+/* rows to draw: what it owes, plus anything already written */
+function dropShow(s,e,i){
+  let k=dropN(e,i);
+  drRows(s,e.id,i).forEach((x,j)=>{ if(x&&(half(x[0])||half(x[1]))&&j>=k) k=j+1; });
+  return k;
+}
+/* p% lighter, on the nearest weight the machine has, and always below w */
+function dropW(L,w,p){
+  w=+w; if(!isFinite(w)||w<=0) return 0;
+  let v=latSnap(L,w*(1-p/100));
+  if(!(v<w)) v=dlW(L,w,p);
+  return (v>0&&v<w)?v:0;
+}
+/* the rows he has not touched follow the set above them */
+function dropAuto(e,s,i){
+  const d=dropOf(e), R=drRows(s,e.id,i); if(!R.length) return;
+  const L=latOf(e,day), p=d?d.p:25;
+  let w=((s.ex||{})[e.id]||[])[i]; w=w?w[0]:"";
+  R.forEach(x=>{
+    const v=dropW(L,w,p);
+    if(x[2]==="a") x[0]=v?String(v):"";
+    w=half(x[0])?x[0]:v;
+  });
+}
+/* Fill: the drop weights from today's weights, the reps from last time's same drop */
+function dropFill(e,s,ps){
+  const d=dropOf(e); if(!d) return;
+  const L=latOf(e,day), arr=s.ex[e.id]||[];
+  arr.forEach((a,i)=>{
+    const n=dropN(e,i); if(!n||!filled(a)) return;
+    let w=a[0];
+    for(let j=0;j<n;j++){
+      const old=drRows(s,e.id,i)[j];
+      if(old&&(half(old[0])||half(old[1]))&&old[2]!=="a"){ w=old[0]; continue; }
+      const v=dropW(L,w,d.p); if(!v) break;
+      const q=drRows(ps,e.id,i)[j];
+      dropRow(s,e.id,i,j).splice(0,3,String(v),filled(q)?String(q[1]):"","a");
+      w=v;
+    }
+  });
+}
+/* the row itself, made when it is not there yet */
+function dropRow(s,id,i,j){
+  if(!s.dr||typeof s.dr!=="object"||Array.isArray(s.dr)) s.dr={};
+  const o=s.dr[id]=s.dr[id]||{}, a=o[i]=Array.isArray(o[i])?o[i]:[];
+  while(a.length<=j) a.push(["","",""]);
+  return a[j];
+}
+function dropTidy(s,id){
+  const o=s.dr&&s.dr[id]; if(!o) return;
+  Object.keys(o).forEach(i=>{ if(!drRows(s,id,i).some(x=>half(x[0])||half(x[1])||x[2])) delete o[i]; });
+  if(!Object.keys(o).length) delete s.dr[id];
+  if(!Object.keys(s.dr).length) delete s.dr;
+}
+const dropKg=(s,id,i)=>drRows(s,id,i).filter(filled).map(x=>"\u2193"+x[0]+"\u00d7"+x[1]);
+/* every drop of the exercise that session, set by set */
+function dropAll(s,id){
+  const o=s&&s.dr&&s.dr[id]; if(!o) return [];
+  return Object.keys(o).sort((a,b)=>a-b).reduce((L,i)=>L.concat(dropKg(s,id,i)),[]);
+}
+const dropHtml=L=>L.length?'<span class="drt ltr">'+esc(L.join(" "))+'</span>':"";
+const dropLine=(s,id)=>{ const L=dropAll(s,id);
+  return L.length?'<span class="drl ltr">'+L.map(x=>'<span class="drt">'+esc(x)+'</span>').join(" ")+'</span>':""; };
+/* the target says it too: 3 x 8-12 . last 2 x2 */
+function dropTag(e){
+  const d=dropOf(e); if(!d||dlFor(e.id)) return "";
+  return " \u00b7 <bdi>"+(d.on==="all"?tr("all","الكل"):d.on===2?tr("last 2","آخر 2"):tr("last","آخر ست"))+"</bdi>"+(d.n>1?" \u00d72":"")+"\u2193";
+}
+/* the three choices in Edit */
+function dropEdit(e,i){
+  const d=dropOf(e);
+  if(!d&&e.m==="cardio") return "";
+  const seg=(k,cur,list)=>'<div class="drseg">'+list.map(x=>
+    '<button type="button" class="'+(cur===x[0]?"on":"")+'" onclick="GYM4.dropSet('+i+',\''+k+'\',\''+x[0]+'\')">'+x[1]+'</button>').join("")+'</div>';
+  let h='<div class="dred"><label>'+tr("Drop sets on","دروب سيت على")+'</label>'+
+    seg("on",d?d.on:0,[[0,tr("Off","مقفول")],[1,tr("Last set","آخر ست")],[2,tr("Last 2","آخر 2")],["all",tr("All sets","كل الستات")]]);
+  if(d){
+    const pr=prevFor(e.id), W=pr?pr.sets.filter(filled).map(x=>+x[0]).filter(x=>isFinite(x)&&x>0):[];
+    const w=W.length?Math.max.apply(null,W):80, L=latOf(e,day), a=dropW(L,w,d.p), b=d.n>1?dropW(L,a,d.p):0;
+    h+='<label>'+tr("Drops after each of them","كام دروب بعد كل واحدة")+'</label>'+
+      seg("n",d.n,[[1,tr("1 drop","دروب واحد")],[2,tr("2 drops","2 دروب")]])+
+      '<label>'+tr("Lower the weight by","نزّل الوزن")+'</label>'+
+      seg("p",d.p,DR_PCT.map(v=>[v,v+"%"]))+
+      '<div class="rungn">'+tr("Right after the set, no rest: lower the weight "+d.p+"% and go again until you fail.",
+        "بعد الست على طول من غير راحة: نزّل الوزن "+d.p+"% وكمّل لحد ما تفصل.")+
+        (a?' <span class="ltr">'+w+" kg \u2192 "+a+(b?" \u2192 "+b:"")+'</span>':'')+'</div>';
+  }
+  return h+'</div>';
+}
+/* the rows under set i. base = the weight above them, typed or hinted */
+function dropView(e,ei,i,s,pv,base){
+  const n=dropShow(s,e,i); if(!n) return "";
+  const d=dropOf(e), p=d?d.p:25, L=latOf(e,day), R=drRows(s,e.id,i);
+  let h="", w=base;
+  for(let j=0;j<n;j++){
+    const x=R[j]||["",""], v=dropW(L,w,p), q=drRows(pv,e.id,i)[j], r=filled(q)?String(q[1]):"";
+    const has=k=>half(x[k])&&x[k]!=="";
+    h+='<div class="drow'+(j===n-1?" drend":"")+'" id="g4d-'+ei+'-'+i+'-'+j+'"><span class="n">\u2193</span>'+
+      '<div class="field'+(has(0)?" has":"")+'"><input type="text" inputmode="decimal" value="'+esc(has(0)?x[0]:"")+'"'+
+        ' placeholder="'+(v||"")+'" oninput="GYM4.logDrop('+ei+','+i+','+j+',0,this.value)"'+
+        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' drop '+(j+1)+' weight"><span class="unit">kg</span></div>'+
+      '<div class="field'+(has(1)?" has":"")+'"><input type="text" inputmode="numeric"'+(r?'':' class="tf"')+' value="'+esc(has(1)?x[1]:"")+'"'+
+        ' placeholder="'+(r?esc(r):tr("to failure","لحد ما تفصل"))+'" oninput="GYM4.logDrop('+ei+','+i+','+j+',1,this.value)"'+
+        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' drop '+(j+1)+' reps"><span class="unit">rep</span></div>'+
+      '<span></span></div>';
+    w=has(0)?x[0]:v;
+  }
+  return h;
+}
+/* while he types: the hints and the untouched weights below, without a redraw */
+function dropSync(e,ei,i,s){
+  const row=$("g4r-"+ei+"-"+i); if(!row) return;
+  const d=dropOf(e), p=d?d.p:25, L=latOf(e,day), R=drRows(s,e.id,i), a0=row.querySelector("input");
+  let w=a0.value!==""?a0.value:a0.placeholder;
+  for(let j=0;;j++){
+    const el=$("g4d-"+ei+"-"+i+"-"+j); if(!el) return;
+    const x=R[j]||["",""], v=dropW(L,w,p);
+    el.querySelectorAll("input").forEach((t,k)=>{
+      const val=half(x[k])?String(x[k]):"";
+      if(k===0) t.placeholder=v||"";
+      if(t!==document.activeElement&&t.value!==val) t.value=val;
+      t.parentElement.classList.toggle("has",t.value!=="");
+    });
+    w=half(x[0])?x[0]:v;
+  }
+}
 /* A new account (admin marks it askLang) picks its language before anything
    else. Accounts made before this never see it and stay on Mix. */
 function langAsk(){
@@ -3280,6 +3447,10 @@ function dayGaps(){
       hard.push({ei:ei,si:i,id:e.id,n:e.n,
         why:w?"weight written, reps empty":r?"reps written, weight empty":"both boxes empty"});
     }
+    /* a drop he did not do is fine; reps without their weight are a forgotten number */
+    for(let i=0,n=dlRows(a,e);i<n;i++) drRows(s,e.id,i).forEach((x,j)=>{
+      if(x&&half(x[1])&&!half(x[0])) hard.push({ei:ei,si:i,dj:j,id:e.id,n:e.n,why:"reps written, weight empty"});
+    });
   });
   return {hard:hard,soft:soft};
 }
@@ -3578,11 +3749,11 @@ function miniView(e,ei,s,tag){
     return '<section class="ex cmp" style="--mc:'+mcol(e)+'" '+open+'>'+
       '<div class="done"><span class="dn">✓</span>'+(tag?'<span class="sslab">'+tag+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
       (isPRex(s,e.id)?'<span class="prb">'+tr("PR","رقم قياسي")+'</span>':'')+
-      '<span class="res">'+res+'</span></div></section>';
+      '<span class="res">'+res+(dropAll(s,e.id).length?' <span class="drt ltr">+'+dropAll(s,e.id).length+'\u2193</span>':'')+'</span></div></section>';
   }
   return '<section class="ex pend" style="--mc:'+mcol(e)+'" '+open+'>'+
     '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">'+(ei+1)+'</span>')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
-    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg ltr">'+dlSets(e)+' × '+esc(e.r)+'</span></div></section>';
+    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg ltr">'+dlSets(e)+' × '+esc(e.r)+(dropOf(e)&&!dlFor(e.id)?' <span class="drt">\u2193</span>':'')+'</span></div></section>';
 }
 
 /* ---------- the bar that ends the day ---------- */
@@ -3610,7 +3781,7 @@ function closedView(p,s){
     const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
                   :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
     return '<div class="rowq">'+(isPRex(s,e.id)?'<span class="prb">'+tr("PR","رقم قياسي")+'</span>':'')+
-      '<span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+'</span></div>';
+      '<span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+dropLine(s,e.id)+'</span></div>';
   }).join("");
   const did=sessSets(s);
   return '<div class="locked'+(did?'':' none')+'"><div class="hl2"><span>'+(did?'✓':'—')+'</span>'+
@@ -3792,8 +3963,8 @@ function logView(e,ei,pv,s,tag){
   const pr=prevFor(e.id);
   const ps=pr?pr.sets:null;
   const chips=ps
-    ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+'</span>'+ps.filter(filled)
-        .map(x=>'<span class="chip">'+esc(x[0])+'kg × '+esc(x[1])+(x[2]?' @'+esc(x[2]):'')+'</span>').join("")
+    ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+'</span>'+ps.map((x,i)=>{ const dk=dropHtml(dropKg(pr.s,e.id,i));
+        return filled(x)?'<span class="chip'+(dk?' ltr':'')+'">'+esc(x[0])+'kg × '+esc(x[1])+(x[2]?' @'+esc(x[2]):'')+(dk?' '+dk:'')+'</span>':""; }).join("")
     : '<span class="none">'+tr('No previous log for this exercise','مفيش تسجيل قبل كده للتمرين ده')+'</span>';
 
   // series excluding today, for suggestions
@@ -3834,14 +4005,16 @@ function logView(e,ei,pv,s,tag){
       '<input type="text" inputmode="numeric" step="1" value="'+esc(c[1]||"")+'"'+
         ' placeholder="'+(dr!==null?esc(dr):p?esc(p[1]):"")+'" oninput="GYM4.log('+ei+','+i+',1,this.value)"'+
         ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">rep</span></div>'+
-      '<span class="mark" data-state="'+(dw!==null?"":mark(c,p))+'">▲</span></div>';
+      '<span class="mark" data-state="'+(dw!==null?"":mark(c,p))+'">▲</span></div>'+
+      dropView(e,ei,i,s,pr?pr.s:null,half(c[0])?c[0]:dw!==null?dw:p?p[0]:"");
   }
   return '<section class="ex cur" style="--mc:'+mcol(e)+'">'+
     '<span class="tagm">'+esc(musName(e.m))+'</span>'+
     (isPRex(s,e.id)?'<span class="prb hd">'+tr("PR","رقم قياسي")+'</span>':'')+
     '<div class="ex-head">'+(tag?'<span class="sslab">'+tag+'</span>':'')+(dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+
+    (dropTag(e)?'<span class="drb">'+tr("DROP","دروب")+'</span>':'')+
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
-    '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+'</span></div>'+
+    '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+cue+
     '<div class="sets">'+rows+'</div>'+rtBtn(e)+
@@ -3933,6 +4106,7 @@ function editView(e,i,total,tag){
     '<div class="egrid">'+
       '<div><label>'+tr("Rest timer","عداد الراحة")+'</label><input type="text" inputmode="numeric" value="'+(+e.rt>0?rtFmt(+e.rt):"")+'" placeholder="'+tr("off · e.g. 90 or 1:30","مقفول · مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
     '</div>'+
+    dropEdit(e,i)+
     '<div class="egrid two">'+
       '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
       '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
@@ -5234,7 +5408,7 @@ function finishBody(){
     const w=a[0][0], same=a.every(x=>x[0]===w);
     const res=same?'<b>'+esc(w)+'</b>kg × '+a.map(x=>esc(x[1])).join(",")
                   :a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
-    return '<div class="rowq"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+'</span></div>';
+    return '<div class="rowq"><span class="nm">'+esc(exName(e.n))+'</span><span class="rs">'+res+dropLine(s,e.id)+'</span></div>';
   }).join("");
 
   return '<div class="fin">'+ring+vs+grid+pr+
@@ -5251,8 +5425,8 @@ function gapBody(){
       (g.hard.length===1?tr("One set is still empty","ست واحد لسه فاضي"):tr(g.hard.length+" sets are still empty",g.hard.length+" ستات لسه فاضيين"))+'</div>'+
       '<div class="s">'+tr("The day cannot close while a number is missing. Tap a line to go straight to it.","اليوم مش هيتقفل وفي رقم ناقص. دوس على السطر يوديك عليه.")+'</div></div>'+
       g.hard.map(x=>'<div class="gapr"><span class="ic">!</span><div class="tx"><b>'+esc(exName(x.n))+'</b>'+
-        '<i>'+tr('Set ','ست ')+(x.si+1)+' — '+esc(isAR()?({"weight written, reps empty":"الوزن مكتوب، العدّات فاضية","reps written, weight empty":"العدّات مكتوبة، الوزن فاضي","both boxes empty":"الاتنين فاضيين"})[x.why]||x.why:x.why)+'</i></div>'+
-        '<button class="go" onclick="GYM4.gapGo('+x.ei+','+x.si+')">'+tr("Go","روح")+'</button></div>').join("")+
+        '<i>'+tr('Set ','ست ')+(x.si+1)+(x.dj!==undefined?' \u2193'+(x.dj+1):'')+' — '+esc(isAR()?({"weight written, reps empty":"الوزن مكتوب، العدّات فاضية","reps written, weight empty":"العدّات مكتوبة، الوزن فاضي","both boxes empty":"الاتنين فاضيين"})[x.why]||x.why:x.why)+'</i></div>'+
+        '<button class="go" onclick="GYM4.gapGo('+x.ei+','+x.si+(x.dj!==undefined?','+x.dj:'')+')">'+tr("Go","روح")+'</button></div>').join("")+
       '</div>';
   }
   if(g.soft.length){
@@ -5361,6 +5535,7 @@ function cleanStore(){
       ss.forEach(s=>{
         if(!s||typeof s!=="object") return;
         if(s.ex&&s.ex[old]){ s.ex[nw]=s.ex[old]; delete s.ex[old]; }
+        if(s.dr&&s.dr[old]){ s.dr[nw]=s.dr[old]; delete s.dr[old]; }
         if(Array.isArray(s.skip)) s.skip=s.skip.map(x=>x===old?nw:x);
         if(s.dl&&Array.isArray(s.dl.x)) s.dl.x=s.dl.x.map(x=>x===old?nw:x);
       });
@@ -5907,7 +6082,8 @@ function mergeIn(d){
         if(!cs){ dst.sessions.push(clone(is)); n.sessions++; n.sets+=Object.keys(is.ex||{}).length; return; }
         cs.ex=cs.ex||{};
         Object.keys(is.ex||{}).forEach(id=>{
-          if(!(id in cs.ex)){ cs.ex[id]=clone(is.ex[id]); n.sets++; }
+          if(!(id in cs.ex)){ cs.ex[id]=clone(is.ex[id]); n.sets++;
+            if(is.dr&&is.dr[id]&&!(cs.dr&&cs.dr[id])){ cs.dr=cs.dr||{}; cs.dr[id]=clone(is.dr[id]); } }
         });
       });
       dst.sessions.sort((a,b)=>a.date<b.date?-1:1);
@@ -6132,11 +6308,11 @@ const API={
     if(did) fsheet("Session complete",esc(plan().day)+" · "+esc(plan().label)+" · "+fmt(s.date),"",finishBody());
   },
   reopenDay(){ const s=todaySess(); delete s.closed; save(); render(); },
-  gapGo(ei,si){
+  gapGo(ei,si,dj){
     const e=plan().ex[ei]; if(!e) return;
     closeAll();
     openId=e.id; render();
-    const row=$("g4r-"+ei+"-"+si);
+    const row=$(dj===undefined?"g4r-"+ei+"-"+si:"g4d-"+ei+"-"+si+"-"+dj);
     if(row){
       row.scrollIntoView({block:"center"});
       const ins=row.querySelectorAll("input");
@@ -6169,6 +6345,7 @@ const API={
       while(arr[i].length<3) arr[i].push("");
       arr[i][0]=String(x.w); arr[i][1]=String(x.r);
     });
+    dropFill(e,s,pr.s);
     dlMark(s,e.id);
     stamp(s);
     /* stay on this exercise so he can edit what was just written; he moves on
@@ -6184,8 +6361,12 @@ const API={
     arr[si][f]=val;
     if(!arr.some(x=>x[0]!==""||x[1]!=="")) delete s.ex[e.id];
     else dlMark(s,e.id);
+    /* the drops follow their set, and the exercise stays open for them */
+    if(f===0) dropAuto(e,s,si);
+    if(dropN(e,si)) openId=e.id;
     stamp(s);
     save();
+    dropSync(e,ei,si,s);
     /* the same lookup logView draws the row from, so the arrow cannot disagree
        with the chips above it */
     const pr0=prevFor(e.id);
@@ -6208,6 +6389,26 @@ const API={
     const done=p.ex.filter(x=>exDone(s,x)).length, mins=sessMins(s);
     $("g4h2").textContent=fmt(gymIso())+" · "+tr(done+" of "+p.ex.length+" exercises",done+" من "+p.ex.length+" تمارين")+
       (mins?" · "+mins+tr(" min"," دقيقة"):"");
+  },
+
+  logDrop(ei,si,j,f,val){
+    const e=plan().ex[ei], s=todaySess(); if(!e) return;
+    const x=dropRow(s,e.id,si,j);
+    while(x.length<3) x.push("");
+    x[f]=val; x[2]="";
+    if(f===0) dropAuto(e,s,si);
+    dropTidy(s,e.id);
+    openId=e.id;
+    stamp(s);
+    save();
+    dropSync(e,ei,si,s);
+  },
+  dropSet(i,k,v){
+    const e=plan().ex[i]; if(!e) return;
+    const d=dropOf(e)||{on:0,n:1,p:25};
+    d[k]=v==="all"?"all":+v;
+    if(d.on) e.drop=d; else delete e.drop;
+    save(); render();
   },
 
   set(i,key,val){
@@ -6543,7 +6744,7 @@ const API={
     const p=plan(), B=benchOf(p);
     const j=B.findIndex(x=>x.id===id);
     if(j>=0){
-      logs(day).sessions.forEach(ss=>{ if(ss.ex) delete ss.ex[id]; });
+      logs(day).sessions.forEach(ss=>{ if(ss.ex) delete ss.ex[id]; if(ss.dr){ delete ss.dr[id]; if(!Object.keys(ss.dr).length) delete ss.dr; } });
       B.splice(j,1);
     }
     confirmId=null; save(); render();
@@ -7515,8 +7716,10 @@ const API={
     const S=exSeries(day,e.id);
     const rows=logs(day).sessions.slice().reverse().map(s=>{
       const sets=s.ex&&s.ex[e.id]; if(!sets) return "";
-      const txt=sets.filter(filled).map(x=>x[0]+"×"+x[1]+(x[2]?" @"+x[2]:"")).join("   ");
-      return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+'</span><span class="v">'+esc(txt)+'</span></div>':"";
+      const txt=sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,e.id,i));
+        const t=filled(x)?esc(x[0]+"×"+x[1]+(x[2]?" @"+x[2]:"")):"";
+        return t||dk?'<span class="ltr">'+t+(t&&dk?" ":"")+dk+'</span>':""; }).filter(Boolean).join("   ");
+      return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+'</span><span class="v">'+txt+'</span></div>':"";
     }).filter(Boolean).join("");
     let top="";
     if(S.length){
