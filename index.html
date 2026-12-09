@@ -385,6 +385,43 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4lang button small{display:block;font-size:12.5px;font-weight:500;color:#A9C1CD;margin-top:2px}
   #g4lang button:first-of-type{background:#4CDCD6;color:#0A3B39;border-color:#4CDCD6}
   #g4lang button:first-of-type small{color:#0A3B39}
+  /* first food setup (dietAsk) */
+  #g4diet{position:fixed;inset:0;z-index:119;background:#1D3B4C;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(env(safe-area-inset-top,0px) + 26px) 20px calc(env(safe-area-inset-bottom,0px) + 30px);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;color:#F1F7F9;box-sizing:border-box}
+  #g4diet .dsin{max-width:420px;margin:0 auto}
+  #g4diet h2{margin:6px 0 4px;font-size:23px;text-align:center}
+  #g4diet .dssub{margin:0 0 14px;color:#A9C1CD;text-align:center;font-size:13.5px;line-height:1.5}
+  #g4diet .dslbl{display:block;color:#A9C1CD;font-size:12px;font-weight:700;margin:16px 0 7px}
+  #g4diet .dsseg{display:grid;gap:8px}
+  #g4diet .dsseg.two{grid-template-columns:1fr 1fr}
+  #g4diet .dsseg.three{grid-template-columns:1fr 1fr 1fr}
+  #g4diet .dso{padding:12px 8px;border-radius:12px;border:1px solid #386E88;background:rgba(47,90,114,.55);color:#F1F7F9;
+    font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;text-align:center}
+  #g4diet .dso small{display:block;font-size:11.5px;font-weight:500;color:#A9C1CD;margin-top:2px}
+  #g4diet .dso.on{background:#4CDCD6;color:#0A3B39;border-color:#4CDCD6}
+  #g4diet .dso.on small{color:#0A3B39}
+  #g4diet .dsseg.act .dso{text-align:start;padding:11px 13px}
+  #g4diet .dsnums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+  #g4diet .dsnums.one{grid-template-columns:1fr;max-width:140px;margin-top:0}
+  #g4diet .dsf input{width:100%;box-sizing:border-box;background:#234458;border:1px solid #386E88;border-radius:12px;padding:12px 8px;
+    font-family:inherit;font-size:21px;font-weight:800;color:#F1F7F9;text-align:center}
+  #g4diet .dsf input::placeholder{color:#5f8396}
+  #g4diet .dsf>span{display:block;text-align:center;font-size:11px;color:#A9C1CD;margin-top:4px}
+  #g4diet .dsgo{display:block;width:100%;margin-top:20px;padding:15px;border-radius:14px;border:0;background:#4CDCD6;color:#0A3B39;
+    font-family:inherit;font-size:17px;font-weight:800;cursor:pointer}
+  #g4diet .dsgo:disabled{background:#2f5a72;color:#7fa0b1;cursor:default}
+  #g4diet .dsmiss{font-size:12px;color:#ECB053;text-align:center;margin:8px 0 0;min-height:16px}
+  #g4diet .dsbig{margin:18px 0 4px;text-align:center}
+  #g4diet .dsbig b{display:block;font-size:58px;font-weight:900;color:#4CDCD6;letter-spacing:-1px;line-height:1.05}
+  #g4diet .dsbig>span{color:#A9C1CD;font-size:14px}
+  #g4diet .dstg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px;text-align:center}
+  #g4diet .dstg div{background:#274C61;border:1px solid #386E88;border-radius:12px;padding:12px 2px}
+  #g4diet .dstg b{display:block;font-size:22px}
+  #g4diet .dstg div>span{font-size:12px;color:#A9C1CD}
+  #g4diet .dswhy{margin-top:16px;padding:13px 14px;border-radius:13px;background:#234458;border:1px solid #386E88;font-size:13px;line-height:1.7;color:#A9C1CD}
+  #g4diet .dswhy b{color:#F1F7F9}
+  #g4diet .dsback{display:block;margin:12px auto 0;background:none;border:0;color:#A9C1CD;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
   /* rest timer button; running, it fills left to right */
   #g4 .rtbtn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px dashed var(--line);
     background:transparent;color:var(--muted);font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
@@ -1375,7 +1412,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.09-6";
+const APP_V="2026.12.10-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2290,6 +2327,14 @@ function planBurn(){
     return {v:c.maint, src:"own", typed:typed, measured:c.maint, ready:true};
   return {v:typed, src:"typed", typed:typed, measured:c.ok?c.maint:0, ready:!!c.ok};
 }
+/* Protein is counted on a weight that makes sense for his height: past a BMI of
+   30 the extra kilos are not muscle, so it counts the weight at a BMI of 27.
+   Without a height, or below 30, it is his weight as before. */
+function protKg(kg,h){
+  if(!(h>=120&&h<=230)||!(kg>0)) return kg;
+  const m2=Math.pow(h/100,2);
+  return kg/m2>30?Math.min(kg,27*m2):kg;
+}
 function planCalc(){
   const kg=curKg(), goal=planGoal(), B=planBurn();
   let rate=+(store.diet||{}).rate;
@@ -2300,7 +2345,7 @@ function planCalc(){
   if(!B.v){ out.warn="burn"; return out; }
   if(!kg){ out.warn="weigh"; return out; }
   out.kcal=Math.round((B.v+dir*rate*7700/7)/10)*10;
-  out.p=Math.round(kg*out.ppk/5)*5;
+  out.p=Math.round(protKg(kg,+store.height||0)*out.ppk/5)*5;
   out.f=Math.round(kg*(goal==="lose"?0.8:1.0));
   out.b=Math.round((out.kcal-out.p*4-out.f*9)/4);
   out.ok=true;
@@ -2996,6 +3041,113 @@ function langAsk(){
   document.body.appendChild(w);
 }
 
+/* ---- first food setup ----
+   A client still on the starting targets (2450 / 190 / 70 / 265, never changed:
+   every new account, and older ones nobody set up) answers a few questions right
+   after the language, and is told his number. It cannot be skipped. The estimate
+   (Mifflin-St Jeor x activity) becomes his typed burn; after 10 days of logging,
+   the Plan screen's own measured burn takes over as before. */
+const DS={step:1};
+const DACT=[[1.2,"No training","مش بتمرن","Mostly sitting","قاعد أغلب اليوم"],
+  [1.375,"2-3 training days","2-3 أيام تمرين","Desk job","وشغلي قاعد"],
+  [1.55,"4-5 training days","4-5 أيام تمرين","Or an active job","أو شغل فيه حركة"],
+  [1.725,"6+ training days","6 أيام أو أكتر","Or a physical job","أو شغل بمجهود"]];
+const dtr=(en,ar)=>LANG==="en"?en:ar;
+function dietDefault(){ const d=store.diet||{}, s=seedDiet(); return +d.k===s.k&&+d.p===s.p&&+d.f===s.f&&+d.b===s.b; }
+function dietNeeds(){ return ACC.mode==="user"&&!Store.readonly&&!!store&&!!store.program&&!store.askLang&&!store.dietSet&&dietDefault(); }
+function dietAsk(){
+  const el=$("g4diet");
+  if(!dietNeeds()){ if(el) el.remove(); return; }
+  if(el||$("g4lang")) return;
+  const w=document.createElement("div"); w.id="g4diet"; document.body.appendChild(w);
+  if(!DS.h&&+store.height) DS.h=String(+store.height);
+  if(!DS.w&&curKg()) DS.w=String(curKg());
+  dsDraw();
+}
+/* each answer checked on its own, so the message says which one to fix */
+function dsBad(){
+  const a=+DS.age, h=+DS.h, w=+DS.w, t=String(DS.t||"").trim();
+  if(!DS.sex||!DS.age||!DS.h||!DS.w||!DS.act||!DS.goal) return dtr("Answer every question first","جاوب على كل الأسئلة الأول");
+  if(!(a>=12&&a<=80)) return dtr("Check your age","اتأكد من السن");
+  if(!(h>=120&&h<=230)) return dtr("Check your height, in cm","اتأكد من الطول بالسنتيمتر");
+  if(!(w>=30&&w<=250)) return dtr("Check your weight, in kg","اتأكد من الوزن بالكيلو");
+  if(t&&DS.goal!=="hold"){
+    const v=+t.replace(",",".");
+    if(!(v>=30&&v<=250)) return dtr("Check the weight you want to reach","اتأكد من الوزن اللي عايز توصله");
+    if(DS.goal==="lose"&&v>=w) return dtr("To lose fat, the goal weight must be under your weight","في التنشيف الوزن اللي عايز توصله لازم يكون أقل من وزنك");
+    if(DS.goal==="gain"&&v<=w) return dtr("To build, the goal weight must be over your weight","في التضخيم الوزن اللي عايز توصله لازم يكون أكتر من وزنك");
+  }
+  return "";
+}
+/* the same sums as the Plan screen; a pace that leaves under 1200 kcal or under
+   80 g carbs is slowed, and 1200 kcal is the floor */
+function dsCalc(){
+  const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal, ppk=planPpk();
+  const burn=Math.round((10*w+6.25*h-5*a+(DS.sex==="f"?-161:5))*DS.act/10)*10;
+  const dir=goal==="gain"?1:goal==="lose"?-1:0;
+  const rates=goal==="gain"?[0.25,0.125]:goal==="lose"?[0.5,0.25]:[0];
+  const p=Math.round(protKg(w,h)*ppk/5)*5, f=Math.round(w*(goal==="lose"?0.8:1.0));
+  let rate=rates[0], k=0;
+  for(let i=0;i<rates.length;i++){
+    rate=rates[i]; k=Math.round((burn+dir*rate*7700/7)/10)*10;
+    if(k>=1200&&(k-p*4-f*9)/4>=80) break;
+  }
+  if(k<1200) k=1200;
+  const b=Math.max(0,Math.round((k-p*4-f*9)/4));
+  const t=+String(DS.t||"").trim().replace(",",".")||0;
+  const wks=(t&&rate>0)?Math.max(1,Math.round(Math.abs(t-w)/rate)):0;
+  return {burn:burn,k:k,p:p,f:f,b:b,rate:rate,slow:rate!==rates[0],t:t,wks:wks};
+}
+function dsDraw(){
+  const el=$("g4diet"); if(!el) return;
+  const top=el.scrollTop;
+  el.setAttribute("dir",LANG==="en"?"ltr":"rtl");
+  const o=(k,v,html)=>'<button type="button" class="dso'+(String(DS[k])===String(v)?' on':'')+'" onclick="GYM4.dsPick(\''+k+'\',\''+v+'\')">'+html+'</button>';
+  const inp=(k,lab,mode)=>'<div class="dsf"><input value="'+esc(DS[k]||"")+'" placeholder="--" inputmode="'+mode+'" oninput="GYM4.dsIn(\''+k+'\',this.value)"><span>'+lab+'</span></div>';
+  let h;
+  if(DS.step===2&&!dsBad()){
+    const c=dsCalc();
+    const g={lose:dtr("lose fat","تنشف"),hold:dtr("stay at your weight","تثبت على وزنك"),gain:dtr("build","تضخم")}[DS.goal];
+    h='<div class="dsin"><h2>'+dtr("Your number","رقمك")+'</h2>'+
+      '<div class="dsbig"><b>'+AN(c.k)+'</b><span>'+dtr("calories a day","سعر في اليوم")+'</span></div>'+
+      '<div class="dstg"><div><b>'+AN(c.p)+'</b><span>'+dtr("g protein","جرام بروتين")+'</span></div>'+
+        '<div><b>'+AN(c.f)+'</b><span>'+dtr("g fat","جرام دهون")+'</span></div>'+
+        '<div><b>'+AN(c.b)+'</b><span>'+dtr("g carbs","جرام كارب")+'</span></div></div>'+
+      '<div class="dswhy">'+dtr('Your body burns about <b>'+AN(c.burn)+'</b> calories a day. To '+g+', eat <b>'+AN(c.k)+'</b>.',
+          'جسمك بيحرق حوالي <b>'+AN(c.burn)+'</b> سعر في اليوم. عشان '+g+'، كُل <b>'+AN(c.k)+'</b>.')+
+        (c.slow?'<br>'+dtr('A faster pace would leave you too little to train on, so this one is gentler.','التنشيف الأسرع كان هيسيبلك أكل قليل أوي على التمرين، فاخترنالك أهدى.'):'')+
+        (c.wks?'<br>'+dtr('At this pace you reach <b>'+AN(r1(c.t))+' kg</b> in about <b>'+AN(c.wks)+' weeks</b>.',
+          'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.'):'')+
+        '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and adjusts it.',
+          'ده رقم البداية. بعد ما تسجّل أكلك ووزنك 10 أيام، التطبيق هيعرف حرقك الحقيقي ويظبط الرقم لوحده.')+'</div>'+
+      '<button type="button" class="dsgo" onclick="GYM4.dsSave()">'+dtr("Let's start","يلا نبدأ")+'</button>'+
+      '<button type="button" class="dsback" onclick="GYM4.dsStep(1)">'+dtr("Back to change my answers","رجوع أعدّل إجاباتي")+'</button></div>';
+  }else{
+    DS.step=1;
+    h='<div class="dsin"><h2>'+dtr("Let's work out your food","خلّينا نحسب أكلك")+'</h2>'+
+      '<p class="dssub">'+dtr("Answer these and we'll tell you how many calories to eat a day.","جاوب على الأسئلة دي وإحنا هنقولك تاكل كام سعر في اليوم.")+'</p>'+
+      '<span class="dslbl">'+dtr("You are","إنت")+'</span>'+
+      '<div class="dsseg two">'+o("sex","m",dtr("Male","ولد"))+o("sex","f",dtr("Female","بنت"))+'</div>'+
+      '<div class="dsnums">'+inp("age",dtr("Age","السن"),"numeric")+inp("h",dtr("Height (cm)","الطول (سم)"),"numeric")+inp("w",dtr("Weight (kg)","الوزن (كجم)"),"decimal")+'</div>'+
+      '<span class="dslbl">'+dtr("How active are you","حركتك في الأسبوع")+'</span>'+
+      '<div class="dsseg act">'+DACT.map(a=>o("act",a[0],dtr(a[1],a[2])+'<small>'+dtr(a[3],a[4])+'</small>')).join("")+'</div>'+
+      '<span class="dslbl">'+dtr("Your goal","هدفك")+'</span>'+
+      '<div class="dsseg three">'+o("goal","lose",dtr("Lose fat","تنشيف"))+o("goal","hold",dtr("Stay","ثبات"))+o("goal","gain",dtr("Build","تضخيم"))+'</div>'+
+      (DS.goal==="lose"||DS.goal==="gain"
+        ?'<span class="dslbl">'+dtr("Weight you want to reach (optional)","عايز توصل لكام كيلو؟ (اختياري)")+'</span>'+
+          '<div class="dsnums one">'+inp("t",dtr("Goal (kg)","الهدف (كجم)"),"decimal")+'</div>':'')+
+      '<button type="button" class="dsgo" id="g4dsgo" onclick="GYM4.dsStep(2)">'+dtr("Work it out","احسبلي")+'</button>'+
+      '<p class="dsmiss" id="g4dsmiss"></p></div>';
+  }
+  el.innerHTML=h;
+  el.scrollTop=DS.step===1?top:0;
+  dsBtn();
+}
+function dsBtn(){
+  const b=$("g4dsgo"), m=$("g4dsmiss"); if(!b) return;
+  const bad=dsBad(); b.disabled=!!bad; if(m) m.textContent=bad;
+}
+
 /* ---- rest timer: only on an exercise he gave a time (e.rt, seconds) ----
    A button under the open exercise: tap to count down, tap again to stop, and
    when it reaches zero it simply goes back. Nothing is saved; the time left is
@@ -3493,6 +3645,7 @@ function render(){
   latCache={};
   applyLang();
   langAsk();
+  dietAsk();
   if(!editing||home) ssPick=null;
   const warn=Store.ok?"":'<div class="warn">Saving is not available here. Open this in Safari so your logs persist.</div>';
   const nav=$("g4nav");
@@ -5924,6 +6077,26 @@ const API={
     try{ localStorage.setItem("ventor.lang",l); }catch(e){}
     render();
     if(fromSettings){ closeAll(); API.settings(); }
+  },
+  /* the first food setup (dietAsk): answers, the two steps, and saving */
+  dsPick(k,v){ DS[k]=(k==="act")?+v:v; dsDraw(); },
+  dsIn(k,v){ DS[k]=String(v).replace(",",".").trim(); dsBtn(); },
+  dsStep(n){ if(n===2&&dsBad()) return; DS.step=n; dsDraw(); },
+  dsSave(){
+    if(dsBad()||!dietNeeds()) return;
+    const c=dsCalc(), d=iso();
+    store.diet=Object.assign(seedDiet(),store.diet||{});
+    Object.assign(store.diet,{k:c.k,p:c.p,f:c.f,b:c.b,burn:c.burn,goal:DS.goal,
+      rate:DS.goal==="hold"?0.5:c.rate,tgtkg:DS.goal==="hold"?0:(c.t?r1(c.t):0),
+      est:{sex:DS.sex,age:+DS.age,h:+DS.h,act:DS.act,at:Date.now()}});
+    store.height=+DS.h;
+    store.weights=(store.weights||[]).filter(x=>x&&x.d!==d);
+    store.weights.push({d:d,v:r1(+DS.w)});
+    store.weights.sort((a,b)=>a.d<b.d?-1:1);
+    store.dietSet=1;
+    save();
+    const el=$("g4diet"); if(el) el.remove();
+    render();
   },
   /* the rest button: start, or stop the one running */
   rest(id){
