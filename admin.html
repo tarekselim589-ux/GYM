@@ -52,6 +52,8 @@
   .chip{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
   .chip.soon{color:var(--amber);border-color:rgba(236,176,83,.5)} .chip.end{color:var(--rose);border-color:rgba(234,171,159,.5)}
   .chip.free{color:var(--aqua);border-color:rgba(76,220,214,.5)} .chip.ok{color:var(--chalk)}
+  .gchk{margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid rgba(234,171,159,.5);background:rgba(234,171,159,.1);font-size:13px;line-height:1.65;color:#F3D9D3}
+  .gchk b{color:var(--rose)}
   .meta{color:var(--muted);font-size:12.5px;margin:6px 0 0;line-height:1.6}
   .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .acts button,.acts .btn{flex:1 1 auto;padding:8px 10px;font-size:13px}
@@ -227,7 +229,11 @@ async function load(){
     return {uid:uid,p:r.data||{},lock:lock,seen:seen?ms(seen.t):0,hold:hold.length,notes:(note&&note.notes)||""};
   }));
   paint();
-  if(window.FLW) FLW.run(USERS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),uid=>whereIs({uid:uid}));
+  if(window.FLW) FLW.run(USERS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),async uid=>{
+    const w=await whereIs({uid:uid});
+    try{ CHK[uid]=w.data&&w.data.s?goalCheck(JSON.parse(w.data.s)):[]; }catch(x){ delete CHK[uid]; }
+    chkPaint(); return w;
+  });
   try{ GONE=(await list("admin")).filter(x=>x.data&&x.data.deleted===true); }catch(e){ GONE=[]; }
   paintGone();
 }
@@ -255,6 +261,44 @@ function paint(){
   ac.innerHTML='<option value="">Me (Tarek)</option>'+COACHES().filter(c=>c.p.active===true).map(c=>'<option value="'+esc(c.uid)+'">Coach: '+esc(c.p.name||"(no name)")+'</option>').join("");
   ac.value=Array.from(ac.options).some(o=>o.value===was)?was:"";
   if(window.FLW) FLW.paint();
+  chkPaint();
+}
+/* ---------- "check their target" ----------
+   Targets worked out before the app learned better: carbs that move on the owner's
+   own week, or a weight loss that is not safe for them. Read out of the same log
+   follow.js opens; nothing is changed, and it goes away once the target is fixed. */
+const CHK={};                                /* uid -> the reasons, [] when fine */
+const OWNWEEK="0110110";                     /* DAYLOAD in index.html */
+const GT=(()=>{ let ar=false; try{ ar=localStorage.getItem("ventor.lang")==="ar"; }catch(e){} return (en,a)=>ar?a:en; })();
+function goalCheck(S){
+  const out=[], g=S&&S.diet&&typeof S.diet==="object"?S.diet:null, N=x=>Math.round(x).toLocaleString("en-US");
+  if(!g) return out;
+  const k=+g.k||0, b=+g.b||0;
+  /* still on the starting numbers: the app asks them its questions by itself */
+  if(!k||(!S.dietSet&&k===2450&&+g.p===190&&+g.f===70&&b===265)) return out;
+  const days=(Array.isArray(g.days)&&g.days.length===7?g.days.map(x=>x?1:0).join(""):OWNWEEK), sh=g.shift===undefined?50:Math.max(0,+g.shift||0);
+  if(sh>0&&days===OWNWEEK){
+    /* the same sums as dietOf in index.html: 4 heavy days, 3 light */
+    const low=Math.max(-(sh*4/3),Math.min(b,60)-b);
+    out.push(GT("The target moves with your own week: "+N(k+sh*4)+" on heavy days, "+N(k+low*4)+" on light ones, instead of "+N(k)+" every day. To fix: Open, Plan, carb cycling, Off.",
+      "رقمه ماشي على أيام أسبوعك إنت: "+N(k+sh*4)+" في الأيام التقيلة و"+N(k+low*4)+" في الخفيفة، بدل "+N(k)+" كل يوم. تصليحها: افتح حسابه، الخطة، توزيع الكارب، قافل."));
+  }
+  const goal=g.goal==="gain"||g.goal==="hold"?g.goal:"lose", burn=+g.burn||0;
+  /* really eating under what they burn, whatever the goal says now */
+  const cuts=goal==="lose"?!(burn>0&&k>=burn):burn>0&&k<burn-150;
+  const W=(Array.isArray(S.weights)?S.weights:[]).filter(w=>w&&w.d&&+w.v>=25&&+w.v<=350).sort((x,y)=>x.d<y.d?-1:1), kg=W.length?+W[W.length-1].v:0;
+  const h=+S.height||0, thin=h>=120&&h<=230?18.5*Math.pow(h/100,2):0, age=+((g.est||{}).age)||0, tgt=+g.tgtkg||0, min=Math.ceil(thin);
+  if(cuts&&age>0&&age<18) out.push(GT("Is "+age+" and on "+N(k)+" kcal to lose weight. Under 18 that needs a doctor or close follow-up.","عمره "+age+" وماشي على "+N(k)+" سعر عشان ينشف. تحت 18 ده محتاج دكتور أو متابعة قريبة."));
+  if(cuts&&thin&&kg&&kg<thin) out.push(GT("Weighs "+kg+" kg, already low for the height (healthy from "+min+" kg), and is losing.","وزنه "+kg+" كيلو، قليل على طوله (الصحي من "+min+" كيلو)، وبينشف."));
+  else if(goal==="lose"&&thin&&tgt>0&&tgt<thin) out.push(GT("Wants to reach "+tgt+" kg, too low for the height (healthy from "+min+" kg).","عايز يوصل "+tgt+" كيلو، وده قليل على طوله (الصحي من "+min+" كيلو)."));
+  if(k<1200) out.push(GT("The target is "+N(k)+" kcal, under the safe 1,200.","هدفه "+N(k)+" سعر، أقل من 1,200 الآمنين."));
+  return out;
+}
+function chkPaint(){
+  document.querySelectorAll(".gchk[data-chk]").forEach(el=>{
+    const L=CHK[el.getAttribute("data-chk")]||[]; el.hidden=!L.length;
+    el.innerHTML=L.length?'<b>⚠ '+GT("Check their target","راجع هدفه")+'</b>'+L.map(x=>'<div>'+esc(x)+'</div>').join(""):"";
+  });
 }
 /* how they are doing is only read for subscribers whose account is running (follow.js) */
 const follows=u=>!!window.FLW&&u.uid!==OWNER&&!isCoach(u)&&["off","end"].indexOf(status(u).cls)<0;
@@ -275,7 +319,7 @@ function card(u){
       (trains?'<br>Last opened: '+ago(u.seen)+' · '+dev+(p.resets?' · device resets: '+(+p.resets):'')+
         (u.hold?' · <span style="color:var(--amber)">data waiting for the phone</span>':''):'')+
       (u.notes?'<br>📝 '+esc(u.notes.length>80?u.notes.slice(0,80)+"…":u.notes):'')+'</p>'+
-    (follows(u)?FLW.box(u.uid):'')+
+    (follows(u)?FLW.box(u.uid)+'<div class="gchk" data-chk="'+id+'" hidden></div>':'')+
     '<div class="acts">'+
       (trains?'<a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a>':'')+
       (co?'':'<button data-act="renew">Renew</button>')+
