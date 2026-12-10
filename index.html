@@ -544,6 +544,8 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .dred label{display:block;color:var(--muted);font-size:11px;margin:9px 0 4px}
   #g4 .drseg{display:flex;gap:6px}
   #g4 .rtrow{align-items:end}
+  #g4 .tmrow{align-items:center}
+  #g4 .tml{color:var(--muted);font-size:12.5px}
   #g4 .drseg button{flex:1;min-width:0;background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;
     padding:10px 4px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
   #g4 .drseg button.on{background:rgba(234,171,159,.2);border-color:rgba(234,171,159,.65);color:#F6CFC6}
@@ -1480,7 +1482,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-6";
+const APP_V="2026.12.10-7";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2741,7 +2743,8 @@ const e1rm=(w,r)=>w*(1+r/30);
    hold   - held for time: the second box is seconds
    assist - the machine's weight is help, so less of it is harder
    cardio - speed or level and minutes: logged, never scored
-   Only the name and the muscle say which; nothing new is kept in the log. */
+   The name and the muscle say which, unless he chose reps or time himself in
+   Edit (e.tm: 1 time, 0 reps); nothing new is kept in the log. */
 const ASSIST_RX=/\bassist|بمساعدة|العقلة بالجهاز|عقلة بالجهاز/i;
 const HOLD_RX=/^(?!.*bird dog).*\bplank\b|\bwall[- ]sit\b|\bdead hang\b|\bhollow hold\b|\bl-sit\b|بلانك/i;
 let libBw=null;
@@ -2753,8 +2756,41 @@ function nameKind(e){
   if(!e) return "load";
   if(e.m==="cardio") return "cardio";
   const n=String(e.n||"");
+  if(e.tm===1) return "hold";
+  if(e.tm===0&&HOLD_RX.test(n)) return isLibBw(n)?"bw":"load";
   return ASSIST_RX.test(n)?"assist":HOLD_RX.test(n)?"hold":isLibBw(n)?"bw":"load";
 }
+/* ---- exercises done by the clock ----
+   Their target is e.tr: minutes on cardio, seconds on a hold, "20" or "30-45".
+   e.r (reps) is left as it was; without e.tr only the sets are shown, because
+   the reps of an older one were never a time. */
+const unitK=e=>{ const k=nameKind(e); return k==="cardio"||k==="hold"?k:"reps"; };
+const trDef=k=>k==="cardio"?"20":"30-45";
+function trParse(k,val){
+  const c=k==="cardio";
+  const s=String(val||"").replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/(\d{1,2}):(\d{2})/g,(m,a,b)=>c&&+a>=5?a:+a*60+(+b));
+  const L=(s.match(/\d+(\.\d+)?/g)||[]).slice(0,2).map(x=>Math.round(+x)).filter(x=>x>0).map(x=>Math.min(x,c?300:900)).sort((a,b)=>a-b);
+  return !L.length?"":L.length<2||L[0]===L[1]?String(L[0]):L[0]+"-"+L[1];
+}
+/* "3 × 8-13", "3 × 30-45 s", "20 min": the class, then the words */
+const tgL=e=>unitK(e)!=="reps"&&isAR()?"":" ltr";
+function tgTxt(e,n){
+  const k=unitK(e); if(k==="reps") return n+' × '+esc(e.r);
+  if(!e.tr) return n===1?tr("1 set","ست واحد"):tr(n+" sets",n+" ستات");
+  const one=k==="cardio"&&n===1;
+  return '<bdi dir="ltr">'+(one?'':n+' × ')+esc(e.tr)+'</bdi>'+(k==="hold"?tr(" s"," ث"):one?tr(" min"," دقيقة"):tr(" min"," د"));
+}
+/* a new one, alone or in the place of another: a time to start from, and no
+   reps or sets carried over from the other sort */
+function trSeed(e,out){
+  const k=unitK(e), o=out?unitK(out):"";
+  if(k==="cardio"&&o!==k) e.s=1;
+  if(o==="cardio"&&k!==o){ e.s=3; }
+  if(k!=="reps") e.tr=o===k&&out.tr?out.tr:trDef(k);
+  return e;
+}
+/* anything written on it, on any day */
+const hasSets=e=>Object.keys(store.days||{}).some(d=>((store.days[d]||{}).sessions||[]).some(s=>((s&&s.ex&&s.ex[e.id])||[]).some(filled)));
 /* every exercise he has anywhere, by id (ids are unique across days) */
 function exById(id){
   let m=latCache["*ex"];
@@ -2858,7 +2894,8 @@ function simEx(e){
     (store.program||[]).concat(store.archive||[]).forEach(d=>(d&&d.ex||[]).concat(d&&d.bench||[]).forEach(x=>{
       if(x&&x.id){ const q=exKey(x.n); (m.o[q]=m.o[q]||[]).push({d:d,e:x}); } }));
   }
-  return (m.o[k]||[]).filter(x=>x.e.id!==e.id);
+  const u=unitK(e);
+  return (m.o[k]||[]).filter(x=>x.e.id!==e.id&&unitK(x.e)===u);
 }
 const simSeries=(e,sc)=>simEx(e).reduce((a,x)=>a.concat(exSeries(x.d.id,x.e.id,sc).map(p=>Object.assign(p,{from:x.d,id:x.e.id}))),[]);
 function exSeries(dayId,exId,sc0){
@@ -4321,7 +4358,7 @@ function miniView(e,ei,s,tag){
   }
   return '<section class="ex pend" style="--mc:'+mcol(e)+'" '+open+'>'+
     '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">'+(ei+1)+'</span>')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
-    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg ltr">'+dlSets(e)+' × '+esc(e.r)+(dropOf(e)&&!dlFor(e.id)?' <span class="drt">\u2193</span>':'')+'</span></div></section>';
+    (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg'+tgL(e)+'">'+tgTxt(e,dlSets(e))+(dropOf(e)&&!dlFor(e.id)?' <span class="drt">\u2193</span>':'')+'</span></div></section>';
 }
 
 /* ---------- the bar that ends the day ---------- */
@@ -4472,7 +4509,7 @@ function render(){
           const k=ssPick.indexOf(e.id);
           if(T[i]) return '<button class="sspk" disabled><span class="ssck"></span>'+esc(exName(e.n))+'<em>'+tr('in superset ','في سوبر سيت ')+T[i][0]+'</em></button>';
           return '<button class="sspk'+(k>=0?' on':'')+'" onclick="GYM4.ssTap(\''+e.id+'\')">'+
-            '<span class="ssck">'+(k>=0?'A'+(k+1):'')+'</span>'+esc(exName(e.n))+'<em class="ltr">'+e.s+' × '+esc(e.r)+'</em></button>';
+            '<span class="ssck">'+(k>=0?'A'+(k+1):'')+'</span>'+esc(exName(e.n))+'<em class="'+tgL(e)+'">'+tgTxt(e,e.s)+'</em></button>';
         }).join("");
       return;
     }
@@ -4576,7 +4613,7 @@ function logView(e,ei,pv,s,tag){
   if(flags.length) cue+='<div class="cue hold"><div class="hl">'+tr("Stopping short?","بتقف بدري؟")+'</div>'+
     '<div class="ex2">'+flags.slice(0,2).map(esc).join('<br>')+'</div></div>';
 
-  let rows='<div class="shead"><span>#</span><span>'+(KD==="cardio"?tr("Speed / level","السرعة / المستوى"):KD==="assist"?tr("Help (kg)","المساعدة"):KD==="bw"||KD==="hold"?tr("Added weight","وزن زيادة"):tr("Weight","الوزن"))+
+  let rows='<div class="shead"><span>#</span><span>'+(KD==="cardio"?tr("Speed / level","السرعة / المستوى"):KD==="assist"?tr("Help (kg)","المساعدة"):KD==="bw"||(KD==="hold"&&e.tm!==1)?tr("Added weight","وزن زيادة"):tr("Weight","الوزن"))+
     '</span><span>'+(KD==="cardio"?tr("Minutes","الدقايق"):KD==="hold"?tr("Seconds","الثواني"):tr("Reps","العدّات"))+'</span><span></span></div>';
   const ph0=KD==="bw"||KD==="hold"?"0":"";
   for(let i=0,n=dlRows(cur,e);i<n;i++){
@@ -4602,7 +4639,7 @@ function logView(e,ei,pv,s,tag){
     '<div class="ex-head">'+(tag?'<span class="sslab">'+tag+'</span>':'')+(dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+
     (dropTag(e)?'<span class="drb">'+tr("DROP","دروب")+'</span>':'')+
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
-    '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+dropTag(e)+'</span></div>'+
+    '<span class="target'+tgL(e)+'">'+tgTxt(e,dlSets(e))+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+other+cue+
     '<div class="sets">'+rows+'</div>'+rtBtn(e)+
@@ -4669,7 +4706,7 @@ function editRow(e,i,total,tag){
   const c=mcol(e), dr=dropOf(e);
   return '<section class="ex ecol" id="g4e-'+e.id+'" style="--mc:'+c+'" onclick="GYM4.editOne(\''+e.id+'\')">'+
     (tag?'<span class="sslab">'+tag+'</span>':'')+
-    '<span class="ect"><b>'+esc(exName(e.n))+'</b><em><bdi>'+e.s+' × '+esc(e.r)+'</bdi> · '+esc(musName(e.m))+
+    '<span class="ect"><b>'+esc(exName(e.n))+'</b><em><bdi>'+tgTxt(e,e.s)+'</bdi> · '+esc(musName(e.m))+
       (dr?' · <bdi>'+tr("DROP","دروب")+'</bdi>':'')+'</em></span>'+
     (tag?'':'<button class="ebtn" onclick="event.stopPropagation();GYM4.move('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
       '<button class="ebtn" onclick="event.stopPropagation();GYM4.move('+i+',1)" '+(i===total-1?"disabled":"")+' aria-label="Move down">▼</button>')+
@@ -4701,8 +4738,9 @@ function editView(e,i,total,tag){
       '<div class="row"><button class="yes" onclick="GYM4.remove('+i+')">'+tr("Take it out","شيله")+'</button>'+
       '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>';
   }
-  const opts=Object.keys(MUSCLES).filter(k=>k!=="cardio"||e.m==="cardio").map(k=>
+  const opts=Object.keys(MUSCLES).map(k=>
     '<option value="'+k+'"'+((e.m||"other")===k?" selected":"")+'>'+musName(k)+'</option>').join("");
+  const uk=unitK(e), tm=uk==="hold"?1:0;
   return '<section class="ex eopen" id="g4e-'+e.id+'">'+
     '<div class="erow">'+
       '<input class="nm" type="text" value="'+esc(e.n)+'" onchange="GYM4.set('+i+',\'n\',this.value)" aria-label="Exercise name">'+
@@ -4714,8 +4752,12 @@ function editView(e,i,total,tag){
     (exName(e.n)!==e.n?'<p class="enar">'+esc(exName(e.n))+'</p>':'')+
     '<div class="egrid two">'+
       '<div><label>'+tr("Sets","الستات")+'</label><input type="text" inputmode="numeric" min="1" max="10" value="'+e.s+'" onchange="GYM4.set('+i+',\'s\',this.value)"></div>'+
-      '<div><label>'+tr("Reps","العدّات")+'</label><input type="text" value="'+esc(e.r)+'" onchange="GYM4.set('+i+',\'r\',this.value)"></div>'+
+      (uk==="reps"?'<div><label>'+tr("Reps","العدّات")+'</label><input type="text" value="'+esc(e.r)+'" onchange="GYM4.set('+i+',\'r\',this.value)"></div>'
+        :'<div><label>'+(uk==="cardio"?tr("Minutes","الدقايق"):tr("Seconds","الثواني"))+'</label><input type="text" value="'+esc(e.tr||"")+'" placeholder="'+tr("e.g. ","مثلاً ")+'&#8294;'+trDef(uk)+'&#8297;" onchange="GYM4.set('+i+',\'tr\',this.value)"></div>')+
     '</div>'+
+    (uk==="cardio"?'':'<div class="egrid two rtrow tmrow"><span class="tml">'+tr("Counted by","بيتحسب بـ")+'</span>'+
+      '<div class="drseg">'+[[0,tr("Reps","عدّات")],[1,tr("Time","وقت")]].map(x=>
+        '<button type="button" class="'+(tm===x[0]?"on":"")+'" aria-pressed="'+(tm===x[0])+'" onclick="GYM4.tmSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div></div>')+
     '<div class="egrid two">'+
       '<div><label>'+tr("Muscle","العضلة")+'</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
       '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(headName(e.h)||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
@@ -4727,7 +4769,7 @@ function editView(e,i,total,tag){
         '<button type="button" class="'+(!!e.rton===!!x[0]?"on":"")+'" aria-pressed="'+(!!e.rton===!!x[0])+'" onclick="GYM4.rtSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
     '</div>')+
     dropEdit(e,i)+
-    '<div class="egrid two">'+
+    (uk==="cardio"?'':'<div class="egrid two">'+
       '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
       '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
     '</div>'+
@@ -4736,7 +4778,7 @@ function editView(e,i,total,tag){
         '<input type="text" data-nums="list" value="'+esc(e.rungs||"")+'" placeholder="'+tr("e.g. 107 113 120","مثلاً 107 113 120")+'" onchange="GYM4.set('+i+',\'rungs\',this.value)">'+
         rungsHint(e)+
       '</div>'+
-    '</div>'+
+    '</div>')+
     '<div class="exbtns">'+
       '<button class="swapbtn" onclick="GYM4.swapAsk('+i+')">'+tr("Swap it","بدّله")+'</button>'+
       '<button class="rmbtn" onclick="GYM4.ask('+i+')">'+tr("Take it out","شيله")+'</button>'+
@@ -6101,6 +6143,7 @@ function finishBody(){
 }
 
 /* ---------- the panel that says what is still missing ---------- */
+const gapWhy=x=>{ const k=unitK(exById(x.id)); return k==="reps"?x.why:x.why.replace("reps","time").replace("weight",k==="cardio"?"speed":"weight"); };
 function gapBody(){
   const g=dayGaps(), s=todaySess();
   let h="";
@@ -6111,7 +6154,8 @@ function gapBody(){
       (g.hard.length===1?tr("One set is still empty","ست واحد لسه فاضي"):tr(g.hard.length+" sets are still empty",g.hard.length+" ستات لسه فاضيين"))+'</div>'+
       '<div class="s">'+tr("The day cannot close while a number is missing. Tap a line to go straight to it.","اليوم مش هيتقفل وفي رقم ناقص. دوس على السطر يوديك عليه.")+'</div></div>'+
       g.hard.map((x,i)=>'<div class="gapr"><span class="ic">!</span><div class="tx"><b>'+esc(exName(x.n))+'</b>'+
-        '<i>'+tr('Set ','ست ')+(x.si+1)+(x.dj!==undefined?' \u2193'+(x.dj+1):'')+' — '+esc(isAR()?({"weight written, reps empty":"الوزن مكتوب، العدّات فاضية","reps written, weight empty":"العدّات مكتوبة، الوزن فاضي","both boxes empty":"الاتنين فاضيين"})[x.why]||x.why:x.why)+'</i></div>'+
+        '<i>'+tr('Set ','ست ')+(x.si+1)+(x.dj!==undefined?' \u2193'+(x.dj+1):'')+' — '+esc(isAR()?({"weight written, reps empty":"الوزن مكتوب، العدّات فاضية","reps written, weight empty":"العدّات مكتوبة، الوزن فاضي","both boxes empty":"الاتنين فاضيين",
+          "weight written, time empty":"الوزن مكتوب، الوقت فاضي","time written, weight empty":"الوقت مكتوب، الوزن فاضي","speed written, time empty":"السرعة مكتوبة، الوقت فاضي","time written, speed empty":"الوقت مكتوب، السرعة فاضية"})[gapWhy(x)]||gapWhy(x):gapWhy(x))+'</i></div>'+
         '<button class="go" onclick="GYM4.gapGo('+x.ei+','+x.si+(x.dj!==undefined?','+x.dj:'')+')">'+tr("Go","روح")+'</button></div>'+
         /* after the last empty set of an exercise he did part of */
         (g.hard[i+1]&&g.hard[i+1].id===x.id||!enough(x.id)?'':'<button class="gapok" onclick="GYM4.enough(\''+x.id+'\')">'+
@@ -6872,6 +6916,13 @@ function askSure(msg,yes,no,L){
     '<button class="btn" onclick="GYM4.sure(1)">'+L[2]+'</button></div>';
   ROOT().appendChild(w);
 }
+/* the sets already written stay as they are, only read another way: asked first */
+function tmAsk(e,to,yes){
+  const w=to==="reps"?tr("reps","عدّات"):to==="cardio"?tr("minutes","دقايق"):tr("seconds","ثواني");
+  askSure(tr("<b>"+esc(e.n)+"</b> already has sets written. Nothing is deleted, but its old numbers will be read as "+w+". You can switch it back any time.",
+    "تمرين <b>"+esc(exName(e.n))+"</b> عليه أرقام متسجلة. مفيش حاجة هتتمسح، بس أرقامه القديمة هتتقري "+w+". وتقدر ترجّعه في أي وقت."),yes,()=>render(),
+    [tr("Switch it?","تحوّله؟"),tr("No, leave it","لأ، سيبه"),tr("Yes, switch it","أيوه، حوّله")]);
+}
 /* why a set's number looks wrong, or "" */
 function oddSet(e,f,v){
   v=+v; if(!isFinite(v)||v<=0) return "";
@@ -7181,7 +7232,7 @@ const API={
        Not when last time had weight on it, because then he forgot the number. */
     const pr0=prevFor(e.id), pw=pr0&&pr0.sets[si]?+pr0.sets[si][0]||0:0;
     if(f===1&&["bw","hold","cardio"].indexOf(exKind(e,day))>=0){
-      if(val!==""&&!half(arr[si][0])&&!pw) arr[si][0]="0";
+      if(val!==""&&!half(arr[si][0])&&(!pw||e.m==="cardio")) arr[si][0]="0";
       else if(val===""&&arr[si][0]==="0") arr[si][0]="";
     }
     if(!arr.some(x=>x[0]!==""||x[1]!=="")) delete s.ex[e.id];
@@ -7228,6 +7279,15 @@ const API={
     save();
     dropSync(e,ei,si,s);
   },
+  /* reps or time, his choice on any exercise; what the name says is not stored */
+  tmSet(i,on,sure){
+    const e=plan().ex[i]; if(!e||(unitK(e)==="hold")===!!on) return;
+    if(!sure&&hasSets(e)){ tmAsk(e,on?"hold":"reps",()=>API.tmSet(i,on,1)); return; }
+    delete e.tm;
+    if((unitK(e)==="hold")!==!!on) e.tm=on?1:0;
+    if(on&&!e.tr) e.tr=trDef("hold");
+    latCache={}; save(); render();
+  },
   /* opens or closes the rest timer on one exercise; his time is kept either way */
   rtSet(i,on){
     const e=plan().ex[i]; if(!e) return;
@@ -7242,11 +7302,20 @@ const API={
     save(); render();
   },
 
-  set(i,key,val){
+  set(i,key,val,sure){
     const e=plan().ex[i];
     if(key==="s") e.s=Math.max(1,Math.min(10,parseInt(val,10)||1));
-    else if(key==="n") e.n=String(val).trim()||"Untitled";
-    else if(key==="m") e.m=String(val);
+    else if(key==="n"){ e.n=String(val).trim()||"Untitled"; if(unitK(e)==="hold"&&!e.tr&&!hasSets(e)) e.tr=trDef("hold"); }
+    else if(key==="m"){
+      const c=val==="cardio", was=unitK(e);
+      if(c!==(e.m==="cardio")){
+        if(!sure&&hasSets(e)){ tmAsk(e,c?"cardio":"reps",()=>API.set(i,key,val,1)); return; }
+        e.m=String(val); delete e.tr;
+        if(c||unitK(e)==="hold") e.tr=trDef(unitK(e));
+        e.s=c?1:was==="cardio"?3:e.s;
+      }else e.m=String(val);
+    }
+    else if(key==="tr"){ const v=trParse(unitK(e),val); if(v) e.tr=v; else delete e.tr; }
     else if(key==="h"){
       /* shown in Arabic, kept as the stats know it */
       const v=String(val).trim();
@@ -7280,10 +7349,10 @@ const API={
   /* ---- the exercise library ---- */
   libOpen(i){
     const out=i===undefined?null:plan().ex[i];
-    closeAll(); xlF=out&&LIBM.indexOf(out.m)>=0&&out.m!=="cardio"?out.m:"all"; xlBrowse=false; xlSwap=out?out.id:null;
+    closeAll(); xlF=out&&LIBM.indexOf(out.m)>=0?out.m:"all"; xlBrowse=false; xlSwap=out?out.id:null;
     fsheet(out?tr("Swap ","بدّل ")+esc(exName(out.n)):tr("Exercise library","مكتبة التمارين"),
       out?tr("Whatever you pick takes its place, with the same sets and reps.","اللي هتختاره هياخد مكانه بنفس الستات والعدّات."):tr("Pick one and it comes with its muscle set, so the stats count it.","اختار تمرين وهيتضاف بعضلته، فالإحصائيات تحسبه."),
-      '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.filter(x=>x[1]!=="cardio").length+" exercises","دوّر في "+EXLIB.filter(x=>x[1]!=="cardio").length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
+      '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.length+" exercises","دوّر في "+EXLIB.length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
       '<div class="xlchips" id="g4xc"></div>',
       '<div id="g4xl"></div>');
     API.libFilt();
@@ -7322,15 +7391,15 @@ const API={
         if(!e||!e.n) return;
         const k=K(e.n), l=exLast(d.id,e.id);
         if(l&&(!last[k]||l.date>last[k].date)) last[k]={date:l.date,t:setTxt(e,r1(+l.w||0),l.r)+' · '+(dayName(d)||d.label||"")};
-        if(!libNames[k]&&!mine[k]) mine[k]={n:e.n,m:e.m||"other",h:e.h||"general",q:"Yours",own:1};
+        if(!libNames[k]&&!mine[k]) mine[k]={n:e.n,m:e.m||"other",h:e.h||"general",q:"Yours",own:1,tm:e.tm};
       });
     });
     const rows=Object.keys(mine).map(k=>mine[k]).concat(EXLIB.map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]})));
     xlRows=rows;
     const W=fWords(q), EQA={Barbell:"بار",Dumbbell:"دمبلز دمبل",Machine:"جهاز ماكينة",Cable:"كابل",Smith:"سميث",Bodyweight:"وزن الجسم",Plate:"طارة",Yours:"بتاعك"};
     const ok=r=>(!q||K(r.n).indexOf(q)>=0||K(exName(r.n)).indexOf(q)>=0||(W.length&&fMatch(W,fHay([r.n,EXAR[exKey(r.n)]||"",MUSCLES[r.m],MUSCLES_AR[r.m],r.q,EQA[r.q]||""].join(" ")))))&&
-      (xlF==="all"||xlF===r.m||(xlF==="done"&&last[K(r.n)]))&&(xlBrowse||r.m!=="cardio");
-    cb.innerHTML=[["all",tr("All","الكل")],["done",tr("Done before","عملته قبل كده")]].concat(LIBM.filter(k=>xlBrowse||k!=="cardio").map(k=>[k,musName(k)]))
+      (xlF==="all"||xlF===r.m||(xlF==="done"&&last[K(r.n)]));
+    cb.innerHTML=[["all",tr("All","الكل")],["done",tr("Done before","عملته قبل كده")]].concat(LIBM.map(k=>[k,musName(k)]))
       .map(c=>'<button class="xlchip'+(xlF===c[0]?" on":"")+'" onclick="GYM4.libChip(\''+c[0]+'\')">'+esc(c[1])+'</button>').join("");
     const line=i=>{ const r=rows[i], L=last[K(r.n)], cl=clipHas(r.n);
       const b='<button class="benchrow" onclick="GYM4.'+(xlBrowse?'libClip('+i+',this)':'libPick('+i+')')+'"><span class="bq" style="background:'+mcol(r)+'"></span>'+
@@ -7364,7 +7433,9 @@ const API={
       return;
     }
     const keep=r.m==="abs"||r.m==="calves"||(r.m==="delts"&&(r.h==="side"||r.h==="rear"));
-    p.ex.push({id:uid(),n:r.n,s:3,r:keep?"12-15":"8-13",rest:60,why:"",m:r.m,h:r.h});
+    const ne={id:uid(),n:r.n,s:3,r:keep?"12-15":"8-13",rest:60,why:"",m:r.m,h:r.h};
+    if(r.tm===0||r.tm===1) ne.tm=r.tm;
+    p.ex.push(trSeed(ne));
     editOpen=p.ex[p.ex.length-1].id;
     closeAll(); save(); render();
     const el=$("g4e-"+editOpen); if(el) el.scrollIntoView({block:"center"});
@@ -7374,7 +7445,7 @@ const API={
     const name=(($("g4xq")||{}).value||"").trim()||"New exercise";
     const sw=xlSwap?plan().ex.findIndex(e=>e.id===xlSwap):-1;
     if(sw>=0){ const o=plan().ex[sw]; API.swapPut(sw,{n:name,m:o.m||"other",h:o.h||"general"},1); return; }
-    plan().ex.push({id:uid(),n:name,s:3,r:"8-13",rest:60,why:"",m:"other",h:"general"});
+    plan().ex.push(trSeed({id:uid(),n:name,s:3,r:"8-13",rest:60,why:"",m:"other",h:"general"}));
     closeAll(); save(); editName(plan().ex[plan().ex.length-1].id);
     note(tr("Pick its muscle so the stats count it","حدد عضلته عشان الإحصائيات تحسبه"));
   },
@@ -7565,6 +7636,8 @@ const API={
     const b=benchOf(p).find(x=>x&&exKey(x.n)===exKey(r.n));
     if(b){ API.swapTo(i,b.id); note(tr("Brought back with its history","رجع بكل تاريخه")); return; }
     const fresh={id:uid(),n:r.n,s:out.s||3,r:out.r||"8-13",rest:out.rest||60,why:"",m:r.m,h:r.h};
+    if(r.tm===0||r.tm===1) fresh.tm=r.tm;
+    trSeed(fresh,out);
     if(+out.rt>0) fresh.rt=out.rt;
     if(out.rton) fresh.rton=1;
     if(out.ss) fresh.ss=1;
@@ -7593,6 +7666,7 @@ const API={
     if(!out) return;
     const fresh={id:uid(),n:"New exercise",s:out.s||3,r:out.r||"8-12",
       rest:60,why:"",m:out.m||"other",h:out.h||"general"};
+    trSeed(fresh,out);
     if(out.ss) fresh.ss=1;
     delete out.ss;
     p.ex.splice(i,1,fresh);
