@@ -543,6 +543,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .dred{margin:2px 0 11px}
   #g4 .dred label{display:block;color:var(--muted);font-size:11px;margin:9px 0 4px}
   #g4 .drseg{display:flex;gap:6px}
+  #g4 .rtrow{align-items:end}
   #g4 .drseg button{flex:1;min-width:0;background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;
     padding:10px 4px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
   #g4 .drseg button.on{background:rgba(234,171,159,.2);border-color:rgba(234,171,159,.65);color:#F6CFC6}
@@ -1479,7 +1480,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-5";
+const APP_V="2026.12.10-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3755,18 +3756,14 @@ function dsBtn(){
 }
 
 /* ---- rest timer ----
-   A button under the open exercise: tap to count down, tap again to stop. At
-   zero it beeps, vibrates where the phone can, and says so. The time is his own
-   (e.rt, seconds), else the program's (e.rest), else 90; emptied in Edit (rt 0)
-   means no timer. Nothing is saved; the time left is read off the clock, so a
-   locked screen does not throw it off. */
-function rtOf(e,tag){
-  if(!e) return 0;
-  if(+e.rt>0) return +e.rt;
-  if(e.rt===0||e.m==="cardio") return 0;
-  if(tag&&/1$/.test(tag)) return 0;             /* the first of a superset goes straight to the second */
-  return +e.rest>=5?Math.min(900,+e.rest):90;
-}
+   Closed on every exercise until he opens it there, with the button next to the
+   time in Edit (e.rton). Then a button under the open exercise: tap to count
+   down, tap again to stop. At zero it beeps, vibrates where the phone can, and
+   says so. The time is his own (e.rt, seconds), else the program's (e.rest),
+   else 90. The time left is read off the clock, so a locked screen does not
+   throw it off. */
+const rtSec=e=>+e.rt>0?+e.rt:+e.rest>=5?Math.min(900,+e.rest):90;
+const rtOf=e=>e&&e.rton&&e.m!=="cardio"?rtSec(e):0;
 /* The sound: the phone only allows it after a tap, so the tap that starts the
    timer readies it, and it sleeps until the end so his music is left alone. */
 let rtAC=null;
@@ -3809,9 +3806,9 @@ function rtParse(v){
 }
 let rtRun=null;
 function rtLeft(){ return rtRun?Math.max(0,Math.ceil((rtRun.end-Date.now())/1000)):0; }
-function rtBtn(e,tag){
+function rtBtn(e){
   if(pastDate) return "";
-  const sec=rtOf(e,tag);
+  const sec=rtOf(e);
   if(!sec&&!(rtRun&&rtRun.id===e.id)) return "";
   const on=!!(rtRun&&rtRun.id===e.id);
   const pct=on?Math.round((1-rtLeft()/rtRun.sec)*100):0;
@@ -4608,7 +4605,7 @@ function logView(e,ei,pv,s,tag){
     '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
     '<div class="last">'+chips+'</div>'+other+cue+
-    '<div class="sets">'+rows+'</div>'+rtBtn(e,tag)+
+    '<div class="sets">'+rows+'</div>'+rtBtn(e)+
     '</section>';
 }
 
@@ -4723,9 +4720,11 @@ function editView(e,i,total,tag){
       '<div><label>'+tr("Muscle","العضلة")+'</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
       '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(headName(e.h)||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
     '</div>'+
-    /* empty = no timer on this exercise */
-    (e.m==="cardio"?'':'<div class="egrid">'+
-      '<div><label>'+tr("Rest timer","عداد الراحة")+(tag&&/1$/.test(tag)&&!(+e.rt>0)?' · '+tr("rest comes after the second","الراحة بعد التاني"):'')+'</label><input type="text" inputmode="numeric" value="'+(rtOf(e,tag)?rtFmt(rtOf(e,tag)):"")+'" placeholder="'+tr("off · e.g. 90 or 1:30","مقفول · مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
+    /* the time, and the button that opens or closes the timer on this exercise */
+    (e.m==="cardio"?'':'<div class="egrid two rtrow">'+
+      '<div><label>'+tr("Rest timer","عداد الراحة")+(e.rton&&tag&&/1$/.test(tag)?' · '+tr("rest comes after the second","الراحة بعد التاني"):'')+'</label><input type="text" inputmode="numeric" value="'+rtFmt(rtSec(e))+'"'+(e.rton?'':' disabled')+' placeholder="'+tr("e.g. 90 or 1:30","مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
+      '<div class="drseg">'+[[0,tr("Off","مقفول")],[1,tr("On","مفتوح")]].map(x=>
+        '<button type="button" class="'+(!!e.rton===!!x[0]?"on":"")+'" aria-pressed="'+(!!e.rton===!!x[0])+'" onclick="GYM4.rtSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
     '</div>')+
     dropEdit(e,i)+
     '<div class="egrid two">'+
@@ -7045,7 +7044,7 @@ const API={
   rest(id){
     if(rtRun&&rtRun.id===id){ rtStop(); return; }
     rtStop();
-    const X=plan().ex||[], i=X.findIndex(x=>x.id===id), sec=rtOf(X[i],ssTags(X)[i]); if(!sec) return;
+    const sec=rtOf((plan().ex||[]).find(x=>x.id===id)); if(!sec) return;
     rtRun={id:id,sec:sec,end:Date.now()+sec*1000,h:setInterval(rtTick,250)};
     const b=$("g4rt-"+id); if(b) b.classList.remove("over");
     rtReady();
@@ -7229,6 +7228,12 @@ const API={
     save();
     dropSync(e,ei,si,s);
   },
+  /* opens or closes the rest timer on one exercise; his time is kept either way */
+  rtSet(i,on){
+    const e=plan().ex[i]; if(!e) return;
+    if(on) e.rton=1; else{ delete e.rton; if(rtRun&&rtRun.id===e.id) rtStop(); }
+    save(); render();
+  },
   dropSet(i,k,v){
     const e=plan().ex[i]; if(!e) return;
     const d=dropOf(e)||{on:0,n:1,p:25};
@@ -7249,7 +7254,7 @@ const API={
     }
     else if(key==="step"){ const v=parseFloat(val); if(v>0) e.step=v; else delete e.step; }
     else if(key==="cap"){ const v=parseFloat(val); if(v>0) e.cap=v; else delete e.cap; }
-    else if(key==="rt") e.rt=rtParse(val);   /* emptied = 0: no timer on this one */
+    else if(key==="rt"){ const v=rtParse(val); if(v) e.rt=v; else delete e.rt; }   /* emptied: back to the program's time */
     else if(key==="rungs"){
       const v=String(val||"").replace(/[^0-9.]+/g," ").trim();
       if(v) e.rungs=v; else delete e.rungs;
@@ -7560,7 +7565,8 @@ const API={
     const b=benchOf(p).find(x=>x&&exKey(x.n)===exKey(r.n));
     if(b){ API.swapTo(i,b.id); note(tr("Brought back with its history","رجع بكل تاريخه")); return; }
     const fresh={id:uid(),n:r.n,s:out.s||3,r:out.r||"8-13",rest:out.rest||60,why:"",m:r.m,h:r.h};
-    if(out.rt!==undefined) fresh.rt=out.rt;
+    if(+out.rt>0) fresh.rt=out.rt;
+    if(out.rton) fresh.rton=1;
     if(out.ss) fresh.ss=1;
     delete out.ss;
     p.ex.splice(i,1,fresh);
