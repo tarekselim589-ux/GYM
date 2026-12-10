@@ -127,7 +127,7 @@
             <label><input type="radio" name="aProg" value="copy" checked> Copy my program</label>
             <label><input type="radio" name="aProg" value="empty"> Empty program (Day 1 to Day 4)</label>
           </div>
-          <p class="msg">Food: they always get your foods and meals. Weights, attendance and food logs are never copied.</p>
+          <p class="msg">Food: they always get your foods and meals, without the packs only you buy. Weights, attendance and food logs are never copied.</p>
         </div>
         <div class="row" id="aPayBox">
           <div><label>Amount paid (optional)<input id="aAmt" inputmode="decimal" autocomplete="off"></label></div>
@@ -396,19 +396,32 @@ function renewPanel(u,pn){
   pn.querySelector("[data-save]").onclick=async ev=>{
     const btn=ev.target, m=pn.querySelector(".msg");
     const ud=pn.querySelector('[data-f="until"]').value;
-    const amt=parseFloat(String(pn.querySelector('[data-f="amt"]').value).replace(",","."));
+    const amt=money(pn.querySelector('[data-f="amt"]').value);
     const cur=pn.querySelector('[data-f="cur"]').value;
     const noteTxt=pn.querySelector('[data-f="note"]').value.trim();
     if(!ud){ m.className="msg err"; m.textContent="Pick the new last day."; return; }
+    if(!isFinite(amt)){ m.className="msg err"; m.textContent="Check the amount."; return; }
     const to=endOf(ud);
     if(to<=Date.now()){ m.className="msg err"; m.textContent="That day has already passed."; return; }
     btn.disabled=true;
     try{
       await setDoc(D("users/"+u.uid),{until:Timestamp.fromMillis(to),free:false,active:true},{merge:true});
-      await addPay(u.uid,{amount:isFinite(amt)?amt:0,cur:cur,from:u.p.free?0:ms(u.p.until),to:to,note:noteTxt});
+      await addPay(u.uid,{amount:amt,cur:cur,from:u.p.free?0:ms(u.p.until),to:to,note:noteTxt});
       m.className="msg ok"; m.textContent="Renewed until "+nice(to)+" ✓"; await load();
     }catch(x){ m.className="msg err"; m.textContent="Could not save. Check your internet."; btn.disabled=false; }
   };
+}
+/* The amount as typed: Arabic digits too, 1,500 is fifteen hundred, 22,5 is twenty
+   two and a half. Empty is 0; anything else that is not a number is NaN, and is
+   asked about instead of being saved as 0. */
+function money(v){
+  let s=String(v==null?"":v).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x6F0))
+    .replace(/\u066B/g,".").replace(/\u066C/g,",").replace(/\u060C/g,",").replace(/[^0-9.,\-]/g,"");
+  if(!String(v==null?"":v).trim()) return 0;
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s=s.replace(/,/g,"");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");
+  else s=s.replace(/,/g,".");
+  return /^\d+(\.\d*)?$|^\.\d+$/.test(s)?+s:NaN;
 }
 function addPay(uid,o){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -560,8 +573,11 @@ async function resetDevice(u,b){
 /* ---------- add user ---------- */
 /* The starter log, made from yours: your program, or four empty days (Day 1 to
    Day 4, no weekday, no exercises - the coach or the subscriber fills them in),
-   plus your foods, meals and pinned foods. mig marks your one-off fixes as done so they do not run
+   plus your foods, meals and pinned foods - without the packs only you buy (OWNF,
+   the same names as seedLib in index.html) and the meals made of them. mig marks your one-off fixes as done so they do not run
    again on a copy. Nothing you logged goes with it. */
+const OWNF=/^(سكوب بروتين|سكوب ماكرو كارب|خبز الحاطب|معمول|ندي)/;
+const notMine=x=>!!x&&!OWNF.test(String(x.n||""));
 async function writeStarter(uid,copy){
   const mine=await get("gym/state");
   let o={}; try{ o=mine&&mine.s?JSON.parse(mine.s):{}; }catch(x){ o={}; }
@@ -569,8 +585,9 @@ async function writeStarter(uid,copy){
   const prog=copy
     ? (o.program||[]).map(p=>clone(p))
     : [1,2,3,4].map(n=>({id:"d"+n,day:"Any day",short:"Any",label:"Day "+n,wd:null,ex:[],bench:[]}));
-  const starter={program:prog,archive:[],lib:clone(o.lib||[]),combo:clone(o.combo||[]),
-    pins:clone(o.pins||[]),mig:clone(o.mig||{}),askLang:1,ts:Date.now()};
+  const starter={program:prog,archive:[],lib:clone(o.lib||[]).filter(notMine),
+    combo:clone(o.combo||[]).filter(c=>c&&(c.rows||[]).every(notMine)),
+    pins:clone(o.pins||[]).filter(notMine),mig:clone(o.mig||{}),askLang:1,ts:Date.now()};
   await setDoc(D("users/"+uid+"/hold/state"),{s:JSON.stringify(starter),ts:starter.ts});
 }
 $("addToggle").onclick=()=>{ $("addForm").hidden=!$("addForm").hidden; };
@@ -595,13 +612,14 @@ $("addForm").addEventListener("submit",async e=>{
   const free=coach||document.querySelector('input[name="aPlan"]:checked').value==="free";
   const copy=document.querySelector('input[name="aProg"]:checked').value==="copy";
   const ud=$("aUntil").value;
-  const amt=parseFloat(String($("aAmt").value).replace(",",".")), cur=$("aCur").value;
+  const amt=money($("aAmt").value), cur=$("aCur").value;
   if(!/^[A-Za-z0-9]{20,128}$/.test(uid)) return say("That does not look like a User UID. Copy it from Authentication → Users.","err");
   if(uid===OWNER) return say("That is your own account.","err");
   if(!name) return say("Write a name.","err");
   if(!free&&!ud) return say("Pick the last day, or choose Free.","err");
   const until=free?FREE_UNTIL:endOf(ud);
   if(!free&&until<=Date.now()) return say("That day has already passed.","err");
+  if(!coach&&!free&&!isFinite(amt)) return say("Check the amount.","err");
   btn.disabled=true; say("Adding…");
   try{
     if(await get("users/"+uid)){ btn.disabled=false; return say("This UID is already added.","err"); }
@@ -649,8 +667,8 @@ $("addForm").addEventListener("submit",async e=>{
   "Admin":"أدمن","Subscribers":"المشتركين","Coaches":"الكوتشات","Deleted subscribers":"مشتركين اتمسحوا","+ Add user":"+ ضيف مستخدم","Add user":"ضيف مستخدم","Adding…":"بيضيف…",
   "Account type":"نوع الحساب","Subscriber":"مشترك","User UID":"User UID","Belongs to":"تبع","Me (Tarek)":"أنا (طارق)","Subscription":"الاشتراك","Until a date":"لحد تاريخ",
   "First subscription":"أول اشتراك","Free account":"حساب مجاني","Exercises":"التمارين","Copy my program":"انسخ برنامجي","Empty program (Day 1 to Day 4)":"برنامج فاضي (يوم 1 لحد يوم 4)",
-  "Food: they always get your foods and meals. Weights, attendance and food logs are never copied.":"الأكل: دايماً بياخدوا أكلك ووجباتك. الأوزان والحضور وسجل الأكل عمرهم ما بيتنسخوا.",
-  "Amount paid (optional)":"المبلغ المدفوع (اختياري)","Amount paid":"المبلغ المدفوع","Currency":"العملة","Note (optional)":"ملاحظة (اختياري)","Last day (ends 11:59 PM Riyadh)":"آخر يوم (بينتهي 11:59 بالليل بتوقيت الرياض)",
+  "Food: they always get your foods and meals, without the packs only you buy. Weights, attendance and food logs are never copied.":"الأكل: دايماً بياخدوا أكلك ووجباتك، من غير المنتجات اللي بتشتريها إنت بس. الأوزان والحضور وسجل الأكل عمرهم ما بيتنسخوا.",
+  "Check the amount.":"راجع المبلغ.","Amount paid (optional)":"المبلغ المدفوع (اختياري)","Amount paid":"المبلغ المدفوع","Currency":"العملة","Note (optional)":"ملاحظة (اختياري)","Last day (ends 11:59 PM Riyadh)":"آخر يوم (بينتهي 11:59 بالليل بتوقيت الرياض)",
   "New last day (ends 11:59 PM Riyadh)":"آخر يوم جديد (بينتهي 11:59 بالليل بتوقيت الرياض)","Renew":"جدّد","Payments":"المدفوعات","Notes":"ملاحظات","Export":"صدّر","Reset device":"صفّر الجهاز",
   "Reset? Tap again":"تصفير؟ دوس تاني","Save":"احفظ","Save notes":"احفظ الملاحظات","Private notes":"ملاحظات خاصة","Delete forever":"امسح نهائي","Deleting…":"بيمسح…","Saved ✓":"اتحفظ ✓","Done ✓":"تم ✓",
   "Phone linked":"موبايل متربط","No phone linked":"مفيش موبايل متربط","No phone linked yet":"لسه مفيش موبايل متربط","No data yet":"لسه مفيش بيانات","Grace · read only":"فترة سماح · قراءة بس",

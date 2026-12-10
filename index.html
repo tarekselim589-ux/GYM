@@ -470,7 +470,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .xlchips{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
   #g4 .xlchips::-webkit-scrollbar{display:none}
   #g4 .xlchip{flex:0 0 auto;border:1px solid var(--line);background:none;color:var(--muted);border-radius:20px;
-    padding:5px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    padding:9px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
   #g4 .xlchip.on{background:rgba(76,220,214,.16);color:var(--aqua);border-color:rgba(76,220,214,.6)}
   #g4 .benchrow .bt em i{font-style:normal;color:#BFF3F0}
   #g4 .xleq{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:var(--muted);
@@ -1240,7 +1240,26 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .hrow{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0}
   #g4 .hrow .d{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
   #g4 .hrow .v{flex:1;font-size:13.5px;font-variant-numeric:tabular-nums}
-  #g4 .hrow .x{background:none;border:none;color:var(--muted);font-family:inherit;font-size:18px;cursor:pointer;padding:0 6px}
+  #g4 .hrow .x{background:none;border:none;color:var(--muted);font-family:inherit;font-size:18px;cursor:pointer;padding:0;
+    min-width:44px;height:40px;margin:-9px 0;align-self:center}
+  #g4 .pastbtn{width:100%;margin-top:12px;background:none;border:1px dashed var(--line);color:var(--muted);border-radius:10px;
+    padding:13px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  #g4 .pastbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px;padding:10px 13px;
+    border:1px solid rgba(236,176,83,.5);background:rgba(236,176,83,.12);border-radius:12px;font-size:13.5px;color:#FFE7B8}
+  #g4 .pastbar button{flex:0 0 auto;background:var(--amber);border:none;color:#3B2A07;border-radius:9px;padding:10px 14px;
+    font:inherit;font-weight:700;cursor:pointer}
+  #g4 .gapok{display:block;width:calc(100% - 28px);margin:2px 14px 13px;background:rgba(76,220,214,.12);border:1px solid rgba(76,220,214,.5);
+    color:var(--aqua);border-radius:9px;padding:12px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  #g4 .enar{margin:-4px 2px 10px;color:var(--aqua);font-size:13px;font-weight:600}
+  #g4 .plrx{margin-top:9px;border-top:1px solid rgba(255,255,255,.1);padding-top:5px}
+  #g4 .plrr{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--muted)}
+  #g4 .plrr b{color:var(--chalk);font-weight:700}
+  #g4 .plrn{margin:7px 0 0;color:var(--muted);font-size:11.5px;line-height:1.6}
+  #g4 .pllink{padding:6px 2px;margin:-6px -2px}
+  #g4 .mplsw{padding:9px 12px}
+  #g4 .fcath .fcbadd{width:38px;height:36px}
+  #g4note button{background:#1D3B4C;color:#FFE7B8;border:none;border-radius:8px;padding:8px 14px;margin:-4px 10px;font:inherit;font-weight:700;cursor:pointer}
+  #g4 .last.oth{opacity:.8;margin-top:-4px}
 
   #g4 .sheet{position:fixed;inset:0;background:rgba(6,18,26,.55);display:grid;place-items:end center;z-index:60}
   #g4 .sheet-inner{background:var(--deep);border-top:1px solid var(--line);width:100%;max-width:680px;
@@ -1460,7 +1479,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-4";
+const APP_V="2026.12.10-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1658,6 +1677,10 @@ const exName=n=>isAR()?(EXAR[exKey(n)]||n):n;
    carries a number). Mix never runs it. Names he typed (foods, labels) are not
    in the dictionary, so they stay as typed. */
 const TX_AR={"+ Add a food":"+ ضيف أكلة",
+"Build it once, then it is one tap every time — nothing here counts as eaten":"اعملها مرة واحدة، وبعد كده بدوسة واحدة كل مرة — ومفيش حاجة هنا بتتحسب إنك أكلتها",
+"What is in it":"فيها إيه","+ Add an item":"+ ضيف صنف","Add an item":"ضيف صنف","below.":"تحت.","Panee sandwich":"ساندوتش بانيه","Post-workout shake":"شيك بعد التمرين",
+"A day you already closed — fix it and it counts again":"يوم إنت قفلته — عدّله وهيتحسب من جديد","Add food to this day":"ضيف أكل لليوم ده","Move it all into the open day":"انقله كله لليوم المفتوح",
+"A combo is a set of foods kept under one name — a sandwich, a shake — so logging it is one tap instead of four.":"الوجبة المجمّعة كام صنف محفوظين باسم واحد — ساندوتش، شيك — فتسجّلها بدوسة واحدة بدل أربعة.",
 "Primary chest load":"التمرين الأساسي للصدر",
 "Upper chest":"الصدر العلوي",
 "Short head - arm in front of the body":"الرأس القصير، الدراع قدام الجسم",
@@ -1705,7 +1728,7 @@ const TX_AR={"+ Add a food":"+ ضيف أكلة",
 "Closed days":"أيام اتقفلت","Combos":"وجبات مجمّعة","Copy the numbers straight off the label":"انقل الأرقام من على العلبة",
 "Current password":"الباسورد الحالي","Dairy":"ألبان","Down":"نزل","Each chart has its own scale, so read the shape and not the height.":"كل رسمة ليها مقياس لوحدها، فبص على الشكل مش على الارتفاع.",
 "Eaten":"أكلت","Edit":"تعديل","Every exercise":"كل التمارين","Every number is for the food as eaten, after cooking":"كل الأرقام للأكل زي ما بيتاكل، بعد الطبخ",
-"Exercises compared":"التمارين اللي اتقارنت","Fat":"دهون","Food":"الأكل","Front":"قدام","Fruit & veg":"فاكهة وخضار","Goal":"الهدف",
+"Exercises compared":"التمارين اللي اتقارنت","Fat":"دهون","Food":"الأكل","Front":"قدام","Fruit & veg":"فاكهة وخضار","Dishes":"أكلات وساندوتشات","Goal":"الهدف",
 "Good, that is the safe side for shoulders.":"كويس، ده الجانب الآمن للكتف.","Heavy day · carbs up":"يوم تقيل · كارب أعلى","Lighter day · carbs down":"يوم خفيف · كارب أقل",
 "Height (cm), set once":"الطول (سم)، مرة واحدة","Hip (cm)":"الأرداف (سم)","Improved":"اتحسن","Last 4 weeks vs the 4 before":"آخر 4 أسابيع قصاد الـ 4 اللي قبلهم",
 "Last 7 days":"آخر 7 أيام","Last 7 days · working sets per muscle":"آخر 7 أيام · الستات لكل عضلة","Latest session vs the one before":"آخر مرة قصاد اللي قبلها",
@@ -1774,7 +1797,7 @@ const TX_AR={"+ Add a food":"+ ضيف أكلة",
 "Open coach page":"افتح صفحة الكوتش","Not found":"مش موجود","Read only – your subscription ended. Nothing was saved.":"قراءة بس – اشتراكك انتهى. مفيش حاجة اتحفظت.",
 "Your subscription ends today.":"اشتراكك بينتهي النهارده.","If you delete the icon later, your coach will need to reset your device.":"لو مسحت الأيقونة بعدين، الكوتش هيحتاج يصفّر جهازك.",
 "Owner —":"صاحب التطبيق —","sign in here":"ادخل من هنا","Installed ✓":"اتثبّت ✓","Your subscription ends tomorrow.":"اشتراكك بينتهي بكرة.","New version available":"في نسخة جديدة","Update":"حدّث"};
-const TX_EN={"آخر":"Last","أثبت":"Hold","أزيد":"Gain","أنشّف":"Cut","أيام تقيلة":"Heavy days","أيام خفيفة":"Light days",
+const TX_EN={"قافل":"Off","قافل. كل الأيام ليها نفس الهدف.":"Off. Every day has the same target.","كجم ⚠":"kg ⚠","آخر":"Last","أثبت":"Hold","أزيد":"Gain","أنشّف":"Cut","أيام تقيلة":"Heavy days","أيام خفيفة":"Light days",
 "أيامك التقيلة بتاخد كارب زيادة، والخفيفة بترجّعه، والأسبوع يفضل زي ما هو. دوس على أي يوم عشان تغيّره.":"Heavy days get extra carbs, light days give them back, and the week stays the same. Tap any day to change it.",
 "إنت":"You","إنت بتاكل اللي خططته. والميزان موافق. سيبها زي ما هي.":"You are eating what you planned, and the scale agrees. Leave it as it is.",
 "الأسبوع":"The week","البروتين":"Protein","البروتين لكل كيلو من وزنك":"Protein per kg of body weight","الخطة":"Plan","الدهون ثابتة":"Fat is fixed at",
@@ -1809,6 +1832,7 @@ const TX_EN={"آخر":"Last","أثبت":"Hold","أزيد":"Gain","أنشّف":"C
 "· بينهم":"· apart","أيام كتير ناقصة بين وزنتين —":"Too many days missing between two weigh-ins —","مسجلة من":"logged out of",
 "كمل قفل أيامك وهيقرا الاتجاه.":"Keep closing your days and it will read the trend.","مسجلة":"logged","من":"from","صباح الخير":"Good morning","مساء الخير":"Good evening"};
 const TXRX_AR=[
+ [/^The (\d+) items? in the open day, kept together under one name$/,"الـ $1 صنف اللي في اليوم المفتوح، محفوظين باسم واحد"],
  [/^Editing, (\d+) items?$/,"تعديل، $1 صنف"],[/^Food list, (\d+) items?$/,"قايمة الأكل، $1 صنف"],[/^Combos, (\d+)$/,"وجبات مجمّعة، $1"],
  [/^Quick row, (\d+)$/,"الصف السريع، $1"],[/^([\d.]+)P · ([\d.]+)F · ([\d.]+)C · (\d+) items?$/,"$1 بروتين · $2 دهون · $3 كارب · $4 صنف"],
  [/^([\d,.]+) kcal$/,"$1 سعر"],[/^(\d+) items?$/,"$1 صنف"],[/^above (\d+)$/,"أكتر من $1"],
@@ -1818,7 +1842,6 @@ const TXRX_AR=[
  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\d\d:\d\d)$/,m=>WEEK_AR[["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(m[1])]+" "+m[2]],
  [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Any day)( · (.+))?$/,m=>dayName({day:m[1]})+(m[2]?" · "+m[3]:"")],
  [/^You are (gaining|losing) (\d+) g a week, in line with your plan\. Keep the same intake\.$/,m=>"بت"+(m[1]==="gaining"?"زيد ":"خس ")+m[2]+" جم في الأسبوع، ماشي مع خطتك. كمّل على نفس الأكل."],
- [/^Personal records: (.+)$/,m=>"أرقام قياسية: "+m[1].split(", ").map(exName).join("، ")],
  [/^(.+)\. Deload these or swap them out\.$/,m=>m[1].split(", ").map(exName).join("، ")+". اعملهم أسبوع خفيف أو بدّلهم."],
  [/^(Level with|Heavier than|Lighter than) last (.+?) —$/,m=>({"Level with":"زي","Heavier than":"أتقل من","Lighter than":"أخف من"})[m[1]]+" آخر "+dayName({day:m[2]})+" —"],
  [/^against ([\d,]+) kg\.$/,"قصاد $1 كيلو."],[/^([\d,]+) last time$/,"$1 المرة اللي فاتت"],
@@ -2039,7 +2062,9 @@ function seedLib(){
   G.forEach(g=>g[1].forEach(x=>{
     out.push({id:"f"+(i++),c:g[0],n:x[0],u:x[1],k:x[2],p:x[3],f:x[4],b:x[5]});
   }));
-  return out;
+  /* a new list starts without the packs only the owner buys; the ids stay as they were.
+     The same names are left out in admin.html (writeStarter). */
+  return out.filter(x=>!/^(سكوب بروتين|سكوب ماكرو كارب|خبز الحاطب|معمول|ندي)/.test(x.n));
 }
 function seedDiet(){ return {k:2450,p:190,f:70,b:265,shift:50,days:DAYLOAD.slice(),
   burn:0,goal:"lose",rate:0.5,tgtkg:0,ppk:2.2,burnMode:"auto"}; }
@@ -2059,6 +2084,10 @@ const iso=d=>{const x=d||new Date();
 const GYMH=5;
 const gymNow=()=>new Date(Date.now()-GYMH*3600*1000);
 const gymIso=()=>iso(gymNow());
+/* Correcting or adding a workout of a day gone by: the training screen works on
+   this date instead of today's until he is done (pastGo, pastEnd). */
+let pastDate=null, pastDay="";
+const sessIso=()=>pastDate||gymIso();
 const fmt=s=>{const p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0].slice(2);};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -2081,6 +2110,7 @@ const filled=x=>x&&x[0]!==""&&x[0]!==undefined&&x[1]!==""&&x[1]!==undefined;
 /* How long the session ran, without a timer to start or stop: the first number
    he types opens it and the last one closes it. */
 function stamp(s){
+  if(pastDate) return;            /* written later: its minutes would mean nothing */
   const n=Date.now();
   if(!s.t0) s.t0=n;
   s.t1=n;
@@ -2099,7 +2129,7 @@ function sessAny(s){
    save() sees something in it. */
 let waiting=null;
 function todaySess(){
-  const d=logs(day), t=gymIso();
+  const d=logs(day), t=sessIso();
   const found=d.sessions.find(x=>x.date===t);
   if(found) return found;
   if(waiting&&waiting.date===t&&waiting.day===day) return waiting.s;
@@ -2114,15 +2144,15 @@ function fileSession(){
   waiting=null;
 }
 function prevSess(){
-  const t=gymIso();
+  const t=sessIso();
   const l=logs(day).sessions.filter(s=>s.date<t&&s.ex&&Object.keys(s.ex).length);
   return l.length?l[l.length-1]:null;
 }
 /* The last session that actually holds THIS exercise. Looking up one session for
    the whole day was wrong: log a single exercise on a day and every other one
    reads back as "no previous log" while its history is still sitting there. */
-function prevFor(exId){
-  const t=gymIso(), ss=logs(day).sessions;
+function prevIn(dayId,exId){
+  const t=sessIso(), ss=((store.days||{})[dayId]||{}).sessions||[];
   /* a deload week was lighter on purpose: Last and Next look past it to the
      real numbers, unless the deload is all there is */
   let light=null;
@@ -2136,9 +2166,142 @@ function prevFor(exId){
   }
   return light;
 }
+/* the newest time he did the same exercise on another day of his program */
+function prevSim(exId){
+  let b=null;
+  simEx(exById(exId)).forEach(x=>{ const p=prevIn(x.d.id,x.e.id);
+    if(p&&(!b||p.date>b.date)) b=Object.assign(p,{from:x.d,id:x.e.id}); });
+  return b;
+}
+/* this day's own last time first; never done here, then the other day's */
+const prevFor=exId=>prevIn(day,exId)||prevSim(exId);
 
 /* ---------------- food helpers ---------------- */
 const libOf=()=>store.lib||[];
+/* ---- foods that come with the app ----
+   Everyday Egyptian foods, cooked as eaten: name, English (for the search), kind,
+   per 100 g / 100 ml / one piece, calories, protein, fat, carbs. Dishes and
+   sandwiches are fair averages, recipes differ. They live here, not in his log, so
+   nothing of his grows; a food of his own with the same name wins over one of these. */
+const BASEF=[
+["فراخ بانيه مقلية","breaded chicken pane","Protein","g",262,20,14,14],["فراخ مشوية بالجلد","grilled chicken with skin","Protein","g",237,27,13.6,0],
+["أجنحة فراخ","chicken wings","Protein","g",288,27,19.5,0],["كبدة فراخ","chicken liver","Protein","g",167,24.5,6.5,0.9],
+["كبدة بقري","beef liver","Protein","g",175,26.5,4.7,5.1],["ديك رومي","turkey","Protein","g",147,30,2.1,0],
+["بط بالجلد","duck","Protein","g",335,19,28.4,0],["برجر لحمة مشوي (القرص بس)","beef burger patty","Protein","g",266,25,18,1],
+["سجق","oriental sausage","Protein","g",301,16,25,3],["سوسيس أو هوت دوج","hot dog sausage","Protein","g",288,11,26,2.5],
+["لانشون","luncheon meat","Protein","g",247,13,19,6],["بسطرمة","pastrami basterma","Protein","g",201,28,9,2],
+["سالمون مشوي","grilled salmon","Protein","g",206,22,12.4,0],["سمك فيليه مشوي","white fish fillet","Protein","g",105,23,1,0],
+["سمك مقلي","fried fish","Protein","g",230,17,13,11],["ماكريل مشوي","grilled mackerel","Protein","g",262,24,17.8,0],
+["سردين معلب مصفى","canned sardines","Protein","g",208,24.6,11.5,0],["رنجة","smoked herring renga","Protein","g",217,24.6,12.4,0],
+["جمبري مسلوق أو مشوي","shrimp prawns","Protein","g",99,24,0.3,0.2],["تونة بالمية مصفاة","tuna in water","Protein","g",116,25.5,0.8,0],
+["بياض بيضة","egg white","Protein","pc",17,3.6,0.1,0.2],["بيضة مقلية","fried egg","Protein","pc",90,6.3,6.8,0.4],
+["سكوب واي بروتين (متوسط)","whey protein scoop","Protein","pc",120,24,1.5,3],["فول مدمس سادة","ful medames fava beans","Protein","g",110,7.6,0.4,19.7],
+["فول بالزيت","ful fava beans with oil","Protein","g",150,7,5.5,18],["عدس مطبوخ","cooked lentils","Protein","g",116,9,0.4,20],
+["حمص مسلوق","boiled chickpeas","Protein","g",164,8.9,2.6,27.4],["لوبيا مطبوخة","black eyed peas beans","Protein","g",116,7.7,0.5,20.8],
+["فاصوليا بيضا مسلوقة","white beans","Protein","g",139,9.7,0.4,25],
+["عيش بلدي — رغيف","baladi bread loaf","Carbs","pc",235,8,1.2,48],["عيش شامي — رغيف","pita white bread","Carbs","pc",163,5.5,0.7,33.4],
+["عيش فينو أو صامولي — رغيف","fino samoli roll","Carbs","pc",165,5.2,1.8,32],["توست أبيض — شريحة","white toast slice","Carbs","pc",66,2,0.8,12.7],
+["توست أسمر — شريحة","brown whole wheat toast slice","Carbs","pc",69,3.6,0.9,11.6],["عيش برجر — رغيف","burger bun","Carbs","pc",138,4.5,2.2,25],
+["تورتيلا — رغيف","tortilla wrap","Carbs","pc",138,3.7,3.5,23],["بقسماط","rusk baksomat","Carbs","g",407,13.5,7.2,72.3],
+["رز بسمتي","basmati rice","Carbs","g",121,3.5,0.4,25],["رز بالشعرية","rice with vermicelli","Carbs","g",164,3,4,29],
+["رز بني","brown rice","Carbs","g",123,2.7,1,25.6],["شوفان ناشف","dry oats","Carbs","g",379,13.2,6.5,67.7],
+["كورن فليكس","corn flakes cereal","Carbs","g",357,7.5,0.4,84],
+["برغل مطبوخ","cooked bulgur","Carbs","g",83,3.1,0.2,18.6],["كسكسي مطبوخ","couscous","Carbs","g",112,3.8,0.2,23.2],
+["كينوا مطبوخة","quinoa","Carbs","g",120,4.4,1.9,21.3],["درة مشوي — كوز","corn on the cob","Carbs","pc",96,3.4,1.5,21],
+["إندومي — باكيت","instant noodles indomie","Carbs","pc",320,6.5,13,44],
+["لبن كامل الدسم","whole milk","Dairy","ml",62,3.2,3.3,4.7],["لبن خالي الدسم","skimmed milk","Dairy","ml",35,3.4,0.1,5],
+["لبن رايب","buttermilk rayeb","Dairy","ml",40,3.3,0.9,4.8],["زبادي سادة","plain yogurt","Dairy","g",61,3.5,3.3,4.7],
+["زبادي — علبة","yogurt cup","Dairy","pc",65,3.7,3.4,4.9],["زبادي يوناني كامل الدسم","greek yogurt full fat","Dairy","g",97,9,5,4],
+["زبادي يوناني خالي الدسم","greek yogurt fat free","Dairy","g",59,10.2,0.4,3.6],["جبنة قريش","cottage areesh cheese","Dairy","g",92,15,1.5,4.5],
+["جبنة بيضا","white cheese","Dairy","g",257,14,21,3],["جبنة فيتا","feta cheese","Dairy","g",264,14.2,21.5,3.9],
+["موتزاريلا","mozzarella cheese","Dairy","g",300,22.2,22.4,2.2],["جبنة مثلثات — مثلث","triangle cream cheese","Dairy","pc",40,1.6,3.3,1],
+["لبنة","labneh","Dairy","g",156,7,12,5],
+["برتقانة","orange","Fruit & veg","pc",62,1.2,0.2,15.4],["يوسفي — واحدة","mandarin tangerine","Fruit & veg","pc",47,0.7,0.3,11.7],
+["جوافة","guava","Fruit & veg","g",68,2.6,1,14.3],["مانجة","mango","Fruit & veg","g",60,0.8,0.4,15],
+["بطيخ","watermelon","Fruit & veg","g",30,0.6,0.2,7.6],["كنتالوب أو شمام","cantaloupe melon","Fruit & veg","g",34,0.8,0.2,8.2],
+["عنب","grapes","Fruit & veg","g",69,0.7,0.2,18],["فراولة","strawberry","Fruit & veg","g",32,0.7,0.3,7.7],
+["تمر — حبة","date dates","Fruit & veg","pc",23,0.2,0,6],["تين — واحدة","fig","Fruit & veg","pc",37,0.4,0.2,9.6],
+["رمان","pomegranate","Fruit & veg","g",83,1.7,1.2,18.7],["أناناس","pineapple","Fruit & veg","g",50,0.5,0.1,13],
+["كيوي — واحدة","kiwi","Fruit & veg","pc",42,0.8,0.4,10],["كمثرى — واحدة","pear","Fruit & veg","pc",101,0.6,0.2,27],
+["خوخة","peach","Fruit & veg","pc",59,1.4,0.4,14],["أفوكادو","avocado","Fruit & veg","g",160,2,14.7,8.5],
+["سلطة خضرا من غير زيت","green salad","Fruit & veg","g",22,1.1,0.2,4.6],["طماطم — واحدة","tomato","Fruit & veg","pc",22,1.1,0.2,4.8],
+["جزر — واحدة","carrot","Fruit & veg","pc",25,0.6,0.1,6],["بروكلي مسلوق","boiled broccoli","Fruit & veg","g",35,2.4,0.4,7.2],
+["كوسة مسلوقة","boiled zucchini courgette","Fruit & veg","g",17,1.1,0.4,2.7],["سبانخ مطبوخة","cooked spinach","Fruit & veg","g",23,3,0.3,3.8],
+["بسلة مسلوقة","green peas","Fruit & veg","g",84,5.4,0.2,15.6],
+["فول سوداني","peanuts","Nuts & fats","g",585,23.7,49.7,21.5],["زبدة فول سوداني — معلقة كبيرة","peanut butter spoon","Nuts & fats","pc",94,4,8,3.2],
+["فستق","pistachio","Nuts & fats","g",562,20,45,28],["بندق","hazelnut","Nuts & fats","g",628,15,60.8,16.7],
+["لب عباد الشمس","sunflower seeds","Nuts & fats","g",584,20.8,51.5,20],["زيتون","olives","Nuts & fats","g",115,0.8,10.7,6.3],
+["زبدة — معلقة كبيرة","butter spoon","Nuts & fats","pc",102,0.1,11.5,0],["سمنة — معلقة كبيرة","ghee spoon","Nuts & fats","pc",123,0,13.9,0],
+["طحينة — معلقة كبيرة","tahini spoon","Nuts & fats","pc",89,2.6,8,3.2],["مايونيز — معلقة كبيرة","mayonnaise spoon","Nuts & fats","pc",94,0.1,10.3,0.1],
+["كشري","koshari","Dishes","g",152,5,3.5,25],["مكرونة بشاميل","macaroni bechamel","Dishes","g",176,8,8,18],
+["محشي","mahshi stuffed vegetables","Dishes","g",131,2.5,5,19],["ملوخية","molokhia","Dishes","g",51,2.5,2.8,4],
+["بامية مطبوخة","okra stew","Dishes","g",72,2,4,7],["مسقعة","moussaka eggplant","Dishes","g",112,2.5,8,7.5],
+["فتة لحمة","fattah with meat","Dishes","g",180,9,8,18],["كبسة فراخ","chicken kabsa","Dishes","g",161,10,5,19],
+["شوربة عدس","lentil soup","Dishes","g",66,4,1.5,9],["شوربة خضار","vegetable soup","Dishes","g",36,1.2,1,5.5],
+["طعمية — قرص","falafel taameya","Dishes","pc",102,4,5.3,9.5],["حواوشي — رغيف","hawawshi","Dishes","pc",550,27,30,43],
+["شاورما فراخ — ساندوتش","chicken shawarma sandwich","Dishes","pc",450,28,18,44],["شاورما لحمة — ساندوتش","beef shawarma sandwich","Dishes","pc",501,27,25,42],
+["برجر — ساندوتش","burger sandwich","Dishes","pc",318,17,14,31],["بيتزا — شريحة","pizza slice","Dishes","pc",285,12.2,10.4,35.7],
+["ساندوتش فول","ful sandwich","Dishes","pc",226,9,5.5,35],["ساندوتش طعمية","falafel sandwich","Dishes","pc",291,9,11,39],
+["ساندوتش كبدة","liver sandwich","Dishes","pc",320,19,12,34],["فطير مشلتت","feteer","Dishes","g",380,7,20,43],
+["حمص بالطحينة","hummus dip","Dishes","g",170,7.9,9.6,14.3],["بابا غنوج","baba ghanoush eggplant dip","Dishes","g",123,2.5,9,8],
+["شيبسي","potato chips crisps","Snacks","g",536,7,35,53],["بسكوت سادة","plain biscuits cookies","Snacks","g",450,7,14,74],
+["شوكولاتة باللبن","milk chocolate","Snacks","g",535,7.7,29.7,59.4],["شوكولاتة غامقة","dark chocolate","Snacks","g",598,7.8,42.6,45.9],
+["بروتين بار — واحد","protein bar","Snacks","pc",210,20,6,19],["كرواسون — واحدة","croissant","Snacks","pc",231,4.7,12,26],
+["كنافة","kunafa","Snacks","g",379,5.5,17,51],["بسبوسة","basbousa","Snacks","g",369,5,13,58],["بقلاوة","baklava","Snacks","g",440,6,24,50],
+["أم علي","om ali","Snacks","g",215,5,11,24],["رز بلبن","rice pudding","Snacks","g",129,3.5,3,22],["آيس كريم","ice cream","Snacks","g",207,3.5,11,23.6],
+["حلاوة طحينية","halva halawa","Snacks","g",499,12,27,52],["زبيب","raisins","Snacks","g",299,3.1,0.5,79],
+["مربى — معلقة كبيرة","jam spoon","Snacks","pc",56,0.1,0,13.8],["عسل إسود — معلقة كبيرة","black honey molasses spoon","Snacks","pc",58,0,0,15],
+["سكر — معلقة صغيرة","sugar teaspoon","Other","pc",16,0,0,4.2],["شاي بمعلقتين سكر","tea with sugar","Other","pc",33,0,0,8.4],
+["لاتيه أو قهوة باللبن","latte coffee with milk","Other","ml",50,2.8,2.6,4],["نسكافيه 3 في 1 — كيس","nescafe 3 in 1 coffee","Other","pc",79,0.5,2.3,14],
+["بيبسي أو كوكاكولا","pepsi cola soda","Other","ml",42,0,0,10.6],["عصير برتقان فريش","fresh orange juice","Other","ml",45,0.7,0.2,10.4],
+["عصير مانجة","mango juice","Other","ml",55,0.2,0.1,13.5],["عصير قصب","sugarcane juice","Other","ml",60,0,0,15]
+].map((x,i)=>({id:"bf"+i,n:x[0],en:x[1],c:x[2],u:x[3],k:x[4],p:x[5],f:x[6],b:x[7],base:1}));
+
+/* ---- looking a food (or an exercise) up the way people type it ----
+   تونه finds تونة, أرز finds رز, دجاج finds فراخ, chicken finds both. Every word he
+   types has to be there, in any order. */
+const fNorm=s=>String(s==null?"":s).toLowerCase().replace(/[\u064b-\u0652\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ء/g,"")
+  .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)-0x6F0))
+  .replace(/[^a-z0-9\u0621-\u064a]+/g," ").trim();
+/* "ال" off the front, and the ه that only marks one of it (تفاحه / تفاح) */
+const fStem=w=>{ if(/^ال/.test(w)&&w.length>4) w=w.slice(2); return /ه$/.test(w)&&w.length>3?w.slice(0,-1):w; };
+const FSYN=[["عيش","خبز","bread"],["فراخ","فرخه","دجاج","chicken"],["رز","ارز","rice"],["لبن","حليب","milk"],["بطاطس","بطاط","بطاطا","potato"],
+  ["مكرونه","معكرونه","باستا","pasta","macaroni"],["زبادي","روب","yogurt","yoghurt"],["لحمه","لحم","beef","meat"],["بيض","بيضه","egg","eggs"],["تونه","تونا","tuna"],
+  ["طعميه","فلافل"],["جمبري","روبيان","قريدس"],["بتنجان","باذنجان"],["طماطم","بندوره","قوطه"],["فراوله","فريز"],["برتقان","برتقال","orange"],["دره","ذره","corn"],
+  ["بسله","بازلا"],["موز","banana"],["تفاح","apple"],["خيار","cucumber"],["تمر","بلح"],["سالمون","سلمون"],["كفته","kofta"],
+  ["جبنه","جبن","cheese"],["شوفان","كويكر","oats"],["اندومي","نودلز","noodles"],["شيبسي","شبس","chips"],["بيبسي","كولا","كوكاكولا"],["كاجو","cashew"],
+  ["لوز","almond","almonds"],["جمل","walnut","walnuts"],["عسل","honey"],["زيت","oil"],["ضاني","غنم","lamb"],["صدور","صدر","breast"],["فخده","ورك","وراك","thigh"],
+  ["بروتين","protein"],["سلطه","سلاطه","salad"],["قهوه","كوفي","coffee"],["عصير","juice"],["شاي","tea"],["سكر","sugar"]].map(a=>a.map(fStem));
+const FKIND=[[["بلطي","سالمون","سلمون","ماكريل","سردين","رنجه","بوري","فيليه"],["سمك","fish"]],[["كفته","ستيك","بتلو","كندوز"],["لحمه"]]].map(g=>g.map(a=>a.map(fStem)));
+/* all the words a name answers to: its own (the first .own of them), then their other names */
+function fHay(s){
+  const w=Array.from(new Set(fNorm(s).split(" ").filter(Boolean).map(fStem))), o=w.slice(); o.own=w.length;
+  FKIND.forEach(g=>{ if(g[0].some(x=>w.indexOf(x)>=0)) g[1].forEach(x=>{ if(o.indexOf(x)<0) o.push(x); }); });
+  FSYN.forEach(g=>{ if(g.some(x=>w.indexOf(x)>=0)) g.forEach(x=>{ if(o.indexOf(x)<0) o.push(x); }); });
+  return o;
+}
+const fWords=q=>fNorm(q).split(" ").filter(Boolean).map(fStem);
+/* 0 = no; more = a better match (the word itself, then its start, then inside it) */
+function fMatch(W,hay){
+  let s=1;
+  for(const q of W){
+    let b=0;
+    for(let i=0;i<hay.length;i++){ const h=hay[i], v=(h===q?4:h.indexOf(q)===0?3:q.length>2&&h.indexOf(q)>0?1:0)*(i<hay.own?2:1); if(v>b) b=v; }
+    if(!b) return 0;
+    s+=b;
+  }
+  return s;
+}
+const fHayOf=x=>{ if(x.base) return x.hay||(x.hay=fHay(x.n+" "+x.en)); return fHay(x.n); };
+const BASEN=BASEF.map(x=>fNorm(x.n));
+/* his own list first, then the ones that come with the app and are not already in it */
+function foodsAll(){
+  const L=libOf().filter(Boolean), have=new Set(L.map(x=>fNorm(x.n)));
+  return L.concat(BASEF.filter((x,i)=>!have.has(BASEN[i])));
+}
+const foodById=id=>libOf().find(y=>y&&y.id===id)||BASEF.find(y=>y.id===id);
+const foodByName=(n,u)=>libOf().find(y=>y&&y.n===n&&y.u===u)||BASEF.find(y=>y.n===n&&y.u===u);
+let fdMore=false;             /* the picker: the app's own foods opened without a search */
 const dietBase=()=>Object.assign(seedDiet(),store.diet||{});
 /* The app already knows which days he trains. A rest day does not need the same
    carbs as a leg day, so the week's total is the same and the carbs sit where
@@ -2154,7 +2317,9 @@ const dayLoad=()=>{
   const d=store.diet&&store.diet.days;
   return (Array.isArray(d)&&d.length===7)?d.map(x=>x?1:0):DAYLOAD.slice();
 };
-function isHeavy(d){ return !!dayLoad()[(d||new Date()).getDay()]; }
+/* the date of the open food day: the day he opened it, even past midnight */
+const foodDay=()=>{ const e=eatNow(); return new Date((e.rows.length&&+e.start||Date.now())-GYMH*36e5); };
+function isHeavy(d){ return !!dayLoad()[(d||foodDay()).getDay()]; }
 function loadCount(){
   const L=dayLoad(), hi=L.reduce((a,x)=>a+(x?1:0),0);
   return {hi:hi,lo:7-hi};
@@ -2329,16 +2494,31 @@ function eatDates(x){
   Object.keys(seen).forEach(d=>{ if(d!==x.d&&seen[d]>=6) out.push(d); });
   return out;
 }
-/* Everything he logged since a date, over the days it really covers */
+/* Everything he logged since a date, over the days it really covers. With five
+   days or more, a day far under his usual (under 60% of the middle one, or under
+   700) is a day he stopped logging half way: counted as it is, it made his intake,
+   and so his burn, look smaller than it was. It is left out and said so. */
 function eatSince(cut){
-  const days={}; let k=0;
+  const D={};
   (store.eatLog||[]).forEach(x=>{
     if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
-    k+=sumRows(x.rows).k;
-    eatDates(x).forEach(d=>{ days[d]=1; });
+    const k=sumRows(x.rows).k, ds=eatDates(x);
+    ds.forEach(d=>{ D[d]=(D[d]||0)+k/ds.length; });
   });
-  const dates=Object.keys(days).sort();
-  return {dates:dates, avg:dates.length?k/dates.length:0};
+  let dates=Object.keys(D).sort(), part=0;
+  if(dates.length>=5){
+    const med=dates.map(d=>D[d]).sort((a,b)=>a-b)[Math.floor(dates.length/2)];
+    const full=dates.filter(d=>D[d]>=Math.max(700,med*0.6));
+    if(full.length){ part=dates.length-full.length; dates=full; }
+  }
+  return {dates:dates, part:part, avg:dates.length?dates.reduce((a,d)=>a+D[d],0)/dates.length:0};
+}
+/* the weigh-ins since a date, without the ones that cannot be him */
+function wSince(cut){
+  const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&+w.v>=25&&+w.v<=350).slice().sort((a,b)=>a.d<b.d?-1:1);
+  if(W.length<2) return W;
+  const med=W.map(w=>+w.v).sort((a,b)=>a-b)[Math.floor(W.length/2)], lim=W.length>=4?0.07:0.15;
+  return W.filter(w=>Math.abs(+w.v-med)/med<=lim);
 }
 /* Weight change per day along a line through every weigh-in. First against
    last alone let one heavy morning at either end swing the burn by hundreds. */
@@ -2354,10 +2534,9 @@ function fdCalib(){
   const WIN=21, KCAL_PER_KG=7700;
   const cut=iso(new Date(Date.now()-WIN*864e5));
   const E=eatSince(cut), dates=E.dates;
-  const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&isFinite(+w.v))
-    .slice().sort((a,b)=>a.d<b.d?-1:1);
+  const W=wSince(cut);
   const span=W.length>1?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0;
-  const need={days:dates.length, weighs:W.length, span:span};
+  const need={days:dates.length, weighs:W.length, span:span, part:E.part};
   if(dates.length<10) return {ok:false,why:"days",need:need};
   if(W.length<2||span<10) return {ok:false,why:"weight",need:need};
   const covered=dates.filter(d=>d>=W[0].d&&d<=W[W.length-1].d).length;
@@ -2365,23 +2544,19 @@ function fdCalib(){
   const avg=E.avg;
   const slope=wSlope(W), dkg=slope*span;
   const maint=avg-slope*KCAL_PER_KG;
-  const rate=fdRate();
-  const raw=Math.round((maint-rate*KCAL_PER_KG/7)/10)*10;
-  /* never suggest starving: below this the number stops being advice */
-  const target=Math.max(1200,raw);
-  return {ok:true,avg:avg,dkg:dkg,span:span,days:dates.length,
-    maint:Math.round(maint/10)*10,target:target,rate:rate,floored:raw<1200};
+  /* nobody burns this: something logged is wrong, so it is not used for anything */
+  if(!(maint>=1000&&maint<=6000)) return {ok:false,why:"odd",need:need};
+  return {ok:true,avg:avg,dkg:dkg,span:span,days:dates.length,part:E.part,maint:Math.round(maint/10)*10};
 }
 /* Categories were whatever each food happened to carry, so the picker's groups
    came out in library order and anything new landed in Other. Fixed list, fixed
    order, Other last - it is the one for food he did not make himself. */
-const FCATS=["Protein","Carbs","Dairy","Fruit & veg","Nuts & fats","Snacks","Other"];
+const FCATS=["Protein","Carbs","Dairy","Fruit & veg","Nuts & fats","Dishes","Snacks","Other"];
 const fcatOf=x=>{ const c=(x&&x.c)||"Other"; return FCATS.indexOf(c)>=0?c:"Other"; };
 function fcatOpts(cur){
   const c=FCATS.indexOf(cur)>=0?cur:"Other";
   return FCATS.map(x=>'<option value="'+esc(x)+'"'+(x===c?' selected':'')+'>'+esc(x)+'</option>').join("");
 }
-const fdRate=()=>{ const r=store.diet&&+store.diet.rate; return (isFinite(r)&&r>0)?r:0.5; };
 
 /* ---------- the plan ----------
    Three things he sets - what he burns, which way he wants to go, how fast -
@@ -2431,6 +2606,13 @@ function protKg(kg,h){
   const m2=Math.pow(h/100,2);
   return kg/m2>30?Math.min(kg,27*m2):kg;
 }
+/* the weight a BMI of 18.5 comes to: the bottom of the healthy range */
+const thinKg=h=>h>=120&&h<=230?18.5*Math.pow(h/100,2):0;
+/* losing weight is not for a body still growing, nor for one already too light */
+function loseRisk(kg){
+  const age=+(((store.diet||{}).est||{}).age)||0, t=thinKg(+store.height||0);
+  return age>0&&age<18?"teen":t&&kg>0&&kg<t?"thin":"";
+}
 function planCalc(){
   const kg=curKg(), goal=planGoal(), B=planBurn();
   let rate=+(store.diet||{}).rate;
@@ -2445,6 +2627,10 @@ function planCalc(){
   out.f=Math.round(kg*(goal==="lose"?0.8:1.0));
   out.b=Math.round((out.kcal-out.p*4-out.f*9)/4);
   out.ok=true;
+  out.risk=goal==="lose"?loseRisk(kg):"";
+  /* shown with the reason, but the client himself cannot take it as his target;
+     the coach still can */
+  out.no=out.kcal<1200||(!!out.risk&&ACC.mode==="user");
   /* a plan he cannot run is not a plan */
   if(out.kcal<1200) out.warn="floor";
   else if(out.b<80){
@@ -2479,13 +2665,10 @@ function planEta(pc){
    cannot answer. Shown half-built rather than hidden, because the missing half
    is the nudge: it names what he still owes it. */
 function planReal(){
-  const WIN=14, cut=iso(new Date(Date.now()-WIN*864e5));
-  const E=eatSince(cut);
-  const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&isFinite(+w.v))
-    .slice().sort((a,b)=>a.d<b.d?-1:1);
-  const two=W.length>1;
+  const WIN=21, cut=iso(new Date(Date.now()-WIN*864e5));
+  const E=eatSince(cut), W=wSince(cut), two=W.length>1;
   const span=two?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0;
-  return {days:E.dates.length, avg:E.avg, weighs:W.length,
+  return {days:E.dates.length, part:E.part, avg:E.avg, weighs:W.length,
     dkg:two?wSlope(W)*span:null, span:span};
 }
 /* a date that is the kind of day we want, so the editor can show both versions */
@@ -2524,6 +2707,9 @@ function fdCalc(x,q){
   const m=(x.u==="pc")?q:q/100;
   return {k:(+x.k||0)*m, p:(+x.p||0)*m, f:(+x.f||0)*m, b:(+x.b||0)*m};
 }
+const unitTr=u=>u==="pc"?tr("pieces","قطعة"):u==="ml"?tr("ml","مل"):tr("g","جرام");
+const perTr=x=>(x.u==="pc"?tr("How many pieces","كام قطعة"):x.u==="ml"?tr("How many ml","كام مل"):tr("Weight in grams","الوزن بالجرام"))+" · "+
+  Math.round(+x.k||0)+" "+tr("kcal","سعر")+" "+(x.u==="pc"?tr("per piece","للقطعة"):x.u==="ml"?tr("per 100 ml","لكل 100 مل"):tr("per 100 g","لكل 100 جم"));
 const unitLab=u=>u==="pc"?"pcs":(u==="ml"?"ml":"g");
 const qtyTxt=x=>x.u==="pc"?("\u00d7"+r1(+x.q||0)):(r1(+x.q||0)+(x.u==="ml"?"ml":"g"));
 const perLab=u=>u==="pc"?"/piece":(u==="ml"?"/100ml":"/100g");
@@ -2660,8 +2846,22 @@ function lastTxt(dayId,exId){
   return setTxt(exById(exId),r1(+l.w||0),l.r)+" \u00b7 "+
     (d<=0?tr("today","النهارده"):d===1?tr("yesterday","امبارح"):tr(d+" days ago","من "+d+" يوم"));
 }
-function exSeries(dayId,exId){
-  const out=[], sc=scorer(dayId,exId);
+/* The same exercise (by name) kept under another id: on another day, on the bench
+   or on a day taken out. Each keeps its own log; only the looking back is shared. */
+const SIM_NO={"":1,"new exercise":1,"exercise a":1,"exercise b":1,"untitled":1};
+function simEx(e){
+  const k=e?exKey(e.n):""; if(SIM_NO[k]) return [];
+  let m=latCache["*sim"];
+  if(!m||m.s!==store){
+    m=latCache["*sim"]={s:store,o:{}};
+    (store.program||[]).concat(store.archive||[]).forEach(d=>(d&&d.ex||[]).concat(d&&d.bench||[]).forEach(x=>{
+      if(x&&x.id){ const q=exKey(x.n); (m.o[q]=m.o[q]||[]).push({d:d,e:x}); } }));
+  }
+  return (m.o[k]||[]).filter(x=>x.e.id!==e.id);
+}
+const simSeries=(e,sc)=>simEx(e).reduce((a,x)=>a.concat(exSeries(x.d.id,x.e.id,sc).map(p=>Object.assign(p,{from:x.d,id:x.e.id}))),[]);
+function exSeries(dayId,exId,sc0){
+  const out=[], sc=sc0||scorer(dayId,exId);
   ((store.days[dayId]||{sessions:[]}).sessions||[]).forEach(s=>{
     const sets=s.ex&&s.ex[exId]; if(!sets) return;
     let best=null; const all=[];
@@ -2679,21 +2879,13 @@ function exSeries(dayId,exId){
 }
 const repMax=r=>{const m=String(r).match(/(\d+)\s*-\s*(\d+)/);if(m)return +m[2];const s=String(r).match(/\d+/);return s?+s[0]:0;};
 const stepOf=w=>w<15?1:w<30?2:w<60?2.5:5;
-function nextWeight(sets,range,L){
-  const done=(sets||[]).filter(filled);
-  if(!done.length) return null;
-  const top=repMax(range);
-  if(!top||!done.every(x=>+x[1]>=top)) return null;
-  const w=Math.max.apply(null,done.map(x=>+x[0]));
-  if(!isFinite(w)||!w) return null;
-  return latUp(L,w);
-}
 /* What to put on the bar next time, set by set.
-   Two cases. If every set landed inside the rep range, each set keeps its weight
-   and asks for one more rep, and a set that reached the top of the range goes up
-   one step instead. If any set fell outside the range, the ladder is rebuilt from
-   the session's best estimated max so that every set lands inside it — a 30kg set
-   under a 6-10 prescription is not work, and creeping it to 16 reps makes it worse. */
+   The heaviest set leads. Below the top of the range: same weights, one more rep a
+   set, never past the top. At the top: one step heavier, with the reps each set can
+   really do there (its own estimated max), so a later set that was tired is not
+   asked to carry more. A set that fell three reps or more under the range gets
+   lighter on its own; the others are left alone. A step too big for his reps waits:
+   first every set to the top, then reps past it until the next weight is in reach. */
 const repLo=r=>{const m=String(r).match(/\d+/);return m?+m[0]:0;};
 const roundKg=w=>w<20?Math.round(w):Math.round(w/2.5)*2.5;
 /* The weights a machine can actually make.
@@ -2815,6 +3007,9 @@ function latOf(e,dayId){
     const ws=[];
     exSeries(dayId||day,e.id).forEach(p=>(p.all||[]).forEach(x=>{
       const w=+x[0]; if(isFinite(w)&&w>0) ws.push(w); }));
+    /* too few of his own here: the same machine on another day says the rest */
+    if(new Set(ws).size<LMIN) simEx(e).forEach(z=>exSeries(z.d.id,z.e.id).forEach(p=>(p.all||[]).forEach(x=>{
+      const w=+x[0]; if(isFinite(w)&&w>0) ws.push(w); })));
     f=latFit(ws); latCache[k]=f;
   }
   return {step:f?f.step:0,A:f?f.A:0,half:f?f.half:true,cap:cap};
@@ -2868,7 +3063,7 @@ function nextKind(k,ps,range,L){
     done.forEach(x=>{ if(x.w<top.w||(x.w===top.w&&x.r>top.r)) top=x; });
     if(hi&&top.r>=hi&&top.w>0) return {mode:"lesshelp",items:done.map(x=>({w:x.w>0?helpDown(L,x.w):0,r:x.r}))};
     if(lo&&done.every(x=>x.r<lo)) return {mode:"morehelp",items:done.map(x=>({w:helpUp(L,x.w),r:lo}))};
-    return {mode:"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
+    return {mode:"bump",items:done.map(x=>({w:x.w,r:hi?Math.min(Math.max(hi,x.r),x.r+1):x.r+1}))};
   }
   const best=Math.max.apply(null,done.map(x=>x.r));
   return {mode:hi&&best>=hi?"bwtop":"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
@@ -2879,33 +3074,65 @@ function nextLadder(ps,range,wantSets,L){
   if(!done.length) return null;
   const hi=repMax(range), lo=repLo(range);
   if(!hi||!lo||hi<lo) return null;
-
-  /* 1. anything outside the range: rebuild the ladder so every set lands inside it */
-  if(!done.every(x=>x.r>=lo&&x.r<=hi)){
-    const E=Math.max.apply(null,done.map(x=>e1rm(x.w,x.r)));
-    const n=Math.max(1,wantSets||done.length), items=[];
-    for(let i=0;i<n;i++){
-      const t=(n===1)?hi:Math.max(lo,Math.floor(hi-i*(hi-lo)/(n-1)));
-      items.push({w:latSnap(L,E/(1+t/30)),r:t});
-    }
-    return {mode:"rebuilt",items:items};
-  }
-
-  /* 2. the heaviest set reached the top of the range: the whole ladder steps up,
-        in proportion, so its shape survives. First session on new weights gets no
-        rep target, only last time's reps to match. */
+  const n=Math.max(1,wantSets||done.length), mid=Math.round((lo+hi)/2);
+  const E=x=>e1rm(x.w,x.r), inR=r=>Math.max(lo,Math.min(hi,r));
+  /* the reps this set has in it at another weight */
+  const can=(x,w)=>Math.floor((E(x)/w-1)*30+1e-6);
   let top=done[0];
   done.forEach(x=>{ if(x.w>top.w||(x.w===top.w&&x.r>top.r)) top=x; });
+  /* as many sets as the program asks for: one he left out repeats the last */
+  const out=(mode,f)=>{
+    const a=done.slice(0,n).map(f);
+    while(a.length<n){ const z=a[a.length-1]; a.push({w:z.w,r:Math.max(lo,Math.min(hi,z.r-1))}); }
+    return {mode:mode,items:a};
+  };
+  /* lighter, enough to land inside the range */
+  let fitted=false;
+  const fit=x=>{
+    const w=Math.min(latSnap(L,E(x)/(1+(lo+1)/30)),dlW(L,x.w,1));
+    if(!(w>0&&w<x.w)) return {w:x.w,r:x.r+1};
+    fitted=true; return {w:w,r:inR(can(x,w))};
+  };
+  const FAR=3;
+  const more=(x,cap)=>{
+    if(x.r<=lo-FAR) return fit(x);
+    if(x.r>hi&&x.w<top.w){                        /* a light set far over the range is not work */
+      const w=Math.min(cap||top.w,Math.max(latUp(L,x.w),latSnap(L,E(x)/(1+mid/30))));
+      if(w>x.w) return {w:w,r:inR(can(x,w))};
+    }
+    /* a lighter set already at the top: its own next pin, when the reps are there */
+    if(x.r>=hi&&x.w<top.w&&!cap){
+      const w=Math.min(top.w,latUp(L,x.w));
+      if(w>x.w&&can(x,w)>=lo-1) return {w:w,r:inR(can(x,w))};
+    }
+    return {w:x.w,r:Math.min(hi,x.r+1)};
+  };
+
+  /* 1. even the heaviest set fell well short: the whole ladder comes down */
+  if(top.r<=lo-FAR){
+    const t=fit(top);
+    return out("eased",x=>x.w===top.w?{w:t.w,r:t.w<x.w?inR(can(x,t.w)):x.r+1}
+      :x.r<=lo-FAR?fit(x):{w:Math.min(x.w,t.w),r:inR(can(x,Math.min(x.w,t.w)))});
+  }
+  /* 2. the heaviest set reached the top of the range */
   if(top.r>=hi){
     /* the stack has no heavier pin: reps are the only way up */
-    if(atCap(L,top.w))
-      return {mode:"capped",items:done.map(x=>({w:x.w,r:x.r+1}))};
-    const f=latUp(L,top.w)/top.w;
-    return {mode:"stepped",items:done.map(x=>({w:latSnap(L,x.w*f),r:x.r}))};
+    if(atCap(L,top.w)) return out("capped",x=>({w:x.w,r:x.r+1}));
+    const nw=Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0);
+    const left=can(top,nw), all=done.every(x=>x.r>=hi);
+    if(!(left>=lo-1||(all&&left>=lo-2)))
+      return all?out("bridge",x=>({w:x.w,r:x.r+1})):out("fill",x=>x.w===top.w?{w:x.w,r:x.r<=lo-FAR?lo:Math.min(hi,x.r+1)}:more(x));
+    const f=nw/top.w;
+    return out("stepped",x=>{
+      if(x.r<lo) return more(x,nw);              /* a tired set has not earned the step */
+      const w=Math.max(x.w,latSnap(L,x.w*f));
+      return can(x,w)<lo-2?more(x,nw):{w:w,r:inR(can(x,w))};
+    });
   }
-
   /* 3. otherwise: same weights, one more rep on every set */
-  return {mode:"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
+  const o=out("bump",x=>more(x));
+  if(fitted) o.mode="fitted";
+  return o;
 }
 function failureFlags(series,curSets,e){
   const bestAt={}, k=nameKind(e), gap=k==="hold"?10:3;
@@ -2966,6 +3193,7 @@ const MZ_OF={chest:"chest",obliques:"abs",abs:"abs",biceps:"biceps",triceps:"tri
 const MZ_COL={none:"#A35A67",low:"#ECB053",ok:"#4CDCD6",high:"#EAAB9F"};
 let mzSel=null;
 /* the library's open filter and the rows it is showing */
+let xlSwap=null;                     /* the exercise (its id) the library was opened to replace */
 let xlF="all", xlRows=[], xlBrowse=false;   /* xlBrowse: looking only, from Settings */
 /* sets per muscle over the last 7 days against its target, from weeklyVolume */
 function mzState(){
@@ -3052,7 +3280,7 @@ function muscleView(){
 const isoPlus=(d,n)=>{ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+n); return iso(x); };
 function dlNow(){
   const d=store.deload; if(!d||!d.from||!d.to) return null;
-  const t=gymIso();
+  const t=sessIso();
   return (t>=d.from&&t<=d.to)?d:null;
 }
 function dlFor(exId){
@@ -3206,6 +3434,7 @@ const half=x=>x!==""&&x!==undefined&&x!==null;
 /* every set of the exercise carries both numbers */
 function exDone(s,e){
   const a=(s.ex||{})[e.id]||[], n=dlSets(e);
+  if(isShort(s,e)) return a.some(filled)&&!a.some(x=>x&&half(x[0])!==half(x[1]));
   for(let i=0;i<n;i++) if(!filled(a[i])) return false;
   return n>0;
 }
@@ -3215,6 +3444,8 @@ function exTouched(s,e){
   return a.some(x=>x&&(half(x[0])||half(x[1])));
 }
 const isSkipped=(s,e)=>Array.isArray(s.skip)&&s.skip.indexOf(e.id)>=0;
+/* he stopped early on purpose: the sets he left empty are not a forgotten number */
+const isShort=(s,e)=>Array.isArray(s.short)&&s.short.indexOf(e.id)>=0;
 
 /* Supersets: e.ss on an exercise links it to the one right after it, two at a
    time. The pair is only a mark on the program - each exercise keeps its own id,
@@ -3432,10 +3663,14 @@ function dsBad(){
   if(!(a>=12&&a<=80)) return dtr("Check your age","اتأكد من السن");
   if(!(h>=120&&h<=230)) return dtr("Check your height, in cm","اتأكد من الطول بالسنتيمتر");
   if(!(w>=30&&w<=250)) return dtr("Check your weight, in kg","اتأكد من الوزن بالكيلو");
+  const low=thinKg(h);
+  if(DS.goal==="lose"&&a<18) return dtr("Under 18 the body is still growing: pick Stay or Build. Losing fat at this age needs a doctor or your coach.","تحت 18 سنة الجسم لسه بيكبر: اختار ثبات أو تضخيم. التنشيف في السن ده لازم يكون مع دكتور أو الكوتش.");
+  if(DS.goal==="lose"&&w<low) return dtr("Your weight is already low for your height, so losing is not for you. Pick Stay or Build.","وزنك أصلاً قليل على طولك، فالتنشيف مش مناسب ليك. اختار ثبات أو تضخيم.");
   if(t&&DS.goal!=="hold"){
     const v=+t.replace(",",".");
     if(!(v>=30&&v<=250)) return dtr("Check the weight you want to reach","اتأكد من الوزن اللي عايز توصله");
     if(DS.goal==="lose"&&v>=w) return dtr("To lose fat, the goal weight must be under your weight","في التنشيف الوزن اللي عايز توصله لازم يكون أقل من وزنك");
+    if(DS.goal==="lose"&&v<low) return dtr(r1(v)+" kg is too low for your height. Do not go under "+Math.ceil(low)+" kg.",r1(v)+" كيلو قليل أوي على طولك. متنزلش عن "+Math.ceil(low)+" كيلو.");
     if(DS.goal==="gain"&&v<=w) return dtr("To build, the goal weight must be over your weight","في التضخيم الوزن اللي عايز توصله لازم يكون أكتر من وزنك");
   }
   return "";
@@ -3443,21 +3678,29 @@ function dsBad(){
 /* the same sums as the Plan screen; a pace that leaves under 1200 kcal or under
    80 g carbs is slowed, and 1200 kcal is the floor */
 function dsCalc(){
-  const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal, ppk=planPpk();
+  const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal;
   const burn=Math.round((10*w+6.25*h-5*a+(DS.sex==="f"?-161:5))*DS.act/10)*10;
   const dir=goal==="gain"?1:goal==="lose"?-1:0;
   const rates=goal==="gain"?[0.25,0.125]:goal==="lose"?[0.5,0.25]:[0];
-  const p=Math.round(protKg(w,h)*ppk/5)*5, f=Math.round(w*(goal==="lose"?0.8:1.0));
-  let rate=rates[0], k=0;
-  for(let i=0;i<rates.length;i++){
-    rate=rates[i]; k=Math.round((burn+dir*rate*7700/7)/10)*10;
-    if(k>=1200&&(k-p*4-f*9)/4>=80) break;
+  const f=Math.round(w*(goal==="lose"?0.8:1.0)), P0=planPpk();
+  /* a gentler pace first; if that still leaves too few carbs, a little less protein */
+  let ppk=P0, rate=rates[0], k=0, p=0, ok=false;
+  for(const g of [P0].concat([2.0,1.8].filter(x=>x<P0))){
+    ppk=g; p=Math.round(protKg(w,h)*g/5)*5;
+    for(const r of rates){
+      rate=r; k=Math.round((burn+dir*r*7700/7)/10)*10;
+      if(k>=1200&&(k-p*4-f*9)/4>=80){ ok=true; break; }
+    }
+    if(ok) break;
   }
-  if(k<1200) k=1200;
+  const floor=k<1200;
+  if(floor) k=1200;
   const b=Math.max(0,Math.round((k-p*4-f*9)/4));
   const t=+String(DS.t||"").trim().replace(",",".")||0;
-  const wks=(t&&rate>0)?Math.max(1,Math.round(Math.abs(t-w)/rate)):0;
-  return {burn:burn,k:k,p:p,f:f,b:b,rate:rate,slow:rate!==rates[0],t:t,wks:wks};
+  /* at the floor, the pace is whatever is left between it and what he burns */
+  const real=floor&&goal==="lose"?Math.max(0,(burn-k)*7/7700):rate;
+  const wks=(t&&real>=0.05)?Math.max(1,Math.round(Math.abs(t-w)/real)):0;
+  return {burn:burn,k:k,p:p,f:f,b:b,ppk:ppk,rate:rate,slow:rate!==rates[0]&&!floor,floor:floor&&goal==="lose",none:burn-k<100,t:t,wks:wks};
 }
 function dsDraw(){
   const el=$("g4diet"); if(!el) return;
@@ -3477,6 +3720,8 @@ function dsDraw(){
       '<div class="dswhy">'+dtr('Your body burns about <b>'+AN(c.burn)+'</b> calories a day. To '+g+', eat <b>'+AN(c.k)+'</b>.',
           'جسمك بيحرق حوالي <b>'+AN(c.burn)+'</b> سعر في اليوم. عشان '+g+'، كُل <b>'+AN(c.k)+'</b>.')+
         (c.slow?'<br>'+dtr('A faster pace would leave you too little to train on, so this one is gentler.','التنشيف الأسرع كان هيسيبلك أكل قليل أوي على التمرين، فاخترنالك أهدى.'):'')+
+        (c.floor?'<br><b>'+(c.none?dtr('1200 is the least anyone should eat, and that is about all your body burns. Food alone will not bring the weight down: move more, or pick Stay.','الـ 1200 أقل رقم آمن لأي حد، وده تقريباً كل اللي جسمك بيحرقه. الأكل لوحده مش هينزّل وزنك: زوّد حركتك أو اختار ثبات.')
+          :dtr('1200 is the least anyone should eat, so the weight will come down slowly. Moving more speeds it up.','الـ 1200 أقل رقم آمن لأي حد، فالنزول هيبقى بطيء. زوّد حركتك عشان يسرع.'))+'</b>':'')+
         (c.wks?'<br>'+dtr('At this pace you reach <b>'+AN(r1(c.t))+' kg</b> in about <b>'+AN(c.wks)+' weeks</b>.',
           'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.'):'')+
         '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and asks you before changing it.',
@@ -3565,6 +3810,7 @@ function rtParse(v){
 let rtRun=null;
 function rtLeft(){ return rtRun?Math.max(0,Math.ceil((rtRun.end-Date.now())/1000)):0; }
 function rtBtn(e,tag){
+  if(pastDate) return "";
   const sec=rtOf(e,tag);
   if(!sec&&!(rtRun&&rtRun.id===e.id)) return "";
   const on=!!(rtRun&&rtRun.id===e.id);
@@ -3622,7 +3868,7 @@ function sessFinished(s,p){
    session that only has an exercise key, and his log has several of those — opening
    the app on a day is enough to make one. They are not sessions to measure against. */
 function prevReal(){
-  const t=gymIso(), ss=logs(day).sessions;
+  const t=sessIso(), ss=logs(day).sessions;
   for(let i=ss.length-1;i>=0;i--){
     const x=ss[i];
     if(!x||x.date>=t||!x.ex) continue;
@@ -3685,7 +3931,7 @@ function sessPRs(s,dayId){
       if(v>best){ best=v; bw=w; br=r; }
     });
     if(!best) return;
-    const prior=exSeries(dk,e.id).filter(x=>x.date!==s.date);
+    const prior=exSeries(dk,e.id).concat(simSeries(e,sc)).filter(x=>x.date<s.date);
     if(!prior.length) return;   /* the first time you do something is not a record */
     const top=prior.reduce((a,b)=>b.e>a.e?b:a,prior[0]).e;
     if(best>top+0.001) out.push({id:e.id,n:e.n,w:bw,r:br});
@@ -3707,6 +3953,7 @@ function dayGaps(){
       const x=a[i]||["",""];
       const w=half(x[0]), r=half(x[1]);
       if(w&&r) continue;
+      if(!w&&!r&&isShort(s,e)) continue;
       hard.push({ei:ei,si:i,id:e.id,n:e.n,
         why:w?"weight written, reps empty":r?"reps written, weight empty":"both boxes empty"});
     }
@@ -3764,7 +4011,6 @@ function weekSessions(back){
   });
   return out;
 }
-const weekVol=back=>weekSessions(back).reduce((a,s)=>a+sessVol(s),0);
 /* Last week only up to the weekday this week has reached: a Tuesday is measured
    against last Sunday-to-Tuesday, not against a whole week. Today counts once he
    has trained today, so the morning does not start him off behind. */
@@ -3846,13 +4092,14 @@ function burnAsk(){
   if(g.askNo&&g.askNo>=gymIso()) return "";
   const pc=planCalc();
   if(!pc.ok||pc.burn.src!=="own") return "";
-  const now=Math.round(+g.k||0), to=pc.kcal, odd=pc.warn==="floor"||pc.warn==="carb";
+  const now=Math.round(+g.k||0), to=pc.kcal, odd=pc.no||pc.warn==="floor"||pc.warn==="carb";
   if(Math.abs(to-now)<50) return "";
   const goal={lose:tr("lose fat","تنشف"),hold:tr("hold your weight","تثبت على وزنك"),gain:tr("build","تضخم")}[pc.goal];
   return '<div class="askc"><b>'+tr("We know your real burn now","عرفنا حرقك الحقيقي")+'</b>'+
     '<p>'+tr('From your own food and weight, you burn about <b>'+AN(pc.burn.v)+'</b> kcal a day. Your target is <b>'+AN(now)+'</b>; to '+goal+' it should be ',
       'من أكلك ووزنك إنت، بتحرق حوالي <b>'+AN(pc.burn.v)+'</b> سعر في اليوم. هدفك دلوقتي <b>'+AN(now)+'</b>، وعشان '+goal+' المفروض يبقى ')+
-      (odd?tr('lower than is sensible at this pace. Pick a gentler one in Plan.','أقل من المعقول بالسرعة دي. اختار سرعة أهدى من الخطة.')
+      (pc.risk&&pc.no?tr('less, but losing weight is not right for you now. Change your goal in Plan.','أقل، بس التنشيف مش مناسب ليك دلوقتي. غيّر هدفك من الخطة.')
+          :odd?tr('lower than is sensible at this pace. Pick a gentler one in Plan.','أقل من المعقول بالسرعة دي. اختار سرعة أهدى من الخطة.')
           :'<b>'+AN(to)+'</b>.')+'</p>'+
     '<div class="row">'+(odd
       ?'<button class="yes" onclick="GYM4.go(\'pl\')">'+tr("Open the plan","افتح الخطة")+'</button>'
@@ -3916,7 +4163,7 @@ function homeView(){
     '</div>';
 
   /* food */
-  const t=eatTotal(), g=dietOf(new Date());
+  const t=eatTotal(), g=dietOf();
   const left=Math.round(g.k-t.k), pct=g.k?Math.round(t.k/g.k*100):0;
   const FC=2*Math.PI*28, fp=Math.max(0,Math.min(1,g.k?t.k/g.k:0));
   const food='<button class="tile food" style="--mc:#ECB053" onclick="GYM4.go(\'fd\')">'+
@@ -4141,6 +4388,7 @@ function render(){
   langAsk();
   dietAsk();
   if(!editing||home) ssPick=null;
+  if(pastDate&&(home||editing||pastDay!==day)){ pastDate=null; waiting=null; }
   const warn=Store.ok?"":'<div class="warn">Saving is not available here. Open this in Safari so your logs persist.</div>';
   const nav=$("g4nav");
   if(nav){
@@ -4207,7 +4455,7 @@ function render(){
       m.innerHTML=warn+foodEditView();
     }else{
       const t=eatTotal();
-      $("g4h2").textContent=fmt(iso())+" \u00b7 "+Math.round(t.k)+" kcal \u00b7 "+r1(t.p)+"g protein";
+      $("g4h2").textContent=fmt(iso(foodDay()))+" \u00b7 "+Math.round(t.k)+" kcal \u00b7 "+r1(t.p)+"g protein";
       m.innerHTML=warn+foodView();
     }
     return;
@@ -4247,14 +4495,14 @@ function render(){
       '<button class="addex" onclick="GYM4.addAsk()">'+tr("+ Add exercise","+ ضيف تمرين")+'</button>'+benchView()+dayEditView(p);
   }else{
     const s=todaySess(), pv=prevSess();
-    if(s.closed){
+    if(s.closed&&!pastDate){
       $("g4h2").textContent=fmt(gymIso())+tr(" · closed"," · مقفول");
-      m.innerHTML=warn+closedView(p,s);
+      m.innerHTML=warn+closedView(p,s)+pastBtn();
       return;
     }
     const done=p.ex.filter(e=>exDone(s,e)).length;
     const mins=sessMins(s);
-    $("g4h2").textContent=fmt(gymIso())+" · "+tr(done+" of "+p.ex.length+" exercises",done+" من "+p.ex.length+" تمارين")+
+    $("g4h2").textContent=fmt(sessIso())+" · "+tr(done+" of "+p.ex.length+" exercises",done+" من "+p.ex.length+" تمارين")+
       (mins?" · "+mins+tr(" min"," دقيقة"):"");
     if(!p.ex.length){
       m.innerHTML=warn+'<div class="hint">'+tr("No exercises for this day. Tap Edit to add some.","مفيش تمارين في اليوم ده. دوس تعديل وضيف.")+'</div>';
@@ -4269,7 +4517,7 @@ function render(){
     }
     /* a superset opens both at once: a set of A1, straight to A2, then rest */
     const T=ssTags(p.ex);
-    m.innerHTML=warn+liveStrip(p,s)+backupBanner()+dlBar()+
+    m.innerHTML=warn+pastBar()+liveStrip(p,s)+backupBanner()+dlBar()+
       ssUnits(p.ex).map(u=>{
         if(u.length===1){ const i=u[0], e=p.ex[i]; return e.id===liveId?logView(e,i,pv,s):miniView(e,i,s); }
         const open=u.some(i=>p.ex[i].id===liveId);
@@ -4278,22 +4526,32 @@ function render(){
           u.map(i=>{ const e=p.ex[i];
             return open&&!isSkipped(s,e)?logView(e,i,pv,s,T[i]):miniView(e,i,s,T[i]); }).join("")+'</div>';
       }).join("")+
-      closeBar(p,s);
+      (pastDate?'<div class="closebar"><button class="closebtn ready" onclick="GYM4.pastEnd()">'+tr("Done, back to today","تمام، ارجع للنهارده")+'</button></div>'
+        :closeBar(p,s)+pastBtn());
   }
 }
+/* ---------- a workout of a day gone by ---------- */
+const pastBtn=()=>Store.readonly?"":'<button class="pastbtn" onclick="GYM4.pastAsk()">📅 '+tr("Log or fix a past workout","سجّل أو عدّل تمرين يوم فات")+'</button>';
+const pastBar=()=>pastDate?'<div class="pastbar"><span>📅 '+tr("You are on ","انت فاتح تمرين يوم ")+'<b><bdi>'+fmt(pastDate)+'</bdi></b>'+tr(", not today"," مش النهارده")+'</span>'+
+  '<button onclick="GYM4.pastEnd()">'+tr("Done","تمام")+'</button></div>':"";
 
 function logView(e,ei,pv,s,tag){
   const cur=s.ex[e.id]||[], KD=exKind(e,day), U=KU(e), sc=scorer(day,e.id);
   const pr=prevFor(e.id);
   const ps=pr?pr.sets:null;
   const chips=ps
-    ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+'</span>'+ps.map((x,i)=>{ const dk=dropHtml(dropKg(pr.s,e.id,i));
+    ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+(pr.from?' · '+esc(dayName(pr.from)):'')+'</span>'+ps.map((x,i)=>{ const dk=dropHtml(dropKg(pr.s,pr.id||e.id,i));
         return filled(x)?'<span class="chip'+(dk||KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x[0],x[1]))+(x[2]?' @'+esc(x[2]):'')+(dk?' '+dk:'')+'</span>':""; }).join("")
     : '<span class="none">'+tr('No previous log for this exercise','مفيش تسجيل قبل كده للتمرين ده')+'</span>';
 
+  /* done since then on another day: shown, the suggestion stays on this day's own */
+  const ot=pr&&!pr.from?prevSim(e.id):null;
+  const other=ot&&ot.date>pr.date?'<div class="last oth"><span class="lbl">'+esc(dayName(ot.from))+' '+fmt(ot.date)+'</span>'+
+    ot.sets.filter(filled).map(x=>'<span class="chip">'+esc(setTxt(e,x[0],x[1]))+'</span>').join("")+'</div>':'';
+
   // series excluding today, for suggestions
   const allS=exSeries(day,e.id);
-  const past=allS.filter(p=>p.date!==gymIso());
+  const past=allS.filter(p=>p.date<sessIso());
   let cue="";
   const LT=latOf(e,day);
   const L=ps?nextFor(e,ps,LT):null;
@@ -4301,8 +4559,11 @@ function logView(e,ei,pv,s,tag){
     cue+='<div class="next"><span class="lbl">'+tr("Next","المرة دي")+'</span>'+
       L.items.map(function(x){ return '<span class="chip'+(KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x.w,x.r))+'</span>'; }).join("")+
       (L.mode==="deload"?''
-        :L.mode==="rebuilt"?'<span class="nb">'+tr('rebuilt so every set lands inside '+esc(e.r),'اتظبطت عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
-        :L.mode==="stepped"?'<span class="nb">'+tr('new weights — match last time\'s reps, then build from there','وزن جديد — اعمل نفس عدّات المرة اللي فاتت، وكمّل منها')+'</span>'
+        :L.mode==="eased"?'<span class="nb">'+tr('a little lighter, so every set lands inside '+esc(e.r),'أخف شوية، عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
+        :L.mode==="fitted"?'<span class="nb">'+tr('the set that fell short got lighter, the rest stay','الست اللي وقعت خفّت شوية، والباقي زي ما هو')+'</span>'
+        :L.mode==="stepped"?'<span class="nb">'+tr('new weight — fewer reps is normal, build them back up','وزن جديد — طبيعي العدّات تقل، وزوّدها واحدة واحدة')+'</span>'
+        :L.mode==="fill"?'<span class="nb">'+tr('the next weight is a big jump — bring every set up first','الوزن اللي بعده فرقه كبير — زوّد عدّات كل الستات الأول')+'</span>'
+        :L.mode==="bridge"?'<span class="nb">'+tr('the next weight is a big jump — add reps until it is in reach','الوزن اللي بعده فرقه كبير — زوّد عدّات لحد ما تقدر عليه')+'</span>'
         :L.mode==="capped"?'<span class="nb">'+tr('the machine tops out here — add reps, not weight','الجهاز آخره كده — زوّد عدّات، مش وزن')+'</span>'
         :L.mode==="lesshelp"?'<span class="nb">'+tr("less help from the machine — try for the same reps",'مساعدة أقل من الجهاز — حاول تجيب نفس العدّات')+'</span>'
         :L.mode==="morehelp"?'<span class="nb">'+tr("a bit more help, so every set lands inside "+esc(e.r),'مساعدة أكتر شوية، عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
@@ -4330,11 +4591,11 @@ function logView(e,ei,pv,s,tag){
       '<div class="field'+(c[0]!==""&&c[0]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="decimal" step="0.5" value="'+esc(c[0]||"")+'"'+
         ' placeholder="'+(dw!==null?esc(dw):p?esc(p[0]):ph0)+'" oninput="GYM4.log('+ei+','+i+',0,this.value)"'+
-        ' onfocus="GYM4.awake();if(this.value===\'0\')this.select()" aria-label="Set '+(i+1)+' weight">'+(U[0]?'<span class="unit">'+U[0]+'</span>':'')+'</div>'+
+        ' onblur="GYM4.oddSet(\''+e.id+'\','+i+',0,\''+day+'\')" onfocus="GYM4.awake();if(this.value===\'0\')this.select()" aria-label="Set '+(i+1)+' weight">'+(U[0]?'<span class="unit">'+U[0]+'</span>':'')+'</div>'+
       '<div class="field'+(c[1]!==""&&c[1]!==undefined?" has":"")+'">'+
       '<input type="text" inputmode="numeric" step="1" value="'+esc(c[1]||"")+'"'+
         ' placeholder="'+(dr!==null?esc(dr):p?esc(p[1]):"")+'" oninput="GYM4.log('+ei+','+i+',1,this.value)"'+
-        ' onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">'+U[1]+'</span></div>'+
+        ' onblur="GYM4.oddSet(\''+e.id+'\','+i+',1,\''+day+'\')" onfocus="GYM4.awake()" aria-label="Set '+(i+1)+' reps"><span class="unit">'+U[1]+'</span></div>'+
       '<span class="mark" data-state="'+(dw!==null?"":mark(c,p,sc))+'">▲</span></div>'+
       dropView(e,ei,i,s,pr?pr.s:null,half(c[0])?c[0]:dw!==null?dw:p?p[0]:"");
   }
@@ -4346,7 +4607,7 @@ function logView(e,ei,pv,s,tag){
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
     '<span class="target ltr">'+dlSets(e)+' × '+esc(e.r)+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+
-    '<div class="last">'+chips+'</div>'+cue+
+    '<div class="last">'+chips+'</div>'+other+cue+
     '<div class="sets">'+rows+'</div>'+rtBtn(e,tag)+
     '</section>';
 }
@@ -4453,13 +4714,14 @@ function editView(e,i,total,tag){
       '<button class="ebtn" onclick="GYM4.move('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
       '<button class="ebtn" onclick="GYM4.move('+i+',1)" '+(i===total-1?"disabled":"")+' aria-label="Move down">▼</button>')+
     '</div>'+
+    (exName(e.n)!==e.n?'<p class="enar">'+esc(exName(e.n))+'</p>':'')+
     '<div class="egrid two">'+
       '<div><label>'+tr("Sets","الستات")+'</label><input type="text" inputmode="numeric" min="1" max="10" value="'+e.s+'" onchange="GYM4.set('+i+',\'s\',this.value)"></div>'+
       '<div><label>'+tr("Reps","العدّات")+'</label><input type="text" value="'+esc(e.r)+'" onchange="GYM4.set('+i+',\'r\',this.value)"></div>'+
     '</div>'+
     '<div class="egrid two">'+
       '<div><label>'+tr("Muscle","العضلة")+'</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
-      '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(e.h||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
+      '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(headName(e.h)||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
     '</div>'+
     /* empty = no timer on this exercise */
     (e.m==="cardio"?'':'<div class="egrid">'+
@@ -4472,7 +4734,7 @@ function editView(e,i,total,tag){
     '</div>'+
     '<div class="egrid">'+
       '<div><label>'+tr("Numbers on the plate","الأرقام اللي على الجهاز")+'</label>'+
-        '<input type="text" data-nums="list" value="'+esc(e.rungs||"")+'" placeholder="e.g. 107 113 120" onchange="GYM4.set('+i+',\'rungs\',this.value)">'+
+        '<input type="text" data-nums="list" value="'+esc(e.rungs||"")+'" placeholder="'+tr("e.g. 107 113 120","مثلاً 107 113 120")+'" onchange="GYM4.set('+i+',\'rungs\',this.value)">'+
         rungsHint(e)+
       '</div>'+
     '</div>'+
@@ -4543,7 +4805,7 @@ function foodView(){
      (A?'<span>'+A.n+'-day avg <b>'+Math.round(A.k)+'</b></span>'
        :'<span>'+rows.length+' item'+(rows.length===1?"":"s")+'</span>')+'</div>';
   if(g.heavy!==undefined){
-    const wd=new Date().getDay();
+    const wd=foodDay().getDay();
     h+='<div class="fday'+(g.heavy?" on":"")+'">'+
        (g.heavy?"Heavy day \u00b7 carbs up":"Lighter day \u00b7 carbs down")+
        /* DAYWHY is the owner's own week; a subscriber sees just the weekday */
@@ -4564,7 +4826,7 @@ function foodView(){
   h+='<button class="fadd" onclick="GYM4.fdPick()">Add food</button>';
   h+='<button class="fpin" onclick="GYM4.fillOpen()">'+tr("Complete my day","كمّل يومي")+'</button>';
   h+='<div class="fhead"><h3>Open day</h3>'+
-     '<span>'+fmt(iso())+'</span></div>';
+     '<span>'+fmt(iso(foodDay()))+'</span></div>';
   if(!rows.length)
     return h+'<p class="fnone">'+tr('Nothing logged yet.<br>Tap <b>Add food</b> and pick from the list.','لسه مسجلتش حاجة.<br>دوس <b>ضيف أكل</b> واختار من القايمة.')+'</p>'+fdHist();
   return h+rows.map((x,i)=>
@@ -4578,45 +4840,6 @@ function foodView(){
     '<button class="fcombo" onclick="GYM4.fdComboNew()">Save these as a combo</button>'+
     '<button class="fclose" onclick="GYM4.fdClose(this)">'+CLOSE_LABEL+'</button>'+
     fdHist();
-}
-
-/* What his own intake and weight say, rather than a formula's guess */
-function fdCoachView(){
-  const c=fdCalib();
-  let h='<div class="fhead"><h3>المعايرة</h3>'+
-    '<span>آخر '+arDays(21)+'</span></div><div class="coach">';
-  if(!c.ok){
-    const n=c.need, left=Math.max(0,10-n.days);
-    if(c.why==="days")
-      h+='<p class="cwait">اقفل <b>'+arDays(left)+' كمان</b> '+
-        'وهاحسبلك بتحرق كام فعلاً من أرقامك إنت. '+
-        'عندك '+AN(n.days)+' من '+AN(10)+' دلوقتي.</p>';
-    else if(c.why==="weight")
-      h+='<p class="cwait">ازن نفسك فوق. محتاج <b>وزنتين '+
-        'بينهم '+arDays(10)+'</b> على الأقل عشان يقرا الاتجاه. '+
-        'عندك '+AN(n.weighs)+(n.span?' · بينهم '+arDays(n.span):'')+'.</p>';
-    else
-      h+='<p class="cwait">أيام كتير ناقصة بين وزنتين — '+
-        '<b>'+AN(n.days)+'</b> مسجلة من <b>'+AN(n.span)+'</b>. '+
-        'كمل قفل أيامك وهيقرا الاتجاه.</p>';
-    return h+'</div>';
-  }
-  /* The rate and the goal live in the plan above now; this block is the evidence
-     behind the burn, not a second place to set things. */
-  const up=c.dkg>0.05, dn=c.dkg<-0.05, kg7=curKg(), A7=fdAvg7();
-  h+='<div class="cr"><span>متوسط أكلك</span><b>'+
-       AN(Math.round(c.avg))+' كالوري</b></div>'+
-     ((kg7>0&&A7)?'<div class="cr"><span>البروتين</span><b>'+
-       AN((A7.p/kg7).toFixed(2))+' جم لكل كيلو</b></div>':'')+
-     '<div class="cr"><span>على مدار</span><b>'+
-       arDays(c.days)+' مسجلة</b></div>'+
-     '<div class="cr"><span>الوزن</span><b class="'+(up?"up":dn?"down":"")+'">'+
-       AN((c.dkg>=0?"+":"")+c.dkg.toFixed(1))+' كجم في '+arDays(c.span)+'</b></div>'+
-     '<div class="cr"><span>يعني بتحرق حوالي</span><b>'+
-       AN(c.maint)+' كالوري</b></div>'+
-     '<p class="cnote">محسوب من اللي سجلته ومن اللي الميزان عمله، '+
-     'مش من معادلة. وبيدق أكتر كل ما تسجل، وبيتحرك لوحده وإنت بتخف.</p>';
-  return h+'</div>';
 }
 
 /* Carb cycling lives on the Plan screen now: it shapes the targets, it is not
@@ -4653,46 +4876,66 @@ function planCycleView(){
   }
   return h;
 }
-/* ---------- the Plan screen ---------- */
 function planRealView(pc){
-  const R=planReal(), needD=Math.max(0,5-R.days), needW=Math.max(0,2-R.weighs);
+  const R=planReal(), c=fdCalib(), needD=Math.max(0,5-R.days), needW=Math.max(0,2-R.weighs);
+  const ED=n=>AN(n)+(n===1?" day":" days"), D=n=>dtr(ED(n),arDays(n));
   let h='<div class="plreal'+((needD||needW)?" thin":"")+'">'+
-    '<div class="plrt">الوضع الحقيقي · آخر '+arDays(14)+'</div><div class="plrg">'+
+    '<div class="plrt">'+dtr("What really happened · last "+ED(21),"الوضع الحقيقي · آخر "+arDays(21))+'</div><div class="plrg">'+
     '<div><b>'+(R.days?AN(Math.round(R.avg).toLocaleString()):"—")+'</b>'+
-      '<span>'+(R.days?"كالوري أكلتهم في اليوم":"لسه مسجلتش حاجة")+'</span></div>'+
+      '<span>'+(R.days?dtr("kcal eaten a day","كالوري أكلتهم في اليوم"):dtr("nothing logged yet","لسه مسجلتش حاجة"))+'</span></div>'+
     '<div><b class="'+(R.dkg===null?"":R.dkg<0?"dn":R.dkg>0?"up":"")+'">'+
-      (R.dkg===null?"—":AN((R.dkg>0?"+":"")+r1(R.dkg))+" كجم")+'</b>'+
-      '<span>'+(R.dkg===null?"محتاج وزنتين":"اللي الميزان عمله")+'</span></div></div>';
+      (R.dkg===null?"—":AN((R.dkg>0?"+":"")+r1(R.dkg))+dtr(" kg"," كجم"))+'</b>'+
+      '<span>'+(R.dkg===null?dtr("needs two weigh-ins","محتاج وزنتين"):dtr("on the scale, in ","الميزان في ")+D(R.span))+'</span></div></div>';
+  /* is the plan working */
+  let v="";
   if(needD||needW){
     const want=[];
-    if(needD) want.push("<b>"+arDays(needD)+" كمان</b> مسجلة");
-    if(needW) want.push("<b>"+arWeighs(needW)+" كمان</b>");
-    return h+'<p class="plrv">'+want.join(" و")+
-      ' وأقولك الخطة اللي تحت ماشية ولا لأ.</p></div>';
+    if(needD) want.push(dtr("<b>"+ED(needD)+" more</b> logged","<b>"+arDays(needD)+" كمان</b> مسجلة"));
+    if(needW) want.push(dtr("<b>"+AN(needW)+" more weigh-in"+(needW>1?"s":"")+"</b>","<b>"+arWeighs(needW)+" كمان</b>"));
+    v=want.join(dtr(" and "," و"))+dtr(", and I will tell you if the plan below is working."," وأقولك الخطة اللي تحت ماشية ولا لأ.");
+  }else if(pc.ok){
+    const gap=Math.round(R.avg-pc.kcal), over=gap>0;
+    const want=pc.goal==="hold"?0:(pc.goal==="lose"?-1:1)*pc.rate*R.span/7;
+    const g=AN(Math.abs(gap));
+    if(Math.abs(gap)<=75){
+      /* how far the scale moved the way he asked for; against it comes out negative */
+      const prog=(pc.goal==="lose"?-1:1)*R.dkg;
+      v=dtr("You are eating what you planned. ","إنت بتاكل اللي خططته. ")+(pc.goal==="hold"
+        ?(Math.abs(R.dkg)<=0.7?dtr("Keep it there.","ثبّت كده.")
+          :dtr("But the scale is moving, so wait another week: your burn may need adjusting.","بس الميزان بيتحرك — استنى أسبوع كمان، ممكن رقم الحرق محتاج يتظبط."))
+        :prog<=0?dtr("But the scale is going the other way from your goal. Wait another week; if it stays like this, the burn number needs adjusting.","بس الميزان ماشي عكس اتجاه هدفك — استنى أسبوع كمان، ولو فضل كده يبقى رقم الحرق محتاج يتظبط.")
+        :prog<Math.abs(want)*0.6?dtr("But the scale is slower than that. Wait another week before changing anything.","بس الميزان ماشي أبطأ من كده — استنى أسبوع كمان قبل ما تغيّر أي حاجة.")
+        :dtr("And the scale agrees. Leave it as it is.","والميزان موافق. سيبها زي ما هي."));
+    }else if(over===(pc.goal!=="gain"))
+      v=dtr("You are eating <b>"+g+" kcal "+(over?"more":"less")+"</b> than the plan every day. The plan is fine, it is the eating that is off.",
+        'إنت بتاكل <b>'+g+' كالوري '+(over?"زيادة":"أقل")+'</b> عن هدفك كل يوم. الخطة سليمة — المشكلة في الأكل مش في الرقم.');
+    else v=dtr("You are eating <b>"+g+" kcal "+(over?"more":"less")+"</b> than the plan, which pulls against what you chose.",
+        'إنت بتاكل <b>'+g+' كالوري '+(over?"زيادة":"أقل")+'</b> عن هدفك، وده بيشد عكس اللي إنت اخترته.');
   }
-  if(!pc.ok) return h+'</div>';
-  const gap=Math.round(R.avg-pc.kcal);
-  const want=pc.goal==="hold"?0:(pc.goal==="lose"?-1:1)*pc.rate*R.span/7;
-  let v;
-  if(Math.abs(gap)<=75){
-    v='إنت بتاكل اللي خططته. ';
-    /* how far the scale moved the way he asked for; against it comes out negative */
-    const prog=(pc.goal==="lose"?-1:1)*R.dkg;
-    v+=(pc.goal==="hold")?'ثبّت كده.'
-      :(prog<=0
-        ? 'بس الميزان ماشي عكس اتجاه هدفك — استنى أسبوع كمان، ولو فضل كده يبقى رقم الحرق محتاج يتظبط.'
-        :prog<Math.abs(want)*0.6
-        ? 'بس الميزان ماشي أبطأ من كده — استنى أسبوع كمان قبل ما تغيّر أي حاجة.'
-        : 'والميزان موافق. سيبها زي ما هي.');
-  }else if((gap>0)===(pc.goal!=="gain")){
-    v='إنت بتاكل <b>'+AN(Math.abs(gap))+' كالوري '+(gap>0?"زيادة":"أقل")+
-      '</b> عن هدفك كل يوم. الخطة سليمة — المشكلة في الأكل مش في الرقم.';
-  }else{
-    v='إنت بتاكل <b>'+AN(Math.abs(gap))+' كالوري '+(gap>0?"زيادة":"أقل")+
-      '</b> عن هدفك، وده بيشد عكس اللي إنت اخترته.';
+  if(v) h+='<p class="plrv">'+v+'</p>';
+  /* the evidence behind the burn number */
+  const row=(a,b)=>'<div class="plrr"><span>'+a+'</span><b>'+b+'</b></div>', kg7=curKg(), A7=fdAvg7();
+  let x="";
+  if(c.ok) x+=row(dtr("So you burn about","يعني بتحرق حوالي"),AN(c.maint.toLocaleString())+dtr(" kcal"," كالوري"));
+  if(kg7>0&&A7) x+=row(dtr("Protein, last 7 logged days","البروتين، آخر 7 أيام مسجلة"),AN((A7.p/kg7).toFixed(2))+dtr(" g per kg"," جم لكل كيلو"));
+  if(R.days) x+=row(dtr("Days logged","أيام مسجلة"),AN(R.days));
+  if(x) h+='<div class="plrx">'+x+'</div>';
+  if(R.part) h+='<p class="plrn">'+dtr(ED(R.part)+(R.part===1?" looks":" look")+" logged only in part, so "+(R.part===1?"it was":"they were")+" not counted.",
+      (R.part===1?"يوم واحد شكله ناقص، محسبتوش.":arDays(R.part)+" شكلها ناقصة، محسبتهاش."))+'</p>';
+  if(c.ok) h+='<p class="plrn">'+dtr("From your own log, and it gets sharper the more you log.","من اللي سجلته إنت، وبيدق أكتر كل ما تسجل.")+'</p>';
+  else{
+    const n=c.need;
+    h+='<p class="plrn">'+(c.why==="days"
+      ?dtr("Your real burn needs "+ED(10)+" logged and closed. You have "+AN(n.days)+".","عشان أحسب حرقك الحقيقي محتاج "+arDays(10)+" مسجلة ومقفولة. عندك "+AN(n.days)+".")
+      :c.why==="weight"
+      ?dtr("Your real burn needs two weigh-ins "+ED(10)+" apart. You have "+AN(n.weighs)+(n.span?", "+ED(n.span)+" apart":"")+".","عشان أحسب حرقك الحقيقي محتاج وزنتين بينهم "+arDays(10)+" على الأقل. عندك "+AN(n.weighs)+(n.span?"، بينهم "+arDays(n.span):"")+".")
+      :c.why==="odd"
+      ?dtr("Your food and your weight do not add up to a possible burn, so it is not used. Check for a wrong weigh-in or days not fully logged.","أكلك ووزنك مش راكبين على بعض، فمستخدمتش الرقم. راجع لو في وزن مكتوب غلط أو أيام مش متسجلة كاملة.")
+      :dtr("Too many days are missing between your weigh-ins: "+AN(n.days)+" logged of "+AN(n.span)+". Keep closing your days.","أيام كتير ناقصة بين وزنتين: "+AN(n.days)+" مسجلة من "+AN(n.span)+". كمّل قفل أيامك."))+'</p>';
   }
-  return h+'<p class="plrv">'+v+'</p></div>';
+  return h+'</div>';
 }
+/* ---------- the Plan screen ---------- */
 function planView(){
   const pc=planCalc(), g=dietBase(), B=pc.burn;
   const kg=pc.kg, tgt=+g.tgtkg||0;
@@ -4785,12 +5028,17 @@ function planView(){
           'جرّب '+AN(pc.fix)+' كجم في الأسبوع</button>':' اختار سرعة أبطأ.')+'</p>';
     const same=Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
                Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b;
+    if(pc.risk) h+='<p class="plwarn">'+(pc.risk==="teen"
+      ?dtr("Under 18 the body is still growing, so losing fat needs a doctor or your coach. Pick Hold or Gain.","تحت 18 سنة الجسم لسه بيكبر، فالتنشيف لازم يكون مع دكتور أو الكوتش. اختار أثبت أو أزيد.")
+      :dtr("This weight is already low for your height, so losing is not right. Pick Hold or Gain.","الوزن ده أصلاً قليل على الطول، فالتنشيف مش مناسب. اختار أثبت أو أزيد."))+'</p>';
+    if(pc.goal==="lose"&&!pc.risk&&tgt&&tgt<thinKg(+store.height||0)) h+='<p class="plwarn">'+
+      dtr("The weight you want to reach is too low for your height. Do not go under "+AN(Math.ceil(thinKg(+store.height)))+" kg.","الوزن اللي عايز توصله قليل أوي على طولك. متنزلش عن "+AN(Math.ceil(thinKg(+store.height)))+" كيلو.")+'</p>';
     h+=same?'<p class="plnote done">✓ دول أهدافك فعلاً.</p>'
-      :'<button class="plapply" onclick="GYM4.plApply()">خليهم أهدافي</button>';
+      :pc.no?'':'<button class="plapply" onclick="GYM4.plApply()">خليهم أهدافي</button>';
     h+='</div>';
   }
 
-  h+=planCycleView()+fdCoachView();
+  h+=planCycleView();
   return h+'</div>';
 }
 /* The log keeps the last 60 closed days item by item. Older than that, the items
@@ -4848,7 +5096,9 @@ function foodEditView(){
   let h='<div class="hint">The food list behind the Add button. Changing or deleting '+
     'an item here never touches a day you have already logged. '+
     'Your targets live in <b>Plan</b>.</div>';
-  h+='<h3>Food list, '+L.length+' items</h3>';
+  h+='<h3>Food list, '+L.length+' items</h3>'+
+    '<p class="plsrc" style="margin:-4px 0 10px">'+tr("The app has "+BASEF.length+" more ready foods: search for them when you add food. To change one's numbers, add it here under the same name and yours is used.",
+      "التطبيق فيه "+BASEF.length+" أكلة جاهزة كمان: دوّر عليهم وإنت بتضيف أكل. لو عايز تغيّر أرقام واحدة منهم، ضيفها هنا بنفس الاسم وأرقامك هي اللي هتتحسب.")+'</p>';
   h+=L.map((x,i)=>{
     if(confirmId===x.id)
       return '<section class="ex"><div class="confirm">'+
@@ -4914,7 +5164,7 @@ function foodEditView(){
 
 function statsView(){
   const now=Date.now();
-  let rows="", any=false, ups=0, downs=0, flats=0, prs=[], stalls=[], m4=[];
+  let rows="", any=false, ups=0, downs=0, flats=0, stalls=[], m4=[];
 
   store.program.forEach(p=>{
     let inner="";
@@ -4935,8 +5185,7 @@ function statsView(){
       const last=S[S.length-1], prev=S.length>1?S[S.length-2]:null;
       const pr=S.reduce((a,b)=>b.e>a.e?b:a,S[0]);
       /* a record beats every session before it; matching the best is not one */
-      const isPR=S.length>1 && S.slice(0,-1).every(x=>last.e>x.e+0.001);
-      if(isPR) prs.push(e.n);
+      const isPR=S.length>1 && S.slice(0,-1).concat(simSeries(e,scorer(p.id,e.id)).filter(x=>x.date<last.date)).every(x=>last.e>x.e+0.001);
       const st=stalled(S.filter(x=>!x.dl));
       if(st) stalls.push(e.n);
       const f4=fourWeek(S,now);
@@ -4952,7 +5201,7 @@ function statsView(){
       inner+='<div class="srow" onclick="GYM4.jump(\''+p.id+'\','+i+')">'+
         '<div class="sn">'+esc(e.n)+(isPR?' <span class="star">PR</span>':'')+(st?' <span class="stall">STALL</span>':'')+
           '<div class="sm">'+tr('best '+setHtml(e,pr.w,pr.r)+' · '+S.length+' session'+(S.length>1?'s':''),'أحسن '+setHtml(e,pr.w,pr.r)+' · '+S.length+' مرة')+'</div></div>'+
-        '<div class="sv">'+(nameKind(e)==="load"&&last.w?last.w+'×'+last.r:setHtml(e,last.w,last.r))+'</div>'+tag+'</div>';
+        '<div class="sv">'+(nameKind(e)==="load"&&last.w?'<bdi dir="ltr">'+last.w+'×'+last.r+'</bdi>':setHtml(e,last.w,last.r))+'</div>'+tag+'</div>';
     });
     if(inner) rows+='<h3>'+esc(p.day)+' · '+esc(p.label)+'</h3>'+inner;
   });
@@ -4982,7 +5231,6 @@ function statsView(){
     '<div><div class="k">Improved</div><div class="v up">'+ups+'</div></div>'+
     '<div><div class="k">Same</div><div class="v">'+flats+'</div></div>'+
     '<div><div class="k">Down</div><div class="v '+(downs?"down":"")+'">'+downs+'</div></div></div>';
-  if(prs.length) head+='<div class="hint">Personal records: '+prs.map(esc).join(", ")+'</div>';
   if(stalls.length) head+='<div class="warn"><b>Stalled 3 sessions:</b> '+stalls.map(esc).join(", ")+
     '. Deload these or swap them out.</div>';
 
@@ -5130,17 +5378,38 @@ function measureReport(cur,ref,days){
     'مقارنة <b>'+fmt(cur.d)+'</b> بـ <b>'+fmt(ref.d)+'</b>، بينهم '+days+' يوم.'+
     (days<10?' المدة قصيرة: التذبذب من أسبوع للتاني أكبر من التغيير الحقيقي، فاعتبر ده مؤشر بس، واعتمد على فرق الأربع أسابيع.':''))+'</p>');
 
-  if(limb.filter(x=>Math.abs(x)>1.5).length)
-    P.push('<p class="warn">'+tr('<b>Check that measurement.</b> An arm or thigh moved more than 1.5 cm. Limbs do not change that fast. Measure again before reading anything into it.',
-      '<b>راجع القياس ده.</b> دراع أو فخذ اتغيّر أكتر من 1.5 سم. الدراع والفخذ مابيتغيروش بالسرعة دي. قيس تاني قبل ما تبني عليه أي حاجة.')+'</p>');
+  const goal=planGoal(), rt=+(store.diet||{}).rate>0?+(store.diet||{}).rate:(goal==="gain"?0.25:0.5);
+  const lim=1.5+0.3*Math.max(0,wk-4), limT=lim.toFixed(1);       /* months apart, a limb can really change */
+  if(limb.filter(x=>Math.abs(x)>lim+0.001).length)
+    P.push('<p class="warn">'+tr('<b>Check that measurement.</b> An arm or thigh moved more than '+limT+' cm. Limbs do not change that fast. Measure again before reading anything into it.',
+      '<b>راجع القياس ده.</b> دراع أو فخذ اتغيّر أكتر من '+limT+' سم. الدراع والفخذ مابيتغيروش بالسرعة دي. قيس تاني قبل ما تبني عليه أي حاجة.')+'</p>');
   if(dWa!==null&&Math.abs(dWa)/wk>1.2)
-    P.push('<p class="warn">'+tr('<b>The waist moved a lot.</b> More than 1.2 cm a week is water, a different tape position, or a very aggressive deficit.',
-      '<b>الوسط اتغيّر كتير.</b> أكتر من 1.2 سم في الأسبوع يبقى مية، أو المازورة اتحطت في مكان تاني، أو عجز سعرات كبير قوي.')+'</p>');
+    P.push('<p class="warn">'+tr('<b>The waist moved a lot.</b> More than 1.2 cm a week is water, a different tape position, or '+(dWa<0?'a very aggressive deficit.':'a lot of extra food.'),
+      '<b>الوسط اتغيّر كتير.</b> أكتر من 1.2 سم في الأسبوع يبقى مية، أو المازورة اتحطت في مكان تاني، أو '+(dWa<0?'عجز سعرات كبير قوي.':'أكل زيادة كتير.'))+'</p>');
 
   if(dWa!==null&&dKg!==null){
     const wD=dWa<=-0.3, wF=Math.abs(dWa)<0.3, wU=dWa>=0.3;
     const kD=dKg<=-0.3, kF=Math.abs(dKg)<0.3, kU=dKg>=0.3;
-    if(wD&&kD) P.push('<p class="good">'+tr('<b>Fat loss, on track.</b> Waist down '+Math.abs(dWa).toFixed(1)+' cm, weight down '+Math.abs(dKg).toFixed(1)+' kg. That is the pattern you want.',
+    const cm=Math.abs(dWa).toFixed(1), kgs=Math.abs(dKg).toFixed(1);
+    if(goal==="gain"&&kD) P.push('<p class="warn">'+tr('<b>You are losing, and your goal is to build.</b> Weight down '+kgs+' kg. Add about 300 calories a day.',
+      '<b>بتنزل وإنت هدفك تضخم.</b> الوزن نقص '+kgs+' كيلو. زوّد حوالي 300 سعر في اليوم.')+'</p>');
+    else if(goal==="gain"&&kF&&!wD) P.push('<p class="warn">'+tr('<b>Not gaining yet.</b> The scale has not moved. Add about 200-300 calories a day.',
+      '<b>لسه مش بتزيد.</b> الميزان متحركش. زوّد حوالي 200-300 سعر في اليوم.')+'</p>');
+    else if(goal==="gain"&&kU&&wU) P.push(dWa/dKg<=1
+      ?'<p class="good">'+tr('<b>A normal build.</b> Weight up '+kgs+' kg with '+cm+' cm on the waist. A little fat comes with it; keep going.',
+        '<b>تضخيم طبيعي.</b> الوزن زاد '+kgs+' كيلو والوسط زاد '+cm+' سم. شوية دهون مع التضخيم عادي، كمّل.')+'</p>'
+      :'<p class="warn">'+tr('<b>The waist is growing faster than the scale.</b> Up '+cm+' cm for '+kgs+' kg: more of it is fat. Cut about 200 calories a day.',
+        '<b>الوسط بيزيد أسرع من الوزن.</b> زاد '+cm+' سم مع '+kgs+' كيلو بس، يعني أغلبها دهون. قلّل حوالي 200 سعر في اليوم.')+'</p>');
+    else if(kU&&!wU) P.push('<p class="good">'+(goal==="gain"
+      ?tr('<b>A clean gain.</b> Weight up '+kgs+' kg and the waist did not grow. Keep the same intake.','<b>زيادة نضيفة.</b> الوزن زاد '+kgs+' كيلو والوسط مزادش. كمّل على نفس الأكل.')
+      :tr('<b>Weight up, waist not.</b> Up '+kgs+' kg without the waist growing: muscle or water, not fat.','<b>الوزن زاد والوسط لأ.</b> زاد '+kgs+' كيلو من غير ما الوسط يكبر: يا عضل يا مية، مش دهون.'))+'</p>');
+    else if(kF&&wU) P.push('<p>'+tr('<b>Waist up, weight flat.</b> Often a salty day, bloating, or a different tape position. Measure again next week before changing anything.',
+      '<b>الوسط زاد والوزن ثابت.</b> غالباً أكل مالح أو انتفاخ أو المازورة اتحطت في مكان تاني. قيس تاني الأسبوع الجاي قبل ما تغيّر حاجة.')+'</p>');
+    else if(goal==="hold"&&kD&&!wU) P.push('<p class="warn">'+tr('<b>You are losing, and your goal is to hold.</b> Weight down '+kgs+' kg. Add about 200 calories a day.',
+      '<b>بتنزل وإنت هدفك تثبت.</b> الوزن نقص '+kgs+' كيلو. زوّد حوالي 200 سعر في اليوم.')+'</p>');
+    else if(goal==="hold"&&kF&&wF) P.push('<p class="good">'+tr('<b>Holding, as you wanted.</b> The waist and the scale are both where they were. Keep the same intake.',
+      '<b>ثابت زي ما إنت عايز.</b> الوسط والميزان الاتنين زي ما هما. كمّل على نفس الأكل.')+'</p>');
+    else if(wD&&kD) P.push('<p class="good">'+tr('<b>Fat loss, on track.</b> Waist down '+Math.abs(dWa).toFixed(1)+' cm, weight down '+Math.abs(dKg).toFixed(1)+' kg. That is the pattern you want.',
       '<b>بتخس دهون، ماشي صح.</b> الوسط نزل '+Math.abs(dWa).toFixed(1)+' سم، والوزن نزل '+Math.abs(dKg).toFixed(1)+' كيلو. ده بالظبط اللي إنت عايزه.')+'</p>');
     else if(kD&&wF) P.push('<p>'+tr('<b>Weight down, waist flat.</b> Most of that is water and glycogen rather than fat. Give it two more weeks before changing anything.',
       '<b>الوزن نزل، والوسط ثابت.</b> معظم ده مية وجلايكوجين مش دهون. استنى أسبوعين كمان قبل ما تغيّر أي حاجة.')+'</p>');
@@ -5157,12 +5426,21 @@ function measureReport(cur,ref,days){
       '<b>الوسط '+(dWa<0?"نزل ":"زاد ")+Math.abs(dWa).toFixed(1)+' سم.</b> سجّل وزنك يوم القياس والتقرير يقدر يقولك ده دهون ولا مية.')+'</p>');
   }
 
-  if(dKg!==null&&wk>=0.8){
+  if(dKg!==null&&wk>=0.8&&goal==="gain"){
     const gw=Math.round((dKg/wk)*1000);
-    if(gw<=-350&&gw>=-700) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week is the band that keeps muscle.',
+    if(gw>rt*1300) P.push('<p class="warn">'+tr('<b>Gaining too fast.</b> '+gw+' g a week is more than your plan, and the extra is mostly fat. Cut about 200 calories a day.',
+      '<b>بتزيد بسرعة زيادة.</b> '+gw+' جم في الأسبوع أكتر من خطتك، والزيادة معظمها دهون. قلّل حوالي 200 سعر في اليوم.')+'</p>');
+    else if(gw>=rt*700) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+gw+' g a week, in line with your plan.',
+      '<b>السرعة مظبوطة.</b> '+gw+' جم في الأسبوع، ماشي مع خطتك.')+'</p>');
+    else if(gw>0&&dKg>=0.3) P.push('<p>'+tr('<b>Slow.</b> '+gw+' g a week. Add about 200 calories a day if you want it to move.',
+      '<b>بطيء.</b> '+gw+' جم في الأسبوع. زوّد حوالي 200 سعر في اليوم لو عايزه يتحرك.')+'</p>');
+  }
+  if(dKg!==null&&wk>=0.8&&goal==="lose"){
+    const gw=Math.round((dKg/wk)*1000), fast=Math.max(700,Math.round(rt*1300));
+    if(gw<=-rt*700&&gw>=-fast) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week is the band that keeps muscle.',
       '<b>السرعة مظبوطة.</b> '+Math.abs(gw)+' جم في الأسبوع ده المعدل اللي بيحافظ على العضل.')+'</p>');
-    else if(gw<-700) P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past 700 g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
-      '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد 700 جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>');
+    else if(gw<-fast) P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past '+fast+' g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
+      '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد '+fast+' جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>');
     else if(gw<0) P.push('<p>'+tr('<b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.',
       '<b>بطيء.</b> '+Math.abs(gw)+' جم في الأسبوع. قلّل حوالي 200 سعر في اليوم لو عايزه يتحرك.')+'</p>');
   }
@@ -5173,6 +5451,10 @@ function measureReport(cur,ref,days){
     else if(limbAvg<=-0.6) P.push('<p class="warn">'+tr('<b>The limbs are shrinking with the waist.</b> Arms and thighs down '+Math.abs(limbAvg).toFixed(1)+' cm on average. Either the deficit is too big or protein is short. Check the gym log: if the weights are falling too, it is the deficit.',
       '<b>الدراعات والفخاد بيصغروا مع الوسط.</b> نزلوا '+Math.abs(limbAvg).toFixed(1)+' سم في المتوسط. يا إما عجز السعرات كبير، يا إما البروتين ناقص. بص على سجل الجيم: لو الأوزان بتقل كمان، يبقى السبب العجز.')+'</p>');
   }
+
+  if(goal==="gain"&&limbAvg!==null&&limbAvg>=0.3)
+    P.push('<p class="good">'+tr('<b>The arms and thighs grew.</b> Up '+limbAvg.toFixed(1)+' cm on average. That is what the extra food is for.',
+      '<b>الدراعات والفخاد كبرت.</b> زادوا '+limbAvg.toFixed(1)+' سم في المتوسط. ده بالظبط اللي الأكل الزيادة عشانه.')+'</p>');
 
   [["armR","armL","arm","الدراع"],["thighR","thighL","thigh","الفخذ"],["calfR","calfL","calf","السمانة"]].forEach(pr=>{
     const a=mval(cur,pr[0]), b=mval(cur,pr[1]);
@@ -5823,13 +6105,18 @@ function finishBody(){
 function gapBody(){
   const g=dayGaps(), s=todaySess();
   let h="";
+  /* at least one whole set, and nothing half written */
+  const enough=id=>((s.ex||{})[id]||[]).some(filled)&&g.hard.filter(x=>x.id===id).every(x=>x.why==="both boxes empty");
   if(g.hard.length){
     h+='<div class="sheetc"><div class="sh"><div class="ttl">'+
       (g.hard.length===1?tr("One set is still empty","ست واحد لسه فاضي"):tr(g.hard.length+" sets are still empty",g.hard.length+" ستات لسه فاضيين"))+'</div>'+
       '<div class="s">'+tr("The day cannot close while a number is missing. Tap a line to go straight to it.","اليوم مش هيتقفل وفي رقم ناقص. دوس على السطر يوديك عليه.")+'</div></div>'+
-      g.hard.map(x=>'<div class="gapr"><span class="ic">!</span><div class="tx"><b>'+esc(exName(x.n))+'</b>'+
+      g.hard.map((x,i)=>'<div class="gapr"><span class="ic">!</span><div class="tx"><b>'+esc(exName(x.n))+'</b>'+
         '<i>'+tr('Set ','ست ')+(x.si+1)+(x.dj!==undefined?' \u2193'+(x.dj+1):'')+' — '+esc(isAR()?({"weight written, reps empty":"الوزن مكتوب، العدّات فاضية","reps written, weight empty":"العدّات مكتوبة، الوزن فاضي","both boxes empty":"الاتنين فاضيين"})[x.why]||x.why:x.why)+'</i></div>'+
-        '<button class="go" onclick="GYM4.gapGo('+x.ei+','+x.si+(x.dj!==undefined?','+x.dj:'')+')">'+tr("Go","روح")+'</button></div>').join("")+
+        '<button class="go" onclick="GYM4.gapGo('+x.ei+','+x.si+(x.dj!==undefined?','+x.dj:'')+')">'+tr("Go","روح")+'</button></div>'+
+        /* after the last empty set of an exercise he did part of */
+        (g.hard[i+1]&&g.hard[i+1].id===x.id||!enough(x.id)?'':'<button class="gapok" onclick="GYM4.enough(\''+x.id+'\')">'+
+          tr("That was enough for "+esc(exName(x.n)),"كفاية كده في "+esc(exName(x.n)))+'</button>')).join("")+
       '</div>';
   }
   if(g.soft.length){
@@ -5840,6 +6127,7 @@ function gapBody(){
         '<div class="tx"><b>'+esc(exName(x.n))+'</b><i>'+tr("Nothing logged","متسجلش حاجة")+'</i></div>'+
         '<button class="sw" role="switch" aria-checked="false" aria-label="Skip '+esc(x.n)+'"'+
         ' onclick="GYM4.skipEx(\''+x.id+'\')"></button></div>').join("")+
+      (g.soft.length>1?'<button class="gapok" onclick="GYM4.skipAll()">'+tr("Skip all "+g.soft.length,"اتخطّى الـ "+g.soft.length+" كلهم")+'</button>':'')+
       '</div>';
   }
   const skipped=(plan().ex||[]).filter(e=>isSkipped(s,e));
@@ -5940,6 +6228,7 @@ function cleanStore(){
         if(s.ex&&s.ex[old]){ s.ex[nw]=s.ex[old]; delete s.ex[old]; }
         if(s.dr&&s.dr[old]){ s.dr[nw]=s.dr[old]; delete s.dr[old]; }
         if(Array.isArray(s.skip)) s.skip=s.skip.map(x=>x===old?nw:x);
+        if(Array.isArray(s.short)) s.short=s.short.map(x=>x===old?nw:x);
         if(s.dl&&Array.isArray(s.dl.x)) s.dl.x=s.dl.x.map(x=>x===old?nw:x);
       });
       if(store.deload&&Array.isArray(store.deload.only)) store.deload.only=store.deload.only.map(x=>x===old?nw:x);
@@ -6571,7 +6860,66 @@ function mergeIn(d){
 }
 
 /* ================= public API ================= */
+/* A number far from anything he does is asked about, never refused: yes keeps it,
+   no goes back to the box. */
+let sureCb=null; const sureOk={};
+function askSure(msg,yes,no,L){
+  L=L||[tr("Is this number right?","الرقم ده صح؟"),tr("No, let me fix it","لأ، أعدّله"),tr("Yes, it is right","أيوه، صح")];
+  const a=document.activeElement; if(a&&a.blur) a.blur();
+  sureCb={yes:yes,no:no}; noteOff();        /* the note would cover the answers */
+  const w=document.createElement("div"); w.className="sheet"; w.id="g4sure";
+  w.innerHTML='<div class="sheet-inner"><h2>'+L[0]+'</h2><p class="sub">'+msg+'</p>'+
+    '<button class="btn go" onclick="GYM4.sure(0)">'+L[1]+'</button>'+
+    '<button class="btn" onclick="GYM4.sure(1)">'+L[2]+'</button></div>';
+  ROOT().appendChild(w);
+}
+/* why a set's number looks wrong, or "" */
+function oddSet(e,f,v){
+  v=+v; if(!isFinite(v)||v<=0) return "";
+  const k=nameKind(e), S=exSeries(day,e.id).concat(simSeries(e)).filter(x=>x.date<sessIso());
+  const top=i=>S.reduce((m,x)=>x.all.reduce((q,z)=>Math.max(q,+z[i]||0),m),0), best=top(f);
+  const was=best?tr(" The most you have done is "," أكتر رقم عملته قبل كده ")+'<b>'+AN(best)+'</b>.':'';
+  if(f===0){
+    if(k==="cardio") return v>40?tr("Speed or level <b>","السرعة أو المستوى <b>")+AN(v)+'</b>.'+was:"";
+    return (best?v>best*1.5+10:v>(k==="load"?250:150))||v>500?'<b>'+AN(v)+tr(" kg"," كيلو")+'</b> '+tr("on ","في ")+esc(exName(e.n))+'.'+was:"";
+  }
+  const lim=k==="cardio"?240:k==="hold"?600:60;
+  return v>Math.max(lim,best*1.3)?'<b>'+AN(v)+(k==="cardio"?tr(" minutes"," دقيقة"):k==="hold"?tr(" seconds"," ثانية"):tr(" reps"," عدّة"))+'</b> '+tr("on ","في ")+esc(exName(e.n))+'.'+was:"";
+}
+const oddFood=(u,q,k)=>(u==="pc"?q>15:q>1500)||k>2500;
+/* one door for a weigh-in, from Body or from Plan */
+function weighIn(v,sure){
+  const n=r1(parseFloat(v)); if(!isFinite(n)||n<=0) return;
+  if(n<25||n>350){ note(tr(n+" kg cannot be a body weight","مينفعش يكون وزن الجسم "+n+" كيلو")); render(); return; }
+  const d=iso(), L=(store.weights||[]).filter(x=>x&&x.d<d&&isFinite(+x.v)).sort((a,b)=>a.d<b.d?-1:1).pop();
+  if(L&&!sure&&Math.abs(n-L.v)>Math.min(20,3+0.25*Math.max(0,daysAgo(L.d)))){
+    askSure(tr("You wrote <b>"+AN(n)+" kg</b>. The last one was <b>"+AN(r1(+L.v))+" kg</b> on "+fmt(L.d)+".",
+      "كتبت <b>"+AN(n)+" كيلو</b>. آخر وزن ليك كان <b>"+AN(r1(+L.v))+" كيلو</b> يوم "+AN(fmt(L.d))+"."),()=>weighIn(n,1),()=>render());
+    return;
+  }
+  store.weights=(store.weights||[]).filter(x=>x&&x.d!==d);
+  store.weights.push({d:d,v:n});
+  store.weights.sort((a,b)=>a.d<b.d?-1:1);
+  save(); render();
+}
+
 const API={
+  sure(y){ const c=sureCb, w=$("g4sure"); sureCb=null; if(w) w.remove(); if(c){ const f=y?c.yes:c.no; if(f) f(); } },
+  /* he left a box: look at the number he left in it */
+  oddSet(id,si,f,on){
+    const dt=sessIso();
+    setTimeout(()=>{
+      const p=planOf(on), ei=p?p.ex.findIndex(x=>x.id===id):-1; if(ei<0||day!==on||dt!==sessIso()||$("g4sure")) return;
+      const e=p.ex[ei], s=todaySess(), x=((s.ex||{})[id]||[])[si], v=x?x[f]:"", key=id+"|"+f+"|"+v;
+      if(!half(v)||sureOk[key]) return;
+      const why=oddSet(e,f,v); if(!why) return;
+      askSure(why,()=>{ sureOk[key]=1; },()=>{
+        delete s.closed; closeAll(); home=false; openId=id;
+        API.log(ei,si,f,""); render();
+        const b=document.querySelectorAll("#g4r-"+ei+"-"+si+" input")[f]; if(b) b.focus();
+      });
+    },80);
+  },
   async init(){
     const raw=await Store.readLocal();
     if(raw){ try{ store=JSON.parse(raw); }catch(e){ store={}; } }
@@ -6674,7 +7022,7 @@ const API={
     if(dsBad()||!dietNeeds()) return;
     const c=dsCalc(), d=iso();
     store.diet=Object.assign(seedDiet(),store.diet||{});
-    Object.assign(store.diet,{k:c.k,p:c.p,f:c.f,b:c.b,burn:c.burn,goal:DS.goal,
+    Object.assign(store.diet,{k:c.k,p:c.p,f:c.f,b:c.b,burn:c.burn,ppk:c.ppk,goal:DS.goal,
       rate:DS.goal==="hold"?0.5:c.rate,tgtkg:DS.goal==="hold"?0:(c.t?r1(c.t):0),
       est:{sex:DS.sex,age:+DS.age,h:+DS.h,act:DS.act,at:Date.now()}});
     /* the same number every day, as he was just told. The starting heavy and light
@@ -6751,6 +7099,55 @@ const API={
     const w=document.querySelector("#g4 .fsheet .fsbody");
     if(w) w.innerHTML=gapBody();
   },
+  skipAll(){
+    const s=todaySess(), L=dayGaps().soft.map(x=>x.id); if(!L.length) return;
+    s.skip=(Array.isArray(s.skip)?s.skip:[]).concat(L);
+    save(); render();
+    const w=document.querySelector("#g4 .fsheet .fsbody"); if(w) w.innerHTML=gapBody();
+  },
+  enough(id){
+    const s=todaySess(); s.short=Array.isArray(s.short)?s.short:[];
+    if(s.short.indexOf(id)<0) s.short.push(id);
+    if(openId===id) openId=null;
+    save(); render();
+    const w=document.querySelector("#g4 .fsheet .fsbody"); if(w) w.innerHTML=gapBody();
+  },
+  /* ---- a workout of a day gone by ---- */
+  pastAsk(){
+    const p=plan(), t=gymIso(), S=logs(day).sessions.filter(x=>x&&x.date<t&&sessHas(x)).slice(-15).reverse();
+    closeAll();
+    fsheet(tr("Past workouts","تمارين أيام فاتت"),esc(dayName(p))+' · '+esc(p.label),'',
+      '<p class="clab">'+tr("A day you did not log","يوم اتمرنته ومسجلتوش")+'</p>'+
+      '<input class="ftext" type="date" id="g4pd" max="'+isoPlus(t,-1)+'" value="'+isoPlus(t,-1)+'">'+
+      '<p class="scanmsg" id="g4pdm"></p>'+
+      '<button class="fgo" onclick="GYM4.pastGo(document.getElementById(\'g4pd\').value)">'+tr("Open that day","افتح اليوم ده")+'</button>'+
+      (S.length?'<p class="clab">'+tr("Tap one to fix it","دوس على واحد تعدّله")+'</p>'+S.map(x=>
+        '<button class="benchrow" onclick="GYM4.pastGo(\''+x.date+'\')"><span class="bq" style="background:var(--aqua)"></span>'+
+        '<span class="bt"><b><bdi>'+fmt(x.date)+'</bdi></b><em>'+sessSets(x)+tr(" sets"," ستات")+(sessVol(x)?' · '+sessVol(x).toLocaleString()+tr(" kg"," كيلو"):'')+'</em></span>'+
+        '<span class="bgo">'+tr("Fix","عدّل")+'</span></button>').join(""):''));
+  },
+  pastGo(d,exId,dayId){
+    d=String(d||"");
+    const m=$("g4pdm"), say=t=>{ if(m) m.textContent=t; };
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return say(tr("Pick a date.","اختار تاريخ."));
+    if(d>gymIso()) return say(tr("That date has not come yet.","التاريخ ده لسه مجاش."));
+    if(dayId&&planOf(dayId)) day=dayId;
+    closeAll(); rtStop();
+    home=false; editing=false; confirmId=null; waiting=null;
+    pastDate=d<gymIso()?d:null; pastDay=day;
+    openId=exId&&(plan().ex||[]).some(x=>x.id===exId)?exId:null;
+    render();
+    const el=openId&&document.querySelector("#g4 section.ex.cur");
+    if(el) el.scrollIntoView({block:"center"}); else ROOT().scrollIntoView({block:"start"});
+  },
+  pastEnd(){
+    const s=todaySess();
+    /* finished with it: what he did not do that day was simply not done */
+    if(pastDate&&sessAny(s)&&!s.closed){ s.closed=Date.now(); save(); }
+    const d=pastDate;
+    pastDate=null; waiting=null; openId=null; render(); ROOT().scrollIntoView({block:"start"});
+    if(d&&sessHas(s)) note(tr("Saved for ","اتحفظ ليوم ")+fmt(d));
+  },
   /* Writes the ladder the app already worked out into the empty rows. */
   fillNext(ei){
     const p=plan(), e=p.ex[ei];
@@ -6780,6 +7177,7 @@ const API={
     for(let k=0;k<e.s;k++) arr[k]=arr[k]||["","",""];
     while(arr[si].length<3) arr[si].push("");
     arr[si][f]=val;
+    if(val!==""&&isSkipped(s,e)){ s.skip=s.skip.filter(x=>x!==e.id); if(!s.skip.length) delete s.skip; }
     /* nothing added: where the bar can be empty, the reps alone are a whole set.
        Not when last time had weight on it, because then he forgot the number. */
     const pr0=prevFor(e.id), pw=pr0&&pr0.sets[si]?+pr0.sets[si][0]||0:0;
@@ -6815,7 +7213,7 @@ const API={
     if(lv&&p) lv.innerHTML=liveBits(p,s);
     /* the same count and minutes render() writes, so the header does not jump */
     const done=p.ex.filter(x=>exDone(s,x)).length, mins=sessMins(s);
-    $("g4h2").textContent=fmt(gymIso())+" · "+tr(done+" of "+p.ex.length+" exercises",done+" من "+p.ex.length+" تمارين")+
+    $("g4h2").textContent=fmt(sessIso())+" · "+tr(done+" of "+p.ex.length+" exercises",done+" من "+p.ex.length+" تمارين")+
       (mins?" · "+mins+tr(" min"," دقيقة"):"");
   },
 
@@ -6844,7 +7242,11 @@ const API={
     if(key==="s") e.s=Math.max(1,Math.min(10,parseInt(val,10)||1));
     else if(key==="n") e.n=String(val).trim()||"Untitled";
     else if(key==="m") e.m=String(val);
-    else if(key==="h") e.h=String(val).trim()||"general";
+    else if(key==="h"){
+      /* shown in Arabic, kept as the stats know it */
+      const v=String(val).trim();
+      if(v!==headName(e.h)) e.h=(isAR()&&Object.keys(HEAD_AR).find(k=>HEAD_AR[k]===v))||v||"general";
+    }
     else if(key==="step"){ const v=parseFloat(val); if(v>0) e.step=v; else delete e.step; }
     else if(key==="cap"){ const v=parseFloat(val); if(v>0) e.cap=v; else delete e.cap; }
     else if(key==="rt") e.rt=rtParse(val);   /* emptied = 0: no timer on this one */
@@ -6871,9 +7273,11 @@ const API={
   },
   mzPick(k){ mzSel=(mzSel===k)?null:k; render(); },
   /* ---- the exercise library ---- */
-  libOpen(){
-    closeAll(); xlF="all"; xlBrowse=false;
-    fsheet(tr("Exercise library","مكتبة التمارين"),tr("Pick one and it comes with its muscle set, so the stats count it.","اختار تمرين وهيتضاف بعضلته، فالإحصائيات تحسبه."),
+  libOpen(i){
+    const out=i===undefined?null:plan().ex[i];
+    closeAll(); xlF=out&&LIBM.indexOf(out.m)>=0&&out.m!=="cardio"?out.m:"all"; xlBrowse=false; xlSwap=out?out.id:null;
+    fsheet(out?tr("Swap ","بدّل ")+esc(exName(out.n)):tr("Exercise library","مكتبة التمارين"),
+      out?tr("Whatever you pick takes its place, with the same sets and reps.","اللي هتختاره هياخد مكانه بنفس الستات والعدّات."):tr("Pick one and it comes with its muscle set, so the stats count it.","اختار تمرين وهيتضاف بعضلته، فالإحصائيات تحسبه."),
       '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.filter(x=>x[1]!=="cardio").length+" exercises","دوّر في "+EXLIB.filter(x=>x[1]!=="cardio").length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
       '<div class="xlchips" id="g4xc"></div>',
       '<div id="g4xl"></div>');
@@ -6881,7 +7285,7 @@ const API={
   },
   /* the same library, to look at the clips: nothing is added from here */
   libBrowse(){
-    closeAll(); xlF="all"; xlBrowse=true;
+    closeAll(); xlF="all"; xlBrowse=true; xlSwap=null;
     fsheet(tr("Exercise library","مكتبة التمارين"),tr("Tap an exercise with ▶ to see how it is done.","دوس على أي تمرين عليه ▶ وتشوف شكله."),
       '<input class="fsearch" type="search" id="g4xq" placeholder="'+tr("Search "+EXLIB.length+" exercises","دوّر في "+EXLIB.length+" تمرين")+'" autocomplete="off" oninput="GYM4.libFilt()">'+
       '<div class="xlchips" id="g4xc"></div>',
@@ -6918,7 +7322,8 @@ const API={
     });
     const rows=Object.keys(mine).map(k=>mine[k]).concat(EXLIB.map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]})));
     xlRows=rows;
-    const ok=r=>(!q||K(r.n).indexOf(q)>=0||K(exName(r.n)).indexOf(q)>=0||K(MUSCLES[r.m]).indexOf(q)>=0||K(MUSCLES_AR[r.m]).indexOf(q)>=0||K(r.q).indexOf(q)>=0)&&
+    const W=fWords(q), EQA={Barbell:"بار",Dumbbell:"دمبلز دمبل",Machine:"جهاز ماكينة",Cable:"كابل",Smith:"سميث",Bodyweight:"وزن الجسم",Plate:"طارة",Yours:"بتاعك"};
+    const ok=r=>(!q||K(r.n).indexOf(q)>=0||K(exName(r.n)).indexOf(q)>=0||(W.length&&fMatch(W,fHay([r.n,EXAR[exKey(r.n)]||"",MUSCLES[r.m],MUSCLES_AR[r.m],r.q,EQA[r.q]||""].join(" ")))))&&
       (xlF==="all"||xlF===r.m||(xlF==="done"&&last[K(r.n)]))&&(xlBrowse||r.m!=="cardio");
     cb.innerHTML=[["all",tr("All","الكل")],["done",tr("Done before","عملته قبل كده")]].concat(LIBM.filter(k=>xlBrowse||k!=="cardio").map(k=>[k,musName(k)]))
       .map(c=>'<button class="xlchip'+(xlF===c[0]?" on":"")+'" onclick="GYM4.libChip(\''+c[0]+'\')">'+esc(c[1])+'</button>').join("");
@@ -6942,6 +7347,8 @@ const API={
   },
   libPick(i){
     const r=xlRows&&xlRows[i], p=plan(); if(!r||!p) return;
+    const sw=xlSwap?p.ex.findIndex(e=>e.id===xlSwap):-1;
+    if(sw>=0){ API.swapPut(sw,r); return; }
     const K=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim();
     if((p.ex||[]).some(e=>K(e.n)===K(r.n))){ note(tr("Already in this day","موجود في اليوم أصلاً")); return; }
     /* one waiting on this day's bench comes back with its history */
@@ -6960,6 +7367,8 @@ const API={
   },
   libOwn(){
     const name=(($("g4xq")||{}).value||"").trim()||"New exercise";
+    const sw=xlSwap?plan().ex.findIndex(e=>e.id===xlSwap):-1;
+    if(sw>=0){ const o=plan().ex[sw]; API.swapPut(sw,{n:name,m:o.m||"other",h:o.h||"general"},1); return; }
     plan().ex.push({id:uid(),n:name,s:3,r:"8-13",rest:60,why:"",m:"other",h:"general"});
     closeAll(); save(); editName(plan().ex[plan().ex.length-1].id);
     note(tr("Pick its muscle so the stats count it","حدد عضلته عشان الإحصائيات تحسبه"));
@@ -7117,21 +7526,49 @@ const API={
     const p=plan(), e=p.ex[i];
     if(!e) return;
     const B=benchOf(p);
-    closeAll();
-    const rows=B.length
-      ? B.map(b=>'<button class="benchrow" onclick="GYM4.swapTo('+i+',\''+b.id+'\')">'+
+    closeAll(); xlSwap=e.id;
+    const rows=B.map(b=>'<button class="benchrow" onclick="GYM4.swapTo('+i+',\''+b.id+'\')">'+
           '<span class="bq" style="background:'+mcol(b)+'"></span>'+
-          '<span class="bt"><b>'+esc(b.n)+'</b>'+
+          '<span class="bt"><b>'+esc(exName(b.n))+'</b>'+
           '<em>'+esc(lastTxt(day,b.id))+'</em></span>'+
-          '<span class="bgo">Put it in</span></button>').join("")
-      : '<p class="fnone">Nothing on the bench for this day yet. Anything you '+
-        'swap out or take out waits here.</p>';
+          '<span class="bgo">'+tr("Put it in","حطه")+'</span></button>').join("");
+    /* the same muscle out of the library: the same part of it first, then what he has done before */
+    const have={}; p.ex.concat(B).forEach(x=>{ have[exKey(x.n)]=1; });
+    const done={}; (store.program||[]).concat(store.archive||[]).forEach(d=>(d.ex||[]).concat(d.bench||[]).forEach(x=>{ if(x&&exLast(d.id,x.id)) done[exKey(x.n)]=1; }));
+    xlRows=EXLIB.filter(x=>x[1]===e.m&&!have[exKey(x[0])]).map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]}));
+    const score=x=>(x.h===e.h?2:0)+(done[exKey(x.n)]?1:0);
+    const L=xlRows.map((x,j)=>j).sort((a,b)=>score(xlRows[b])-score(xlRows[a])||a-b).slice(0,8);
+    const sug=L.map(j=>{ const x=xlRows[j];
+      const b='<button class="benchrow" onclick="GYM4.libPick('+j+')"><span class="bq" style="background:'+mcol(x)+'"></span>'+
+        '<span class="bt"><b>'+esc(exName(x.n))+'</b><em>'+esc(headName(x.h))+(done[exKey(x.n)]?' · '+tr("done before","عملته قبل كده"):'')+'</em></span>'+
+        '<span class="bgo">'+tr("Put it in","حطه")+'</span></button>';
+      return clipHas(x.n)?'<div class="xlrow">'+b+'<button class="xlplay" onclick="GYM4.libClip('+j+',this)" aria-label="'+tr("See how","شوف شكله")+'">▶</button></div>':b; }).join("");
     fsheet(tr("Swap ","بدّل ")+esc(exName(e.n)),
       tr("Whatever you pick takes its place in the same spot. "+esc(e.n)+" keeps all its numbers and waits on the bench.",
         "اللي هتختاره هياخد مكانه بالظبط. "+esc(exName(e.n))+" هيحتفظ بأرقامه ويستنى على الجنب."),
       '',
-      '<p class="clab">'+tr("Bring one back","رجّع واحد")+'</p>'+rows+
+      (rows?'<p class="clab">'+tr("Bring one back","رجّع واحد")+'</p>'+rows:'')+
+      (sug?'<p class="clab">'+tr("Same muscle: ","نفس العضلة: ")+esc(musName(e.m))+'</p>'+sug:'')+
+      '<button class="fnewrow" onclick="GYM4.libOpen('+i+')">'+tr("The whole library","المكتبة كلها")+'</button>'+
       '<button class="fnewrow" onclick="GYM4.swapNew('+i+')">'+tr("+ A new exercise instead","+ تمرين جديد بداله")+'</button>');
+  },
+  /* one out of the library in the place of exercise i, with its sets, reps and rest */
+  swapPut(i,r,own){
+    const p=plan(), out=p.ex[i]; if(!out) return;
+    xlSwap=null;
+    if(p.ex.some(e=>exKey(e.n)===exKey(r.n))){ note(tr("Already in this day","موجود في اليوم أصلاً")); xlSwap=out.id; return; }
+    const b=benchOf(p).find(x=>x&&exKey(x.n)===exKey(r.n));
+    if(b){ API.swapTo(i,b.id); note(tr("Brought back with its history","رجع بكل تاريخه")); return; }
+    const fresh={id:uid(),n:r.n,s:out.s||3,r:out.r||"8-13",rest:out.rest||60,why:"",m:r.m,h:r.h};
+    if(out.rt!==undefined) fresh.rt=out.rt;
+    if(out.ss) fresh.ss=1;
+    delete out.ss;
+    p.ex.splice(i,1,fresh);
+    benchOf(p).push(out);
+    latCache={}; closeAll(); openId=null; save();
+    if(own){ editName(fresh.id); return; }
+    render();
+    note(tr("In its place: ","اتحط مكانه: ")+exName(r.n));
   },
   swapTo(i,id){
     const p=plan(), out=p.ex[i], B=benchOf(p);
@@ -7456,7 +7893,7 @@ const API={
   /* ---- food: pick from the list, weigh it, log it ---- */
   fdPick(){
     stopScanner();
-    closeAll();
+    closeAll(); fdMore=false;
     fsheet("Pick from the list",
       "Every number is for the food as eaten, after cooking",
       '<div class="srow"><input class="fsearch" type="search" id="g4fq" placeholder="Search" '+
@@ -7473,91 +7910,92 @@ const API={
   },
   fdFilt(q){
     const box=$("g4flist"); if(!box) return;
-    q=String(q||"").trim().toLowerCase();
-    const by={};
-    libOf().forEach(x=>{
-      if(q&&String(x.n||"").toLowerCase().indexOf(q)<0) return;
-      const c=fcatOf(x);
-      if(!by[c]) by[c]=[];
-      by[c].push(x);
-    });
-    const groups=FCATS.filter(c=>by[c]&&by[c].length);
-    if(!groups.length&&!comboOf().some(c=>!q||String(c.n||"").toLowerCase().indexOf(q)>=0)){
-      box.innerHTML='<p class="fnone">No match for \u201c'+esc(q)+'\u201d.<br>'+
+    q=String(q||"").trim();
+    const W=fWords(q), all=q||fdMore, hit=h=>q?(W.length?fMatch(W,h):0):1;
+    let F=(all?foodsAll():libOf().filter(Boolean)).map(x=>({x:x,s:hit(fHayOf(x))})).filter(o=>o.s);
+    /* no combos inside a combo: while building, only plain foods are offered */
+    let CB=(cbBuild?[]:comboOf()).map(c=>({c:c,s:hit(fHay(c.n))})).filter(o=>o.s);
+    /* a weak match is dropped when there are strong ones */
+    if(q){ const top=F.concat(CB).reduce((m,o)=>Math.max(m,o.s),0);
+      F=F.filter(o=>o.s*2>=top).sort((a,b)=>b.s-a.s); CB=CB.filter(o=>o.s*2>=top).sort((a,b)=>b.s-a.s); }
+    if(q&&!F.length&&!CB.length){
+      box.innerHTML='<p class="fnone">No match for “'+esc(q)+'”.<br>'+
         'Tap <b>Add a new food</b> and enter it yourself.</p>';
       return;
     }
+    const by={};
+    F.forEach(o=>{ const c=fcatOf(o.x); (by[c]=by[c]||[]).push(o.x); });
+    /* searching: the group holding the best match comes first */
+    const groups=FCATS.filter(c=>by[c]);
+    if(q){ const first=F.length?fcatOf(F[0].x):""; groups.sort((a,b)=>(b===first)-(a===first)); }
     let head="";
-    /* no combos inside a combo: while building, only plain foods are offered */
-    const CB=cbBuild?[]:comboOf().filter(c=>!q||String(c.n||"").toLowerCase().indexOf(q)>=0);
     if(!cbBuild&&!q) head='<p class="fcat fcath">Combos'+
       '<button class="fcbadd" onclick="GYM4.fdComboBuild(null)" '+
       'aria-label="Build a new combo">+</button></p>';
-    if(CB.length) head+=CB.map(c=>{
-      const t=sumRows(c.rows);
+    if(CB.length) head+=CB.map(o=>{
+      const c=o.c, t=sumRows(c.rows);
       return '<div class="fpick" onclick="GYM4.fdComboAdd(\''+c.id+'\')">'+
         '<span class="fdot '+fdTone(t)+'"></span>'+
         '<div class="fpt"><div class="fn">'+esc(c.n)+'</div>'+
-          '<div class="fpm">'+r1(t.p)+'P \u00b7 '+r1(t.f)+'F \u00b7 '+r1(t.b)+'C \u00b7 '+
+          '<div class="fpm">'+r1(t.p)+'P · '+r1(t.f)+'F · '+r1(t.b)+'C · '+
           c.rows.length+' item'+(c.rows.length===1?"":"s")+'</div></div>'+
         '<div class="fpk"><b>'+Math.round(t.k)+'</b><span>total</span></div></div>';
     }).join("");
     if(CB.length&&q) head='<p class="fcat">Combos</p>'+head;
+    const more=foodsAll().length-libOf().filter(Boolean).length;
     box.innerHTML=head+groups.map(c=>'<p class="fcat">'+esc(c)+'</p>'+
       by[c].map(x=>{
-
         const on=pinAt(x.n,x.u)>=0;
-
         return '<div class="fpick" onclick="GYM4.fdChoose(\''+x.id+'\')">'+
         '<span class="fdot '+fdTone(x)+'"></span>'+
         '<div class="fpt"><div class="fn">'+esc(x.n)+'</div>'+
-          '<div class="fpm">'+r1(+x.p||0)+'P \u00b7 '+r1(+x.f||0)+'F \u00b7 '+r1(+x.b||0)+'C</div></div>'+
+          '<div class="fpm">'+r1(+x.p||0)+'P · '+r1(+x.f||0)+'F · '+r1(+x.b||0)+'C</div></div>'+
         '<div class="fpk"><b>'+Math.round(+x.k||0)+'</b><span>'+perLab(x.u)+'</span></div>'+
-      '<button class="fstar" data-on="'+(on?1:0)+'" aria-pressed="'+on+'"'+
-
+        '<button class="fstar" data-on="'+(on?1:0)+'" aria-pressed="'+on+'"'+
           ' aria-label="'+(on?"Unpin ":"Pin ")+esc(x.n)+'"'+
-
           ' onclick="event.stopPropagation();GYM4.fdPinRow(\''+x.id+'\',this)">'+
-
-          (on?"\u2605":"\u2606")+'</button>'+
-
-        '</div>';}).join("")).join("");
+          (on?"★":"☆")+'</button>'+
+        '</div>';}).join("")).join("")+
+      (q||!more?'':'<button class="fnewrow" onclick="GYM4.fdMoreT()">'+
+        (fdMore?tr("Only my list","قايمتي بس"):tr("Show "+more+" more ready foods","اعرض "+more+" أكلة جاهزة كمان"))+'</button>');
   },
+  fdMoreT(){ fdMore=!fdMore; API.fdFilt(""); },
   fdChoose(id){
-    const x=libOf().find(y=>y.id===id); if(!x) return;
+    const x=foodById(id); if(!x) return;
     closeAll();
     const pc=x.u==="pc";
     const chips=(pc?[1,2,3]:[50,100,150,200,250,300])
       .map(v=>'<button onclick="GYM4.fdQ('+v+',\''+id+'\')">'+v+'</button>').join("");
     fsheet(esc(x.n),
-      (pc?"How many pieces":"Weight in grams")+
-        " \u00b7 "+Math.round(+x.k||0)+" kcal "+perLab(x.u),
+      perTr(x),
       '',
+      (x.base&&x.c==="Dishes"?'<p class="scanmsg" style="margin:12px 0 0">'+tr("A fair average: recipes and sizes differ.","رقم تقريبي: الطريقة والحجم بيفرقوا من مكان لمكان.")+'</p>':'')+
       '<div class="qgrid" style="margin-top:16px"><input type="text" inputmode="decimal" min="0" id="g4fqty" '+
-        'value="'+(pc?1:100)+'" oninput="GYM4.fdPrev(\''+id+'\')"><span class="qu">'+unitLab(x.u)+'</span></div>'+
+        'value="'+(pc?1:100)+'" oninput="GYM4.fdPrev(\''+id+'\')"><span class="qu">'+unitTr(x.u)+'</span></div>'+
       '<div class="chips">'+chips+'</div>'+
       '<div class="prev" id="g4fprev"></div>'+
       '<button class="fgo" onclick="GYM4.fdAdd(\''+id+'\')">Add</button>'+
       '<button class="fpin" id="g4pin" data-on="'+(pinAt(x.n,x.u)>=0?1:0)+'" '+
         'onclick="GYM4.fdPinToggle(\''+id+'\')">'+
-        (pinAt(x.n,x.u)>=0?"\u2605 Pinned \u2014 tap to unpin":"\u2606 Keep this on the quick row")+'</button>');
+        (pinAt(x.n,x.u)>=0?"★ Pinned — tap to unpin":"☆ Keep this on the quick row")+'</button>');
     API.fdPrev(id);
   },
   fdQ(v,id){ const e=$("g4fqty"); if(e){ e.value=v; API.fdPrev(id); } },
   fdPrev(id){
-    const box=$("g4fprev"), x=libOf().find(y=>y.id===id); if(!box||!x) return;
+    const box=$("g4fprev"), x=foodById(id); if(!box||!x) return;
     const e=$("g4fqty"), q=e?parseFloat(e.value):0;
     const v=fdCalc(x,(isFinite(q)&&q>0)?q:0);
     box.innerHTML='<div class="r kc"><span>Calories</span><b>'+Math.round(v.k)+'</b></div>'+
-      '<div class="r"><span>Protein</span><b>'+r1(v.p)+' g</b></div>'+
-      '<div class="r"><span>Fat</span><b>'+r1(v.f)+' g</b></div>'+
-      '<div class="r"><span>Carbs</span><b>'+r1(v.b)+' g</b></div>';
+      '<div class="r"><span>Protein</span><b>'+r1(v.p)+tr(" g"," جم")+'</b></div>'+
+      '<div class="r"><span>Fat</span><b>'+r1(v.f)+tr(" g"," جم")+'</b></div>'+
+      '<div class="r"><span>Carbs</span><b>'+r1(v.b)+tr(" g"," جم")+'</b></div>';
   },
-  fdAdd(id){
-    const x=libOf().find(y=>y.id===id); if(!x) return;
+  fdAdd(id,sure){
+    const x=foodById(id); if(!x) return;
     const e=$("g4fqty"), q=e?parseFloat(e.value):0;
     if(!isFinite(q)||q<=0) return;
     const v=fdCalc(x,q);
+    if(!sure&&oddFood(x.u,q,v.k)){ askSure('<b>'+esc(x.n)+'</b> '+AN(q)+' '+unitTr(x.u)+' = <b>'+AN(Math.round(v.k).toLocaleString())+'</b> '+tr("kcal","سعر")+'.',()=>API.fdAdd(id,1)); return; }
     if(cbBuild){
       cbBuild.rows.push({n:x.n,u:x.u,q:q,k:v.k,p:v.p,f:v.f,b:v.b});
       API.fdComboBuild(); return;          /* straight back to the basket */
@@ -7570,19 +8008,31 @@ const API={
   fdDel(i){
     const a=rowsAt();
     if(i<0||i>=a.length) return;
-    a.splice(i,1);
-    const w=fdWhere;
+    const gone=a.splice(i,1)[0];
+    const w=fdWhere, d=w===null?null:((store.eatLog||[])[w]||{}).d;
     closeAll(); save(); render();
     if(w!==null){ fdWhere=w; API.fdDayOpen(w); }
+    note(tr("Removed: ","اتشال: ")+gone.n,()=>{
+      const b=dayRows(d); if(!b) return;
+      b.splice(Math.min(i,b.length),0,gone); save(); render();
+      const j=d===null?-1:(store.eatLog||[]).findIndex(x=>x&&x.d===d);
+      if(j>=0&&document.querySelector("#g4 .fsheet")) API.fdDayOpen(j);
+    });
   },
   /* One tap puts a whole day back: his food repeats, so this is the difference
      between four taps and thirty. */
-  fdRepeat(i){
+  fdRepeat(i,sure){
     const x=(store.eatLog||[])[i];
     if(!x||!Array.isArray(x.rows)||!x.rows.length) return;
     const cur=eatNowW(), t=nowHM();
-    x.rows.forEach(r=>cur.rows.push({t:t,n:r.n,u:r.u,q:r.q,k:r.k,p:r.p,f:r.f,b:r.b}));
+    /* the whole day is in the open one already: most likely a second tap */
+    const left=cur.rows.slice(), all=x.rows.every(r=>{ const j=left.findIndex(z=>z.n===r.n&&z.u===r.u&&+z.q===+r.q); if(j<0) return false; left.splice(j,1); return true; });
+    if(all&&!sure){ askSure(tr("Everything from <b>"+AN(fmt(x.d))+"</b> is already in your open day.","كل أكل يوم <b>"+AN(fmt(x.d))+"</b> موجود أصلاً في اليوم المفتوح."),()=>API.fdRepeat(i,1),null,
+      [tr("Add it again?","تضيفه تاني؟"),tr("No, leave it","لأ، سيبه"),tr("Yes, add it again","أيوه، ضيفه تاني")]); return; }
+    const add=x.rows.map(r=>({t:t,n:r.n,u:r.u,q:r.q,k:r.k,p:r.p,f:r.f,b:r.b}));
+    add.forEach(r=>cur.rows.push(r));
     save(); render();
+    note(tr("Added "+add.length+(add.length===1?" item":" items"),"اتضاف "+add.length+" صنف"),()=>{ rowsOut(eatTodayW(),add); save(); render(); });
   },
   /* Tap a bar and it says which foods made that number, biggest first. The card
      stops being a scoreboard and starts answering "why". */
@@ -7626,10 +8076,10 @@ const API={
     const pc=r.u==="pc";
     const chips=(pc?[1,2,3]:[50,100,150,200,250,300])
       .map(v=>'<button onclick="GYM4.fdQ2('+v+','+i+')">'+v+'</button>').join("");
-    fsheet(esc(r.n),"Logged at "+qtyTxt(r)+" \u00b7 change it below",'',
+    fsheet(esc(r.n),tr("Logged at "+qtyTxt(r)+" · change it below","متسجل "+mplQty(r)+" · غيّره تحت"),'',
       '<div class="qgrid" style="margin-top:16px"><input type="text" inputmode="decimal" min="0" '+
         'id="g4fqty" value="'+(+r.q||0)+'" oninput="GYM4.fdPrev2('+i+')">'+
-        '<span class="qu">'+unitLab(r.u)+'</span></div>'+
+        '<span class="qu">'+unitTr(r.u)+'</span></div>'+
       '<div class="chips">'+chips+'</div>'+
       '<div class="prev" id="g4fprev"></div>'+
       '<button class="fgo" onclick="GYM4.fdRowSave('+i+')">Save</button>'+
@@ -7642,15 +8092,16 @@ const API={
     const e=$("g4fqty"), q=e?parseFloat(e.value):0;
     const v=rowCalc(r,(isFinite(q)&&q>0)?q:0);
     box.innerHTML='<div class="r kc"><span>Calories</span><b>'+Math.round(v.k)+'</b></div>'+
-      '<div class="r"><span>Protein</span><b>'+r1(v.p)+' g</b></div>'+
-      '<div class="r"><span>Fat</span><b>'+r1(v.f)+' g</b></div>'+
-      '<div class="r"><span>Carbs</span><b>'+r1(v.b)+' g</b></div>';
+      '<div class="r"><span>Protein</span><b>'+r1(v.p)+tr(" g"," جم")+'</b></div>'+
+      '<div class="r"><span>Fat</span><b>'+r1(v.f)+tr(" g"," جم")+'</b></div>'+
+      '<div class="r"><span>Carbs</span><b>'+r1(v.b)+tr(" g"," جم")+'</b></div>';
   },
-  fdRowSave(i){
+  fdRowSave(i,sure){
     const a=rowsAt(), r=a[i]; if(!r) return;
     const e=$("g4fqty"), q=e?parseFloat(e.value):0;
     if(!isFinite(q)||q<=0) return;
     const v=rowCalc(r,q);
+    if(!sure&&oddFood(r.u,q,v.k)){ askSure('<b>'+esc(r.n)+'</b> '+AN(q)+' '+unitTr(r.u)+' = <b>'+AN(Math.round(v.k).toLocaleString())+'</b> '+tr("kcal","سعر")+'.',()=>API.fdRowSave(i,1)); return; }
     a[i]={t:r.t,n:r.n,u:r.u,q:q,k:v.k,p:v.p,f:v.f,b:v.b};
     const w=fdWhere;
     closeAll(); save(); render();
@@ -7710,7 +8161,7 @@ const API={
   /* Pinning from the list, without opening the food first. It takes the amount
      the quantity box would have offered: one of a piece, 100g or 100ml. */
   fdPinRow(id,btn){
-    const x=libOf().find(y=>y.id===id); if(!x) return;
+    const x=foodById(id); if(!x) return;
     store.pins=pinsOf();
     const i=pinAt(x.n,x.u);
     if(i>=0){ store.pins.splice(i,1); }
@@ -7733,7 +8184,7 @@ const API={
     API.fdFilt($("g4fq")?$("g4fq").value:"");   /* and the list in front of it */
   },
   fdPinToggle(id){
-    const x=libOf().find(y=>y.id===id); if(!x) return;
+    const x=foodById(id); if(!x) return;
     const e=$("g4fqty"), q=e?parseFloat(e.value):0;
     if(!isFinite(q)||q<=0) return;
     store.pins=pinsOf();
@@ -7775,7 +8226,6 @@ const API={
     eatTodayW().push({t:nowHM(),n:x.n,u:x.u,q:x.q,k:x.k,p:x.p,f:x.f,b:x.b});
     save(); render();
   },
-  fdDayClose(){ fdWhere=null; closeAll(); render(); },
   /* Open the basket. With an id it loads that combo for editing; with nothing
      it carries on with whatever is already in the basket, which is how it comes
      back after picking an item. */
@@ -7887,10 +8337,6 @@ const API={
     store.diet.shift=Math.max(0,+v||0);
     save(); render();
   },
-  fdSetRate(r){
-    store.diet=Object.assign(seedDiet(),store.diet||{});
-    store.diet.rate=r; save(); render();
-  },
   /* The plan's own settings. Each one is just a number on store.diet, so the
      screen stays a pure function of what he has set. */
   plSet(key,val){
@@ -7908,9 +8354,14 @@ const API={
       const v=parseFloat(val);
       store.diet.ppk=(isFinite(v)&&v>=1&&v<=4)?v:2.2;
     }
-    else if(key==="burn") store.diet.burn=Math.max(0,Math.round(parseFloat(val)||0));
+    else if(key==="burn"){
+      const v=Math.max(0,Math.round(parseFloat(val)||0));
+      if(v&&(v<800||v>7000)){ note(tr(v+" kcal a day is not a possible burn","مينفعش حد يحرق "+v+" سعر في اليوم")); render(); return; }
+      store.diet.burn=v;
+    }
     else if(key==="tgtkg"){
       const v=parseFloat(val);
+      if(v>0&&(v<30||v>250)){ note(tr("Check that weight","راجع الوزن ده")); render(); return; }
       store.diet.tgtkg=(isFinite(v)&&v>0)?v:0;
     }
     else return;
@@ -7923,19 +8374,11 @@ const API={
   },
   /* Same list the Body tab writes to. One weight, two doors - a second store
      would drift and the calibration reads only one of them. */
-  plWeigh(v){
-    const n=parseFloat(v);
-    if(!isFinite(n)||n<=0) return;
-    const d=iso();
-    store.weights=(store.weights||[]).filter(x=>x&&x.d!==d);
-    store.weights.push({d:d,v:Math.round(n*10)/10});
-    store.weights.sort((a,b)=>a.d<b.d?-1:1);
-    save(); render();
-  },
+  plWeigh(v){ weighIn(v); },
   plWeighBtn(){ const el=$("g4pw"); if(el) GYM4.plWeigh(el.value); },
   plApply(){
     const pc=planCalc();
-    if(!pc.ok) return;
+    if(!pc.ok||pc.no) return;
     store.diet=Object.assign(seedDiet(),store.diet||{});
     store.diet.k=pc.kcal; store.diet.p=pc.p; store.diet.f=pc.f; store.diet.b=pc.b;
     save(); render();
@@ -7955,7 +8398,7 @@ const API={
   /* the number he said yes to; if it moved since the card was drawn, he is asked again */
   burnYes(k){
     const pc=planCalc();
-    if(!pc.ok||pc.kcal!==k||pc.warn){ render(); return; }
+    if(!pc.ok||pc.kcal!==k||pc.warn||pc.no){ render(); return; }
     API.plApply();
     note(tr("Your target is now "+pc.kcal+" kcal","هدفك بقى "+pc.kcal+" سعر"));
   },
@@ -7964,11 +8407,6 @@ const API={
     store.diet.askNo=isoPlus(gymIso(),14);
     save(); render();
     note(tr("Left as it is. You can change it any time from Plan.","سبناه زي ما هو. تقدر تغيّره في أي وقت من الخطة."));
-  },
-  fdApply(k){
-    store.diet=Object.assign(seedDiet(),store.diet||{});
-    store.diet.k=Math.max(0,+k||0);
-    save(); render();
   },
   /* File the open day and start a fresh one. The clock plays no part: it closes
      when he says so. Two taps, because a stray tap would split his day in half. */
@@ -7982,6 +8420,7 @@ const API={
       return;
     }
     const cur=eatNowW();
+    noteOff();                    /* an undo belongs to the day it was offered in */
     if(cur.rows.length){
       store.eatLog=Array.isArray(store.eatLog)?store.eatLog:[];
       /* a day that runs past midnight is still that day, so date it by its start;
@@ -8098,16 +8537,18 @@ const API={
     let u=V("g4nu")||"g";
     if(u!=="ml"&&u!=="pc") u="g";
     const pr=num("g4np"), ft=num("g4nf"), cb=num("g4nb");
+    /* 100 g cannot hold more than 100 g of food, nor more than pure fat's 900 kcal */
+    const odd=u!=="pc"&&(pr+ft+cb>105||(parseFloat(V("g4nk"))||0)>920);
     let k=parseFloat(V("g4nk"));
     if(!isFinite(k)||k<0) k=Math.round(pr*4+ft*9+cb*4);
     let n=String(V("g4nn")).trim();
     /* a pack size turns the per-100 numbers into one piece */
     const sz=(u==="pc")?0:num("g4nsz");
     const cat=V("g4nc");
-    let out={n:n,u:u,k:k,p:pr,f:ft,b:cb,sz:sz,c:(FCATS.indexOf(cat)>=0?cat:"Other")};
+    let out={n:n,u:u,odd:odd,k:k,p:pr,f:ft,b:cb,sz:sz,c:(FCATS.indexOf(cat)>=0?cat:"Other")};
     if(sz>0){
       const m=sz/100;
-      out={n:n,u:"pc",k:Math.round(k*m),p:r1(pr*m),f:r1(ft*m),b:r1(cb*m),sz:sz,c:out.c};
+      out={n:n,u:"pc",odd:odd,k:Math.round(k*m),p:r1(pr*m),f:r1(ft*m),b:r1(cb*m),sz:sz,c:out.c};
       const tag=sz+(u==="ml"?"ml":"g");
       if(n&&n.indexOf(String(sz))<0) out.n=n+" \u2014 "+tag;
     }
@@ -8127,9 +8568,10 @@ const API={
         o.k+" kcal \u00b7 "+r1(o.p)+"P \u00b7 "+r1(o.f)+"F \u00b7 "+r1(o.b)+"C."+
         (o.u==="pc"?"":" Fill in the pack size above to save it as one pack instead.");
   },
-  fdSaveNew(){
+  fdSaveNew(sure){
     const o=API.fdNewRead();
     if(!o.n){ const f=$("g4nn"); if(f) f.focus(); return; }
+    if(o.odd&&!sure){ askSure(tr("That is more than 100 g can hold. Check the numbers are per 100, not for the whole pack.","ده أكتر من اللي ممكن يبقى في 100 جرام. اتأكد إن الأرقام لكل 100، مش للعبوة كلها."),()=>API.fdSaveNew(1)); return; }
     store.lib=store.lib||[];
     store.lib.push({id:uid(),c:o.c||"Other",n:o.n,u:o.u,k:o.k,p:o.p,f:o.f,b:o.b});
     closeAll(); save(); render();
@@ -8149,26 +8591,26 @@ const API={
     const x=(store.lib||[])[i]; if(!x) return;
     store.lib.splice(i,1); confirmId=null; save(); render();
   },
-  fdTgt(key,val){
-    if(["k","p","f","b"].indexOf(key)<0) return;
-    store.diet=Object.assign(seedDiet(),store.diet||{});
-    store.diet[key]=Math.max(0,parseFloat(val)||0);
-    save(); render();
-  },
 
   /* the browser drops the lock whenever the app is left, so a released one is asked for again */
   async awake(){ try{ if("wakeLock" in navigator && (!wake||wake.released)) wake=await navigator.wakeLock.request("screen"); }catch(e){} },
 
   history(ei){
     const e=plan().ex[ei];
-    const S=exSeries(day,e.id);
-    const rows=logs(day).sessions.slice().reverse().map(s=>{
-      const sets=s.ex&&s.ex[e.id]; if(!sets) return "";
-      const fs=sets.filter(filled), plain=nameKind(e)!=="load"&&!fs.some(x=>x[2])&&!dropAll(s,e.id).length;
-      const txt=plain?(fs.length?setsRes(e,fs):""):sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,e.id,i));
+    const sims=simEx(e);
+    const S=exSeries(day,e.id).concat(simSeries(e,scorer(day,e.id))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const all=logs(day).sessions.map(s=>({s:s,id:e.id,d:plan()}));
+    sims.forEach(x=>(((store.days||{})[x.d.id]||{}).sessions||[]).forEach(s=>all.push({s:s,id:x.e.id,d:x.d})));
+    all.sort((a,b)=>a.s.date<b.s.date?1:a.s.date>b.s.date?-1:0);
+    const rows=all.map(o=>{
+      const s=o.s, id=o.id, sets=s.ex&&s.ex[id]; if(!sets) return "";
+      const fs=sets.filter(filled), plain=nameKind(e)!=="load"&&!fs.some(x=>x[2])&&!dropAll(s,id).length;
+      const txt=plain?(fs.length?setsRes(e,fs):""):sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,id,i));
         const t=filled(x)?esc((nameKind(e)==="load"&&+x[0]?x[0]+"×"+x[1]:setTxt(e,x[0],x[1]))+(x[2]?" @"+x[2]:"")):"";
         return t||dk?'<span class="ltr">'+t+(t&&dk?" ":"")+dk+'</span>':""; }).filter(Boolean).join("   ");
-      return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+'</span><span class="v">'+txt+'</span></div>':"";
+      const can=!Store.readonly&&(store.program||[]).some(p=>p.id===o.d.id&&(p.ex||[]).some(x=>x.id===id));
+      return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+(o.d.id!==day?'<br>'+esc(dayName(o.d)):'')+'</span><span class="v">'+txt+'</span>'+
+        (can?'<button class="x" onclick="GYM4.pastGo(\''+s.date+'\',\''+id+'\',\''+o.d.id+'\')" aria-label="'+tr("Fix this day","عدّل اليوم ده")+'">✎</button>':'')+'</div>':"";
     }).filter(Boolean).join("");
     let top="";
     if(S.length){
@@ -8180,7 +8622,7 @@ const API={
         chartSVG(S);
       if(S.length>1) top+='<p class="sub" style="margin-top:12px">'+tr('The line is your best set each session, scored by weight and reps together. Orange dot = record.','الخط هو أحسن ست في كل مرة، محسوب بالوزن والعدّات مع بعض. النقطة البرتقالي = رقم قياسي.')+'</p>';
     }else top=rows?"":'<p class="sub">'+tr('No sessions logged for this exercise yet','لسه مفيش تسجيل للتمرين ده')+'</p>';
-    const hs=sheet('<h2>'+esc(e.n)+'</h2>'+'<div class="exclip"></div>'+top+rows);
+    const hs=sheet('<h2>'+esc(exName(e.n))+'</h2>'+'<div class="exclip"></div>'+top+rows);
     clipLoad(e,hs.querySelector(".exclip"));
   },
 
@@ -8483,14 +8925,14 @@ const API={
   },
 
   wadd(){
-    const inp=$("g4w"), v=parseFloat(inp.value);
-    if(!isFinite(v)||v<=0) return;
-    const t=iso();
-    store.weights=store.weights.filter(e=>e.d!==t);
-    store.weights.push({d:t,v:v});
-    save(); render();
+    weighIn(($("g4w")||{}).value);
   },
-  wdel(d){ store.weights=store.weights.filter(e=>e.d!==d); save(); render(); },
+  wdel(d){
+    const old=(store.weights||[]).find(e=>e&&e.d===d);
+    store.weights=(store.weights||[]).filter(e=>e&&e.d!==d); save(); render();
+    if(old) note(tr("Weight deleted: ","اتمسح وزن يوم ")+fmt(d),()=>{ if(store.weights.some(e=>e.d===d)) return;
+      store.weights.push(old); store.weights.sort((a,b)=>a.d<b.d?-1:1); save(); render(); });
+  },
   sexSet(v){
     if(v!=="m"&&v!=="f") return;
     /* what he typed in the boxes and did not save yet stays typed */
@@ -8498,14 +8940,19 @@ const API={
     store.sex=v; save(); render();
     Object.keys(keep).forEach(k=>{ const x=$(k); if(x) x.value=keep[k]; });
   },
-  madd(){
+  madd(sure){
     const rec={d:iso()};
-    let any=false;
+    let any=false, odd="";
+    const was=(store.measures||[]).filter(x=>x&&x.d<rec.d).sort((a,b)=>a.d<b.d?-1:1);
     MF.forEach(f=>{
       const el=$("g4m-"+f[0]); if(!el) return;
       const v=parseFloat(el.value);
-      if(isFinite(v)&&v>0){ rec[f[0]]=v; any=true; }
+      if(!(isFinite(v)&&v>0)) return;
+      rec[f[0]]=v; any=true;
+      const o=was.map(x=>mval(x,f[0])).filter(x=>x!==null).pop();
+      if(v<10||v>250||(o&&Math.abs(v-o)/o>0.2)) odd+=(odd?tr(", ","، "):"")+mfName(f)+' <b>'+AN(v)+'</b>'+(o?tr(" (was "," (كان ")+AN(o)+')':'');
     });
+    if(odd&&sure!==1){ askSure(tr("Check these, in cm: ","راجع دول بالسنتيمتر: ")+odd+'.',()=>API.madd(1)); return; }
     const he=$("g4m-height"), hv=he?parseFloat(he.value):NaN;
     const hok=isFinite(hv)&&hv>120&&hv<250;
     if(hok) store.height=hv;
@@ -8536,7 +8983,12 @@ const API={
         esc(new Date(+x.t||0).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "+(x.a||""))+'</b><br>'+esc(line(x))+'</p>').join("")
         :'<p class="sub">'+tr("Nothing yet.","مفيش حاجة لسه.")+'</p>'));
   },
-  mdel(d){ store.measures=(store.measures||[]).filter(e=>e.d!==d); save(); render(); },
+  mdel(d){
+    const old=(store.measures||[]).find(e=>e&&e.d===d);
+    store.measures=(store.measures||[]).filter(e=>e&&e.d!==d); save(); render();
+    if(old) note(tr("Measurements deleted: ","اتمسحت مقاسات يوم ")+fmt(d),()=>{ if(store.measures.some(e=>e.d===d)) return;
+      store.measures.push(old); store.measures.sort((a,b)=>a.d<b.d?-1:1); save(); render(); });
+  },
   /* read-only handles on the weight-grid maths, so the test suite can check it
      against the real log instead of guessing from the screen. Changes nothing. */
   __p(){ return store.program; },
@@ -8573,8 +9025,11 @@ const API={
       .replace(/\u066C/g,"");
   }
   function clean(v,dec){
+    let s=fold(v);
+    /* "22,5" is twenty two and a half; only a whole pasted "1,500" is a thousands mark */
+    if(dec) s=/^\s*[1-9]\d{0,2}(,\d{3})+(\.\d+)?\s*$/.test(s)?s.replace(/,/g,""):s.replace(/,/g,".");
     /* nothing he types here can be below zero, so a minus is dropped like any other stray */
-    let out=fold(v).replace(dec?/[^0-9.]/g:/[^0-9]/g,"");
+    let out=s.replace(dec?/[^0-9.]/g:/[^0-9]/g,"");
     /* one dot */
     const i=out.indexOf(".");
     if(i>=0) out=out.slice(0,i+1)+out.slice(i+1).replace(/\./g,"");
@@ -8595,11 +9050,17 @@ const API={
     let p=el.selectionStart;
     if(typeof p==="number") p=Math.max(0,p-(v.length-n.length));
     el.value=n;
+    if(ev.type==="input") el.gTidy=1;
     try{ el.setSelectionRange(p,p); }catch(e){}
   }
-  EL.addEventListener("input",tidy,true);
-  EL.addEventListener("change",tidy,true);
-  /* the sign-in box lives outside #g4 and takes no numbers, so it is left alone */
+  /* the whole page, not only #g4: the first food questions are drawn outside it.
+     The sign-in box takes no numbers, so it is left alone. */
+  document.addEventListener("input",tidy,true);
+  document.addEventListener("change",ev=>{ if(ev.target) ev.target.gTidy=0; tidy(ev); },true);
+  /* a value written from code can make the browser skip "change" on the way out,
+     and then the number he typed in Arabic digits would not be kept */
+  document.addEventListener("focusout",ev=>{ const el=ev.target;
+    if(el&&el.gTidy){ el.gTidy=0; el.dispatchEvent(new Event("change",{bubbles:true})); } },true);
 })();
 
 /* ---------- drag sideways to come back ----------
@@ -9058,11 +9519,19 @@ function subBanner(){
     ' <a href="'+WA+'" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Contact Coach</a></div>';
 }
 let noteT=null;
-function note(t){
+let noteUndo=null;
+/* undo: what puts back the thing just removed; the button stays for seven seconds */
+function note(t,undo){
   const n=$("g4note"); if(!n) return;
-  n.textContent=t; n.hidden=false;
-  clearTimeout(noteT); noteT=setTimeout(function(){ n.hidden=true; },3500);
+  n.textContent=t; n.hidden=false; noteUndo=undo||null;
+  if(undo){ const b=document.createElement("button"); b.type="button"; b.textContent=tr("Undo","تراجع");
+    b.onclick=function(){ const f=noteUndo; noteOff(); if(f) f(); }; n.appendChild(b); }
+  clearTimeout(noteT); noteT=setTimeout(noteOff,undo?7000:3500);
 }
+function noteOff(){ const n=$("g4note"); if(n) n.hidden=true; noteUndo=null; clearTimeout(noteT); }
+/* rows put back, or taken out, of a food day; the log may have been merged since */
+const dayRows=d=>{ if(d===null) return eatTodayW(); const x=(store.eatLog||[]).find(z=>z&&z.d===d); return x&&Array.isArray(x.rows)?x.rows:null; };
+function rowsOut(rows,add){ add.forEach(a=>{ let i=rows.indexOf(a); if(i<0) i=rows.findIndex(z=>jEq(z,a)); if(i>=0) rows.splice(i,1); }); }
 /* read-only: anything changed on screen goes back to how it was */
 function roRevert(){
   if(!RO_RAW) return;
@@ -9376,7 +9845,9 @@ function mplItem(x,opt,mark,roomy){
   if(U&&U.c>=2){ const st=B.step, cap=Math.ceil(U.max*(roomy?1.5:1.25)/st)*st; hi=Math.max(B.lo,Math.min(B.hi,cap)); us=Math.max(B.lo,Math.min(hi,Math.round(U.med/st)*st)); }
   return {x:x,lo:opt?0:B.lo,min:B.lo,hi:hi,step:B.step,opt:!!opt,mark:mark||"",a:0,us:us};
 }
-const mplOk=(t,G)=>Math.abs(t.k-G.k)<=0.05*G.k&&t.p>=G.p-5&&t.p<=G.p*1.4;
+/* a little over on fat is fine; past this the day is not on target */
+const mplFat=G=>G.f+Math.max(10,G.f*0.2);
+const mplOk=(t,G)=>Math.abs(t.k-G.k)<=0.05*G.k&&t.p>=G.p-5&&t.p<=G.p*1.4&&t.f<=mplFat(G);
 const mplQty=r=>r.u==="pc"?("×"+r1(+r.q||0)):(r1(+r.q||0)+" "+(r.u==="ml"?tr("ml","مل"):tr("g","جم")));
 const MPL_HEALTH=()=>'<div class="mplwarn">'+tr("This is a general suggestion from the calories the app worked out, not a substitute for a doctor or a dietitian. If you have a health condition or take medication, ask a specialist.",
   "ده اقتراح عام على حسب السعرات اللي حسبها التطبيق، مش بديل عن دكتور أو أخصائي تغذية. لو عندك حالة صحية أو بتاخد دوا استشر مختص.")+'</div>';
@@ -9394,7 +9865,9 @@ const fillSq=v=>v*v;
 function fillE(t,G){
   let e=fillSq((t.k-G.k)/(0.03*G.k));
   if(t.p<G.p) e+=fillSq((G.p-t.p)/5); else if(t.p>G.p*1.3) e+=fillSq((t.p-G.p*1.3)/5);
-  return e+0.5*fillSq((t.f-G.f)/8)+fillSq((t.b-G.b)/40);
+  /* past the fat limit (or past where he already is) every extra gram costs a lot */
+  const top=Math.max(mplFat(G),G.f0||0);
+  return e+(t.f>top?4*fillSq((t.f-top)/1.5):0)+0.5*fillSq((t.f-G.f)/8)+fillSq((t.b-G.b)/40);
 }
 function fillVals(lo,hi,step,extra){
   const v=new Set(extra||[]);
@@ -9405,7 +9878,7 @@ function fillVals(lo,hi,step,extra){
 function fillChg(rows){
   return rows.map((r,i)=>{
     const q0=+r.q||0; if(!(q0>0)) return null;
-    const lib=libOf().find(x=>x&&x.n===r.n&&x.u===r.u);
+    const lib=foodByName(r.n,r.u);
     const x=lib||{n:r.n,u:r.u,c:"Other",k:(+r.k||0)/q0*(r.u==="pc"?1:100),p:(+r.p||0)/q0*(r.u==="pc"?1:100),f:(+r.f||0)/q0*(r.u==="pc"?1:100),b:(+r.b||0)/q0*(r.u==="pc"?1:100)};
     if(!fillMeal(x)) return null;
     const it=mplItem(x,false,"",false), hi=Math.max(q0,it.hi);
@@ -9425,25 +9898,26 @@ function fillFoodVar(x){
 }
 const fillComboVar=c=>({kind:"a",id:c.id,combo:c,n:c.n,q0:0,q:0,unit:sumRows(c.rows),vals:[0,1],cost:q=>q?0.4:0});
 const fillComboOk=c=>c&&c.id&&Array.isArray(c.rows)&&c.rows.length;
-function fillAdd(rows,skip){
+function fillAdd(rows,skip,all){
   const US=MPL_US||{}, have=new Set(rows.map(r=>r.n));
-  const L=libOf().filter(x=>x&&x.id&&+x.k>0&&fillMeal(x)&&!have.has(x.n)&&!skip.has(x.id));
+  /* one of the app's own foods is offered only once he has eaten it twice */
+  const L=foodsAll().filter(x=>x&&x.id&&+x.k>0&&fillMeal(x)&&!have.has(x.n)&&!skip.has(x.id)&&(!x.base||(US[x.n]&&US[x.n].c>=2)));
   const mine=L.filter(x=>US[x.n]&&US[x.n].c>=2);
-  const foods=(mine.length>=3?mine:L).map(fillFoodVar);
+  const foods=(mine.length>=3&&!all?mine:L).map(fillFoodVar);
   const combos=comboOf().filter(c=>fillComboOk(c)&&!skip.has(c.id)&&
       !c.rows.every(r=>have.has(r.n))).map(fillComboVar);
   return foods.concat(combos);
 }
 /* the foods he says he has right now: kept for today only, never saved */
-let fillPick={day:"",ids:[]};
+let fillPick={day:"",ids:[]}, fillHay={};
 function fillPicks(){
   if(fillPick.day!==gymIso()) fillPick={day:gymIso(),ids:[]};
-  fillPick.ids=fillPick.ids.filter(id=>libOf().some(x=>x&&x.id===id)||comboOf().some(c=>c&&c.id===id));
+  fillPick.ids=fillPick.ids.filter(id=>!!foodById(id)||comboOf().some(c=>c&&c.id===id));
   return fillPick.ids;
 }
 /* a pick already in his day only gets what is left up to a normal portion, and says "more" */
 function fillPickVars(ids,rows){
-  return ids.map(id=>{ const x=libOf().find(z=>z&&z.id===id);
+  return ids.map(id=>{ const x=foodById(id);
     if(x){ if(!(+x.k>0)) return null;
       const v=fillFoodVar(x), had=rows.filter(r=>r.n===x.n&&r.u===x.u).reduce((a,r)=>a+(+r.q||0),0);
       if(!had) return v;
@@ -9473,6 +9947,7 @@ function fillSearch(G,rows,V,maxMoves){
 function fillPlan(){
   MPL_US=mplUsual();
   const G=mplGoal(dietOf()), rows=eatToday().slice(), t=sumRows(rows);
+  G.f0=t.f;
   const skip=new Set(fillOut), over=t.k>G.k*1.05;
   const left=G.k-t.k, nAdd=Math.max(2,Math.min(7,Math.ceil(left/450)));
   const ids=fillPicks();
@@ -9489,12 +9964,16 @@ function fillPlan(){
     }
     return {G:G,t:t,rows:rows,over:over,K:K,K2:K2};
   }
-  const A=rows.length?fillSearch(G,rows,fillChg(rows),3):null;
+  let A=rows.length?fillSearch(G,rows,fillChg(rows),3):null;
+  /* fat over already: bigger portions that add more of it are no help */
+  if(A&&t.f>mplFat(G)&&A.total.f>t.f) A=null;
   let B=null, C=null;
   if(!over){
     B=fillSearch(G,rows,fillAdd(rows,skip),nAdd);
     /* the other ideas ran out: start again from the first */
     if(skip.size&&!(B.moves.length&&mplOk(B.total,G))){ fillOut=[]; B=fillSearch(G,rows,fillAdd(rows,new Set()),nAdd); }
+    /* his usual foods alone cannot get there: the rest of his list is tried too */
+    if(!(B.moves.length&&mplOk(B.total,G))){ const Z=fillSearch(G,rows,fillAdd(rows,skip,1),nAdd); if(Z.moves.length&&mplOk(Z.total,G)) B=Z; }
     const okA=A&&A.moves.length&&mplOk(A.total,G), okB=B.moves.length&&mplOk(B.total,G);
     if(rows.length&&!okA&&!okB) C=fillSearch(G,rows,fillChg(rows).concat(fillAdd(rows,skip)),5);
   }
@@ -9527,7 +10006,7 @@ function fillRow(v){
 function fillRes(t,G){
   const ok=mplOk(t,G), pOk=t.p>=G.p-5&&t.p<=G.p*1.4, kOk=Math.abs(t.k-G.k)<=0.05*G.k;
   return '<div class="mplf">'+tr("Your day becomes","يومك هيبقى")+' <b>'+fillN(t.k)+'</b> '+tr("kcal","سعر")+(kOk?' ✓':'')+
-    ' · '+tr("Protein","بروتين")+' '+fillN(t.p)+(pOk?' ✓':'')+' · '+tr("Fat","دهون")+' '+fillN(t.f)+' · '+tr("Carbs","كارب")+' '+fillN(t.b)+
+    ' · '+tr("Protein","بروتين")+' '+fillN(t.p)+(pOk?' ✓':'')+' · '+tr("Fat","دهون")+' '+fillN(t.f)+(t.f<=mplFat(G)?' ✓':' ('+tr(fillN(t.f-G.f)+' over','زيادة '+fillN(t.f-G.f))+')')+' · '+tr("Carbs","كارب")+' '+fillN(t.b)+
     (ok?'':'<br><span class="fillno">'+tr("Still not on target on its own.","لوحده مش هيوصّلك للهدف.")+'</span>')+'</div>';
 }
 function fillCard(title,R,G,more){
@@ -9548,6 +10027,7 @@ function fillShow(){
   else {
     b+=fillPickBox();
     if(P.over) b+='<p class="mplnote">'+tr("You are over today's target, so nothing is added: here is what to cut.","انت فوق هدف النهارده، فمفيش حاجة تتضاف. ده اللي ممكن تقلله.")+'</p>';
+    else if(t.f>mplFat(G)) b+='<p class="mplnote">'+tr("Your fat is already "+fillN(t.f-G.f)+" g over, so what is added below is low in fat.","الدهون عندك زايدة "+fillN(t.f-G.f)+" جم، فاللي هيتضاف تحت دهونه قليلة.")+'</p>';
     const has=R=>R&&R.moves.length, okR=R=>has(R)&&mplOk(R.total,G);
     if(P.K){
       if(has(P.K)) b+=fillCard(tr("From what you picked","من الأكل اللي اخترته"),P.K,G,false);
@@ -9575,7 +10055,7 @@ function fillShow(){
 /* the picks, shown above the ideas, with a way to change them */
 function fillPickBox(){
   const ids=fillPicks();
-  const name=id=>{ const x=libOf().find(z=>z&&z.id===id)||comboOf().find(z=>z&&z.id===id); return x?x.n:""; };
+  const name=id=>{ const x=foodById(id)||comboOf().find(z=>z&&z.id===id); return x?x.n:""; };
   return '<div class="mplm fillpk"><div class="mplh"><b>'+tr("What do you have now?","عندك إيه دلوقتي؟")+'</b></div>'+
     (ids.length?'<div class="fillchips">'+ids.map(id=>'<button onclick="GYM4.fillUnpick(\x27'+id+'\x27)">'+esc(name(id))+' <i>×</i></button>').join("")+'</div>'
       :'<p class="mplnote">'+tr("Tick the foods you can get right now, and the app picks from them.","علّم على الأكل اللي تقدر توفّره دلوقتي، والتطبيق يختار منهم.")+'</p>')+
@@ -9585,17 +10065,19 @@ function fillPickShow(){
   closeAll(); MPL_US=mplUsual();
   const ids=new Set(fillPicks()), US=MPL_US||{}, cnt=x=>(US[x.n]&&US[x.n].c)||0;
   const per=u=>u==="pc"?tr("per piece","للقطعة"):u==="ml"?tr("per 100 ml","لكل 100 مل"):tr("per 100 g","لكل 100 جم");
-  const row=(id,n,meta)=>'<div class="mplfood" data-n="'+esc(String(n||"").toLowerCase())+'"><div class="mplft"><div class="fn">'+esc(n)+'</div>'+
+  fillHay={};
+  const row=(id,n,meta,x)=>(fillHay[id]=x?fHayOf(x):fHay(n))&&'<div class="mplfood" data-i="'+esc(id)+'"'+(x&&x.base&&!cnt(x)&&!ids.has(id)?' data-b="1" style="display:none"':'')+'><div class="mplft"><div class="fn">'+esc(n)+'</div>'+
     '<div class="mplfm">'+meta+'</div></div><button class="mpltg w'+(ids.has(id)?' on':'')+'" onclick="GYM4.fillPickT(\x27'+id+'\x27,this)">✓</button></div>';
   const combos=comboOf().filter(fillComboOk).map(c=>row(c.id,c.n,Math.round(sumRows(c.rows).k)+' '+tr("kcal","سعر")+' · combo'));
-  const foods=libOf().filter(x=>x&&x.id&&+x.k>0).sort((a,b)=>cnt(b)-cnt(a)||String(a.n).localeCompare(String(b.n)))
-    .map(x=>row(x.id,x.n,Math.round(+x.k||0)+' '+tr("kcal","سعر")+' '+per(x.u)));
+  const foods=foodsAll().filter(x=>x&&x.id&&+x.k>0).sort((a,b)=>cnt(b)-cnt(a)||String(a.n).localeCompare(String(b.n)))
+    .map(x=>row(x.id,x.n,Math.round(+x.k||0)+' '+tr("kcal","سعر")+' '+per(x.u),x));
   fsheet(tr("What do you have now?","عندك إيه دلوقتي؟"),
     tr("Tick what you can eat now. The app picks from them and sets the amounts.","علّم على الأكل اللي تقدر توفّره دلوقتي، والتطبيق يختار منهم ويحدد الكميات."),
     '<div class="srow"><input class="fsearch" type="search" placeholder="'+tr("Search","دوّر")+'" autocomplete="off" oninput="GYM4.fillPickF(this.value)"></div>'+
     /* up top, so it is in reach however long the list is */
     '<button class="fpin fillgo" onclick="GYM4.fillBack()">'+tr("Done, suggest","خلاص، اقترح")+'</button>',
-    '<div id="g4fillpk">'+combos.concat(foods).join("")+'</div>');
+    '<div id="g4fillpk">'+combos.concat(foods).join("")+'</div>'+
+    '<p class="mplnote">'+tr("Search to find the other ready foods.","دوّر عشان تلاقي باقي الأكلات الجاهزة.")+'</p>');
 }
 const FILL_API={
   fillOpen(){ fillOut=[]; fillShow(); },
@@ -9606,8 +10088,11 @@ const FILL_API={
     if(i>=0) L.splice(i,1); else L.push(id);
     if(btn) btn.classList.toggle("on",i<0); },
   fillUnpick(id){ const L=fillPicks(), i=L.indexOf(id); if(i>=0) L.splice(i,1); fillShow(); },
-  fillPickF(q){ q=String(q||"").trim().toLowerCase();
-    document.querySelectorAll("#g4fillpk .mplfood").forEach(r=>{ r.style.display=(!q||(r.getAttribute("data-n")||"").indexOf(q)>=0)?"":"none"; }); }
+  fillPickF(q){
+    const W=fWords(q), R=[].slice.call(document.querySelectorAll("#g4fillpk .mplfood"));
+    const S=R.map(r=>W.length?fMatch(W,fillHay[r.getAttribute("data-i")]||[]):(r.getAttribute("data-b")&&!r.querySelector(".mpltg.on")?0:1));
+    const top=S.reduce((a,b)=>Math.max(a,b),0);
+    R.forEach((r,i)=>{ r.style.display=S[i]&&(!W.length||S[i]*2>=top)?"":"none"; }); }
 };
 Object.assign(API,FILL_API);
 
