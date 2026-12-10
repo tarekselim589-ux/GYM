@@ -1332,6 +1332,12 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 #g4 .plseg button{flex:1;padding:11px 4px;border-radius:11px;font-family:inherit;font-size:13px;
   font-weight:750;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
 #g4 .plseg.sm button{font-size:12px;padding:10px 2px}
+#g4 .plown{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin-top:8px}
+#g4 .plown label{color:var(--muted);font-size:12.5px;font-weight:700}
+#g4 .plown .plwf input{font-size:16px;letter-spacing:0;padding:10px 96px 10px 12px}
+#g4 .plar .plown .plwf input{padding:10px 12px 10px 96px}
+#g4 .plown .plwf input::placeholder{color:var(--muted);font-weight:500;font-size:13px}
+#g4 .plown.on .plwf input{border-color:var(--aqua);color:var(--aqua)}
 #g4 .plseg button.hot{border-color:rgba(236,176,83,.55);color:var(--amber)}
 #g4 .plseg button[aria-pressed="true"]{background:var(--aqua);border-color:var(--aqua);color:#0A3B39}
 #g4 .plwarn{margin:8px 0 0;color:var(--amber);font-size:11.5px;line-height:1.55}
@@ -1495,7 +1501,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-8";
+const APP_V="2026.12.10-9";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2670,6 +2676,8 @@ function planCalc(){
 const PLRATES=[0.25,0.5,0.75];
 const PLGAIN=[0.125,0.25];
 const planRates=()=>planGoal()==="gain"?PLGAIN:PLRATES;
+/* the widest pace his own box takes: past it, it is a slip of the finger */
+const planRateMax=()=>planGoal()==="gain"?1:2;
 /* How long to the weight he named, at the pace he is actually keeping. */
 function planEta(pc){
   const tgt=+(store.diet||{}).tgtkg||0;
@@ -5180,10 +5188,21 @@ function planView(){
         return '<button class="'+(hot?"hot":"")+'" aria-pressed="'+(Math.abs(r-pc.rate)<0.001)+
           '" onclick="GYM4.plSet(\'rate\','+r+')">'+AN(r)+' كجم'+(hot?" \u26a0":"")+'</button>';
       }).join("")+'</div>';
-    const hotSel=pc.goal==="lose"&&kg&&(pc.rate/kg*100)>=0.8;
-    if(hotSel) h+='<p class="plwarn">'+AN(pc.rate)+' كجم في الأسبوع دي '+
-      AN((pc.rate/kg*100).toFixed(2)+"%")+' من وزنك — أعلى حد يحافظ على العضل. '+
-      'لو حسيت الجيم بقى تقيل، انزل للـ '+AN(pc.rate===0.75?"0.5":"0.25")+' كجم.</p>';
+    /* any other pace, in his own number; the buttons stay for the usual ones */
+    const own=pc.rate>0&&!RS.some(r=>Math.abs(r-pc.rate)<0.001);
+    h+='<div class="plown'+(own?' on':'')+'"><label for="g4pr">'+dtr("Another pace","سرعة تانية")+'</label><div class="plwf">'+
+      '<input type="text" inputmode="decimal" id="g4pr" value="'+(own?pc.rate:"")+'" placeholder="'+dtr("e.g. ","مثلاً ")+(pc.goal==="gain"?0.3:0.6)+'" '+
+      'onchange="GYM4.plSet(\'rate\',this.value)"><span class="u">'+dtr("kg a week","كجم في الأسبوع")+'</span></div></div>';
+    const pct=kg?pc.rate/kg*100:0, fast=pc.goal==="lose"?pct>1:pct>0.5&&pc.rate>0.25;
+    const hotSel=pc.goal==="lose"&&kg&&pct>=0.8;
+    if(fast) h+='<p class="plwarn">'+(pc.goal==="lose"
+      ?dtr("This is "+AN(pct.toFixed(1)+"%")+" of your weight a week. Past "+AN("1%")+" you start to lose muscle. For your weight, up to "+AN(Math.floor(kg)/100)+" kg is safer.",
+        "دي "+AN(pct.toFixed(1)+"%")+" من وزنك في الأسبوع. أكتر من "+AN("1%")+" بتبدأ تخسر عضل. على وزنك، لحد "+AN(Math.floor(kg)/100)+" كيلو أأمن.")
+      :dtr("This is "+AN(pct.toFixed(1)+"%")+" of your weight a week. Past "+AN("0.5%")+" most of the extra is fat. For your weight, up to "+AN(Math.floor(kg/2)/100)+" kg is better.",
+        "دي "+AN(pct.toFixed(1)+"%")+" من وزنك في الأسبوع. أكتر من "+AN("0.5%")+" معظم الزيادة بتبقى دهون. على وزنك، لحد "+AN(Math.floor(kg/2)/100)+" كيلو أحسن."))+'</p>';
+    else if(hotSel) h+='<p class="plwarn">'+dtr(AN(pc.rate)+' kg a week is '+AN(pct.toFixed(2)+"%")+' of your weight — the most that still keeps muscle. If the gym starts to feel heavy, drop to '+AN(pc.rate>0.5?"0.5":"0.25")+' kg.',
+      AN(pc.rate)+' كجم في الأسبوع دي '+AN(pct.toFixed(2)+"%")+' من وزنك — أعلى حد يحافظ على العضل. '+
+      'لو حسيت الجيم بقى تقيل، انزل للـ '+AN(pc.rate>0.5?"0.5":"0.25")+' كجم.')+'</p>';
   }
 
   /* ---- what comes out ---- */
@@ -5208,8 +5227,8 @@ function planView(){
         ' جم لكل كيلو — حد أدنى للهرمونات. والكارب بياخد الباقي. '+
         'الرقم الوحيد اللي ليك فيه رأي هو البروتين.</p>';
     if(pc.warn==="floor")
-      h+='<p class="plwarn">كده هينزل تحت '+AN(1200)+' كالوري، وده مبقاش كلام ينفذ. '+
-        'اختار سرعة أبطأ.</p>';
+      h+='<p class="plwarn">'+dtr('That goes below '+AN(1200)+' kcal, which is not doable. Pick a slower pace.',
+        'كده هينزل تحت '+AN(1200)+' كالوري، وده مبقاش كلام ينفذ. اختار سرعة أبطأ.')+'</p>';
     else if(pc.warn==="carb")
       h+='<p class="plwarn">كده الكارب هيبقى '+AN(pc.b)+' جم بس — مش كفاية تلعب بيها.'+
         (pc.fix?' <button class="pllink" onclick="GYM4.plSet(\'rate\','+pc.fix+')">'+
@@ -5625,8 +5644,8 @@ function measureReport(cur,ref,days){
   }
   if(dKg!==null&&wk>=0.8&&goal==="lose"){
     const gw=Math.round((dKg/wk)*1000), fast=Math.max(700,Math.round(rt*1300));
-    if(gw<=-rt*700&&gw>=-fast) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week is the band that keeps muscle.',
-      '<b>السرعة مظبوطة.</b> '+Math.abs(gw)+' جم في الأسبوع ده المعدل اللي بيحافظ على العضل.')+'</p>');
+    if(gw<=-rt*700&&gw>=-fast) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week'+(rt>0.75?', in line with your plan.':' is the band that keeps muscle.'),
+      '<b>السرعة مظبوطة.</b> '+Math.abs(gw)+' جم في الأسبوع'+(rt>0.75?'، ماشي مع خطتك.':' ده المعدل اللي بيحافظ على العضل.'))+'</p>');
     else if(gw<-fast) P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past '+fast+' g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
       '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد '+fast+' جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>');
     else if(gw<0) P.push('<p>'+tr('<b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.',
@@ -8577,6 +8596,7 @@ const API={
   plSet(key,val){
     store.diet=Object.assign(seedDiet(),store.diet||{});
     if(key==="goal"){
+      if(val===planGoal()) return;          /* the one he is on: his own pace stays */
       store.diet.goal=(val==="hold"||val==="gain")?val:"lose";
       /* the rates on offer differ between losing and gaining, so land on one
          that exists rather than leaving a dead selection */
@@ -8584,7 +8604,12 @@ const API={
       if(RS.indexOf(+store.diet.rate)<0) store.diet.rate=RS[RS.length-1];
       if(store.diet.goal==="hold") store.diet.rate=0;
     }
-    else if(key==="rate") store.diet.rate=Math.max(0,parseFloat(val)||0);
+    else if(key==="rate"){
+      const s=String(val).trim(), v=Math.round((parseFloat(s)||0)*1000)/1000, M=planRateMax();
+      if(!s){ render(); return; }            /* emptied: the pace he had stays */
+      if(v<0.05||v>M){ note(tr("Write it in kg a week, from 0.05 to "+M,"اكتبها بالكيلو في الأسبوع، من 0.05 لحد "+M)); render(); return; }
+      store.diet.rate=v;
+    }
     else if(key==="ppk"){
       const v=parseFloat(val);
       store.diet.ppk=(isFinite(v)&&v>=1&&v<=4)?v:2.2;
