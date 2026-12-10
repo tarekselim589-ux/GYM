@@ -959,6 +959,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .rep p.warn b{color:var(--rose)}
   #g4 .rep p.good b{color:var(--aqua)}
   #g4 .snaprow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+  #g4 .snaprow .sfs{display:block;font-style:normal;font-weight:400;font-size:12px;line-height:1.6;color:var(--muted);margin-top:2px}
   #g4 .snaprow:last-child{border-bottom:none}
   #g4 .snaprow .d{flex:1;color:var(--chalk);font-size:14px;font-weight:600}
   #g4 .snaprow .kb{color:var(--muted);font-size:12px}
@@ -1501,7 +1502,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-9";
+const APP_V="2026.12.10-10";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5538,6 +5539,7 @@ function wNear(d){
 const SNAP_KEEP=30;
 async function dailySnap(){
   if(!Store.cloud||!window.FB||!window.FB.snap) return;
+  if(!ACC.tpl&&(!SY.at||SY.ask||SY.wait)) return;
   const t=iso();
   if(store.snapDay===t) return;
   try{
@@ -6487,6 +6489,7 @@ function sizeBanner(){
 }
 
 let migWrote=false;
+let rsFile=null;               /* a backup file that was read, waiting for his choice */
 function normalize(){
   cleanStore();
   if(!store.program||!store.program.length) store.program=seed();
@@ -7152,7 +7155,9 @@ const API={
     if(!plan()) day=store.program[0].id;
     home=true;
     render();
-    if(migWrote){ migWrote=false; save(); }
+    /* an old copy that was only tidied up keeps its own date: dated now, it would
+       pass for the newest and go over the account before the account was looked at */
+    if(migWrote){ migWrote=false; if(Store.hold) await Store.write(JSON.stringify(store),true); else save(); }
   },
   /* the account had a newer copy than this phone: show it and keep it here too */
   async load(raw){
@@ -8937,9 +8942,11 @@ const API={
           '<span class="sgv">'+pct+'%</span></div>':'')+
         row(I.save,tr("Save backup file","احفظ نسخة احتياطية"),when,lab("saveBackup"),(store.bk&&Date.now()-store.bk<14*864e5)?'':'warn')+
         row(I.file,tr("Restore from a file","رجّع من ملف"),"","GYM4.restoreSheet()")+
-        (Store.cloud?row(I.clock,tr("Restore from a day","رجّع ليوم قديم"),"","GYM4.snapSheet()"):'')))+
+        (Store.cloud?row(I.clock,tr("Restore from a day","رجّع ليوم قديم"),"","GYM4.snapSheet()"):'')+
+        (safeN&&ACC.mode!=="view"?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')))+
       grp(tr("Account","الحساب"),
         (ACC.mode==="user"?row(I.lock,tr("Change password","غيّر الباسورد"),"","GYM4.passSheet()"):'')+
+        (client&&safeN&&!Store.readonly?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')+
         (ACC.mode==="user"&&ACC.coachRole?row(I.coach,tr("Coach page","صفحة الكوتش"),"","location.href=\'coach.html\'"):'')+
         /* the original program is the owner's own; a subscriber's or a coach's would be replaced by it */
         (ACC.mode==="owner"?row(I.reset,tr("Reset program to original","رجّع البرنامج الأصلي"),"",lab("reset"),"danger"):'')+
@@ -9078,18 +9085,69 @@ const API={
       return;
     }
     const o=await API._snapLoad(d,btn); if(!o) return;
+    await API._putAll(o);
+    sheet('<h2>Replaced</h2><p class="sub">Your data is back to exactly how it was on '+fmt(d)+'.</p>');
+  },
+  /* another copy takes the place of everything; the one that was here is kept on this device */
+  async _putAll(o){
+    await safePut(JSON.stringify(store),1);
+    /* the account as it is now is the start this replaces, so it is not merged back in */
+    if(Store.cloud&&!ACC.tpl) try{
+      const c=await Promise.race([window.FB.readSrv(),new Promise((y,n)=>setTimeout(n,8000))]);
+      if(c&&c.s){ sySet(c.s); SY.at=Date.now(); }
+    }catch(e){}
+    SY.ask=null; SY.wait=false;
     /* the list of restore points describes the account now, not that day */
     const idxNow=store.snapIdx;
     store=o;
     if(Array.isArray(idxNow)) store.snapIdx=idxNow; else delete store.snapIdx;
     store.snapDay=iso();        /* keep today's point, do not overwrite it on next open */
-    normalize();
+    normalize(); migWrote=false;
+    latCache={}; openId=null; pastDate=null; pastDay="";
     if(!plan()) day=store.program[0].id;
     editing=false; confirmId=null; save();
     closeAll(); render();
-    sheet('<h2>Replaced</h2><p class="sub">Your data is back to exactly how it was on '+fmt(d)+'.</p>');
   },
+  /* two taps on the same button */
+  _arm(btn){
+    if(btn.getAttribute("data-arm")==="1") return true;
+    const t=btn.textContent; btn.setAttribute("data-arm","1"); btn.textContent=tr("Sure? Tap again","متأكد؟ دوس تاني");
+    setTimeout(function(){ if(btn.getAttribute("data-arm")){ btn.removeAttribute("data-arm"); btn.textContent=t; } },4000);
+    return false;
+  },
+  _sum(s){
+    const f=x=>x?fmt(x):"--";
+    return tr("last workout ","آخر تمرين ")+'<b>'+f(logLast(s,"s/"))+'</b> · '+tr("last food day ","آخر يوم أكل ")+'<b>'+f(logLast(s,"e/"))+'</b> · '+
+      tr("last weight ","آخر وزن ")+'<b>'+f(logLast(s,"w/"))+'</b> · '+tr("goal ","الهدف ")+'<b>'+(Math.round(+((s.diet||{}).k))||"--")+'</b> '+tr("kcal","سعر");
+  },
+  async safeSheet(){
+    if(ACC.mode==="view"||Store.readonly) return;
+    const L=await safeGet(); safeN=L.length;
+    closeAll();
+    sheet('<h2>'+tr("Copies on this device","نسخ الأمان على الجهاز")+'</h2><p class="sub">'+
+      tr("What was here before another copy took its place. Putting one back replaces everything, and what is here now is kept too.","اللي كان هنا قبل ما نسخة تانية تاخد مكانه. لو رجّعت واحدة هتاخد مكان كل حاجة، واللي هنا دلوقتي هيتحفظ برضه.")+'</p>'+
+      (L.length?L.map((x,i)=>{ let o={}; try{ o=JSON.parse(x.s); }catch(e){}
+        return '<div class="snaprow"><span class="d">'+fmt(iso(new Date(x.t)))+' <bdi>'+new Date(x.t).toTimeString().slice(0,5)+'</bdi><em class="sfs">'+API._sum(o)+'</em></span>'+
+          '<button class="rep" onclick="GYM4.safeBack('+x.t+',this)">'+tr("Put back","رجّعها")+'</button></div>'; }).join("")
+        :'<p class="sub">'+tr("None yet.","لسه مفيش.")+'</p>'));
+  },
+  async safeBack(t,btn){
+    if(Store.readonly||ACC.mode==="view"||!API._arm(btn)) return;
+    const x=(await safeGet()).find(y=>y.t===t); let o=null; try{ o=JSON.parse(x.s); }catch(e){}
+    if(!o||!Array.isArray(o.program)) return;
+    await API._putAll(o);
+    note(tr("Put back","رجعت"));
+  },
+  /* the file becomes everything: for a log that was replaced by an older copy */
+  async fileAll(btn){
+    if(Store.readonly||ACC.mode==="view"||!rsFile||!API._arm(btn)) return;
+    const o=rsFile; rsFile=null; btn.disabled=true;
+    await API._putAll(o);
+    sheet('<h2>'+tr("Done","تمام")+'</h2><p class="sub">'+tr("Everything is now exactly as in the file: ","كل حاجة بقت زي الملف بالظبط: ")+API._sum(store)+'.</p>');
+  },
+  fileAdd(btn){ const o=rsFile; rsFile=null; if(o){ btn.parentNode.remove(); API._fileAdd(o); } },
   restoreSheet(){
+    rsFile=null;
     closeAll();
     sheet('<h2>Restore from a file</h2>'+
       '<p class="sub" id="g4rmsg">Pick a backup file. Anything missing here is added. '+
@@ -9111,6 +9169,22 @@ const API={
       if(!d||typeof d!=="object"||Array.isArray(d)){
         if(msg) msg.textContent="That file is not a valid backup."; return;
       }
+      /* a whole log can also take the place of everything; a part of one is only added */
+      if(ACC.mode!=="view"&&!Store.readonly&&Array.isArray(d.program)&&d.program.length&&d.days&&typeof d.days==="object"){
+        rsFile=d; input.hidden=true;
+        if(msg) msg.innerHTML='<b>'+tr("In the file","في الملف")+'</b>: '+API._sum(d)+'<br><b>'+tr("Here now","هنا دلوقتي")+'</b>: '+API._sum(store);
+        const b=document.createElement("div");
+        b.innerHTML='<button class="btn go" onclick="GYM4.fileAdd(this)">'+tr("Only add what is missing","ضيف الناقص بس")+'</button>'+
+          '<button class="btn" onclick="GYM4.fileAll(this)">'+tr("Make everything exactly like the file","رجّع كل حاجة زي الملف بالظبط")+'</button>';
+        input.insertAdjacentElement("afterend",b);
+        return;
+      }
+      API._fileAdd(d);
+    };
+    r.readAsText(f);
+  },
+  _fileAdd(d){
+      const msg=$("g4rmsg");
       const n=mergeIn(d);
       normalize();
       if(!plan()) day=store.program[0].id;
@@ -9130,8 +9204,6 @@ const API={
         ? "Added "+bits.join(", ")+". Nothing was deleted."
         : "That backup was already here. Nothing changed.";
       render();
-    };
-    r.readAsText(f);
   },
   /* ---- program history ---- */
   progSheet(){
@@ -9903,7 +9975,7 @@ async function recheck(force){
      each side keeping what it added or changed since raw; if both changed the
      very same number, this device's stays.
    Nothing is swapped under him while he types or has a sheet open: it waits. */
-const SY={raw:null,ts:0,at:0,busy:null,sent:[],fly:0,due:false,wait:false};
+const SY={raw:null,ts:0,at:0,busy:null,sent:[],fly:0,due:false,wait:false,ask:null};
 function sySet(raw){
   SY.raw=raw; SY.ts=Store.tsOf(raw);
   if(!Store.noLocal) IDB.set(KEY+".base",raw);
@@ -9971,19 +10043,122 @@ function mergeKeyed(k,b,l,c){
   if(k!=="id") ord.sort((x,y)=>x<y?-1:x>y?1:0);
   return ord.map(i=>keep.get(i));
 }
+/* ---- never lose the fuller copy ----
+   What is written down in a log, by date: workouts, closed food days, weigh-ins,
+   measurements. Two copies are compared by these, not by their save time alone. */
+function logKeys(s){
+  const o={}, D=(s&&s.days)||{}, S=s&&s.eatSum;
+  Object.keys(D).forEach(k=>(((D[k]||{}).sessions)||[]).forEach(x=>{
+    if(x&&x.date&&Object.keys(x.ex||{}).some(i=>Array.isArray(x.ex[i])&&x.ex[i].some(filled))) o["s/"+k+"/"+x.date]=x.date; }));
+  [["eatLog","e/"],["weights","w/"],["measures","m/"]].forEach(p=>(Array.isArray(s&&s[p[0]])?s[p[0]]:[]).forEach(x=>{ if(x&&x.d) o[p[1]+x.d]=x.d; }));
+  if(S&&typeof S==="object"&&!Array.isArray(S)) Object.keys(S).forEach(d=>{ o["e/"+d]=d; });
+  return o;
+}
+/* what is in a and not in b; newer: the part that is later than anything in b */
+function logLoss(a,b){
+  const A=logKeys(a), B=logKeys(b), last=Object.keys(B).map(k=>B[k]).sort().pop()||"";
+  const miss=Object.keys(A).filter(k=>!(k in B));
+  return {miss:miss,newer:miss.filter(k=>A[k]>last)};
+}
+const logLast=(s,p)=>{ const K=logKeys(s); return Object.keys(K).filter(k=>k.indexOf(p)===0).map(k=>K[k]).sort().pop()||""; };
+/* another copy as the app would open it, without touching the one on screen */
+function normOf(o){
+  const s=store, w=migWrote;
+  try{ store=o; normalize(); o=store; } finally{ store=s; migWrote=w; }
+  return o;
+}
+/* puts into the open log the dated things of another copy that it does not have */
+function addLogs(o){
+  let n=0; const cl=x=>JSON.parse(JSON.stringify(x)), have=logKeys(store);
+  Object.keys(o.days||{}).forEach(k=>(((o.days[k]||{}).sessions)||[]).forEach(x=>{
+    if(!x||!x.date) return;
+    const d=store.days[k]=store.days[k]||{sessions:[]}; d.sessions=d.sessions||[];
+    const h=d.sessions.find(y=>y.date===x.date);
+    if(!h){ if(Object.keys(x.ex||{}).some(i=>Array.isArray(x.ex[i])&&x.ex[i].some(filled))){ d.sessions.push(cl(x)); n++; } return; }
+    h.ex=h.ex||{};
+    Object.keys(x.ex||{}).forEach(i=>{ if(!Array.isArray(x.ex[i])||!x.ex[i].some(filled)||(h.ex[i]||[]).some(filled)) return;
+      h.ex[i]=cl(x.ex[i]); n++; if(x.dr&&x.dr[i]){ h.dr=h.dr||{}; h.dr[i]=cl(x.dr[i]); } });
+  }));
+  Object.keys(store.days).forEach(k=>{ const d=store.days[k]; if(d&&Array.isArray(d.sessions)) d.sessions.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0); });
+  [["eatLog","e/"],["weights","w/"],["measures","m/"]].forEach(p=>{
+    (Array.isArray(o[p[0]])?o[p[0]]:[]).forEach(x=>{ if(!x||!x.d||have[p[1]+x.d]) return;
+      store[p[0]]=Array.isArray(store[p[0]])?store[p[0]]:[]; store[p[0]].push(cl(x)); n++; });
+    if(Array.isArray(store[p[0]])) store[p[0]].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0); });
+  return n;
+}
+/* Safety copies on this device: what was here before another copy took its place.
+   Four that held something the new one did not, and the first of three days. */
+let safeN=0, safeQ=Promise.resolve();
+const safeGet=async()=>{ const L=Store.noLocal?[]:await IDB.get(KEY+".safe"); return Array.isArray(L)?L:[]; };
+function safePut(raw,big){
+  if(Store.noLocal||!raw) return safeQ;
+  return safeQ=safeQ.then(async function(){
+    let L=await safeGet(); const t=Date.now(), day=new Date(t).toDateString();
+    if(L.some(x=>x.s===raw)||(!big&&L.some(x=>!x.big&&new Date(x.t).toDateString()===day))) return;
+    L=[{t:t,big:big?1:0,s:raw}].concat(L);
+    let a=0,b=0; L=L.filter(x=>x.big?++a<=4:++b<=3);
+    if(await IDB.set(KEY+".safe",L)) safeN=L.length;
+  }).catch(function(){});
+}
+/* The account lost things that are here: he is asked, and until he answers
+   nothing is taken from the account and nothing is sent to it. */
+function syAsk(){
+  if(!SY.ask||$("g4sure")||document.hidden||syHands()) return;
+  let th; try{ th=JSON.parse(SY.ask.s); }catch(e){ SY.ask=null; return; }
+  const n=logLoss(store,normOf(th)).miss.length, f=x=>x?fmt(x):"--";
+  const line=(h,s)=>'<br>'+h+': '+tr("last workout ","آخر تمرين ")+f(logLast(s,"s/"))+tr(", last food day ","، آخر يوم أكل ")+f(logLast(s,"e/"));
+  askSure(tr("Your account has an older copy: "+n+" logged things that are here are not in it.","حسابك فيه نسخة أقدم: ناقص منها "+n+" حاجة متسجلة هنا.")+
+    line(tr("<b>Here</b>","<b>هنا</b>"),store)+line(tr("<b>Account</b>","<b>الحساب</b>"),th),
+    ()=>syPick(0),()=>syPick(1),
+    [tr("Which copy is right?","أنهي نسخة الصح؟"),tr("Keep what is here","خلّي اللي هنا"),tr("Take the account's copy","خد اللي في الحساب")]);
+}
+async function syPick(keep){
+  const c=SY.ask; if(!c) return; SY.ask=null;
+  if(!keep){ await syGot(c,true); syRetry(); return; }
+  safePut(c.s,1);
+  try{ addLogs(normOf(JSON.parse(c.s))); }catch(e){}      /* anything new the other device wrote comes along */
+  latCache={}; render();
+  store.ts=Math.max(Date.now(),Store.tsOf(c.s)+1,(+store.ts||0)+1);
+  sySet(c.s); SY.due=true;
+  await Store.write(JSON.stringify(store),true);
+  pushCloud().catch(function(){});
+  note(tr("Kept. Your account is being brought up to date","تمام. حسابك بيتحدّث باللي هنا"));
+}
 /* what the account has, against what is here. Says what it did:
-   same / theirs / both / wait (hands on the screen, try again later) */
-async function syGot(c){
+   same / theirs / both / wait (hands on the screen, try again later) /
+   ask (the account's copy lacks things that are here). sure: he said take it */
+async function syGot(c,sure){
   if(!c||!c.s) return "same";
+  if(SY.ask){ if($("g4sure")){ SY.ask=c; return "ask"; } SY.ask=null; }
   const t=Store.tsOf(c.s), mine=+store.ts||0;
   if(t===SY.ts&&SY.raw) return "same";
   /* his own save, or the same one this phone already holds */
   if(SY.sent.indexOf(t)>=0||(t===mine&&!SY.raw)){ sySet(c.s); return "same"; }
   const clean=SY.raw?mine===SY.ts:t>mine;
-  if(!SY.raw&&!clean) return "same";            /* no common start known: the newest wins, as before */
+  let th=null; try{ th=normOf(JSON.parse(c.s)); }catch(e){ return "same"; }
+  /* no common start known: the newest wins only if the account has nothing that is missing here */
+  if(!SY.raw&&!clean&&(Store.readonly||!logLoss(th,store).miss.length)) return "same";
   if(syHands()){ SY.wait=true; return "wait"; }
   SY.wait=false;
+  const ask=m=>{ if(sure||Store.readonly||ACC.mode==="view") return false;
+    const L=logLoss(store,m); if(L.newer.length<2&&!(SY.raw&&L.miss.length>2)) return false;
+    SY.ask=c; SY.due=true; setTimeout(syAsk,50); return true; };
+  if(!SY.raw&&!clean){
+    /* an old copy that was used before it met the account: the account's copy,
+       and on top of it the days that were only written down here */
+    const own=store; safePut(JSON.stringify(own),1);
+    store=th; const n=addLogs(own); normalize(); migWrote=false;
+    sySet(c.s);
+    if(n){ store.ts=Math.max(Date.now(),t+1,mine+1); SY.due=true; }
+    if(!plan()) day=store.program[0].id;
+    confirmId=null; render();
+    await Store.write(JSON.stringify(store),true);
+    if(n) note(tr("Put together with what was saved on your other device","اتدمج مع اللي اتسجل على الجهاز التاني"));
+    return n?"both":"theirs";
+  }
   if(clean){
+    if(ask(th)) return "ask";
+    if(!Store.readonly) safePut(JSON.stringify(store),logLoss(store,th).miss.length);
     sySet(c.s); await API.load(c.s);
     if(Store.readonly) RO_RAW=JSON.stringify(store);
     return "theirs";
@@ -9992,6 +10167,9 @@ async function syGot(c){
   let m=null;
   try{ m=merge3(JSON.parse(SY.raw),JSON.parse(JSON.stringify(store)),JSON.parse(c.s)); }catch(e){ m=null; }
   if(!m||!Array.isArray(m.program)||!m.program.length) return "same";
+  m=normOf(m);
+  if(ask(m)) return "ask";
+  safePut(JSON.stringify(store),logLoss(store,m).miss.length);
   if(!Store.noLocal) IDB.set(KEY+".premerge",JSON.stringify({t:Date.now(),here:store,there:c.s}));
   store=m; normalize(); migWrote=false;
   store.ts=Math.max(Date.now(),t+1,mine+1);   /* newer than both */
@@ -10020,9 +10198,12 @@ async function pushCloud(){
   SY.due=true;
   if(!ACC.tpl){
     if(SY.wait&&syHands()) return;
+    if(SY.ask){ syAsk(); if(SY.ask) return; }
     if(SY.wait||Date.now()-SY.at>(ACC.mode==="view"?5e3:9e4)){
       const r=await syLook();
-      if(r==="wait"||r==="off") return;         /* kept on this phone, sent as soon as it can be */
+      /* kept on this phone, sent as soon as it can be; nothing goes out before the
+         account was seen at least once since the app opened */
+      if(r==="wait"||r==="off"||r==="ask"||(!SY.at&&r!=="denied")) return;
     }
   }
   const t=+store.ts||Date.now(), raw=JSON.stringify(store);
@@ -10039,7 +10220,11 @@ async function pushCloud(){
 }
 const syRetry=()=>{ if(SY.due&&started&&!document.hidden) pushCloud().catch(function(x){ if(x&&x.code==="permission-denied"&&Store.onDenied) Store.onDenied(); }); };
 setInterval(syRetry,30000);
-window.addEventListener("online",()=>setTimeout(syRetry,800));
+window.addEventListener("online",()=>setTimeout(async function(){
+  if(!started||!Store.cloud||Store.hold) return;
+  if(!SY.at) await syncCloud(true); else syRetry();
+  if(ACC.mode!=="view"&&!Store.readonly) dailySnap();
+},800));
 document.addEventListener("focusout",()=>{ if(SY.wait) setTimeout(()=>{ if(SY.wait&&!syHands()) syncCloud(true); },400); });
 window.addEventListener("focus",()=>syncCloud());
 /* coming back to the app: take what changed meanwhile, before logging over it */
@@ -10089,13 +10274,15 @@ async function openLog(o){
       try{ c=await window.FB.readSrv(); }catch(e){ srv=false; c=await window.FB.read(); }
       /* no internet: only this phone's own saved copy of the account can answer */
       if(srv){ SY.at=Date.now(); if(await syGot(c)==="same"&&c&&c.s&&!SY.raw) sySet(c.s); }
-      else if(c&&c.s&&Store.tsOf(c.s)>(+store.ts||0)) await API.load(c.s);
+      else if(c&&c.s&&Store.tsOf(c.s)>(+store.ts||0)&&!logLoss(store,normOf(JSON.parse(c.s))).newer.length){
+        safePut(JSON.stringify(store),0); await API.load(c.s); }
     }catch(e){}
     Store.hold=false;
   }else if(Store.seen) SY.at=Date.now();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */
   if(o.ro){ RO_RAW=JSON.stringify(store); return; }
   if(o.view) return;
+  safeGet().then(function(L){ safeN=L.length; });
   pushCloud().catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
 }
