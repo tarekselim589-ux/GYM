@@ -62,6 +62,8 @@ window.FB={
     return out.sort((a,b)=>a.d<b.d?1:-1);
   },
   snapGet:async(k)=>{ try{ const x=await getDoc(snapRef(k)); return x.exists()?x.data():null; }catch(e){ return null; } },
+  /* the server's answer or an error: "not there" and "could not look" must not be mixed up */
+  snapSrv:async(k)=>{ const x=await getDocFromServer(snapRef(k)); return x.exists()?x.data():null; },
   snapDel:(k)=>deleteDoc(snapRef(k)),
   signIn:(e,p)=>signInWithEmailAndPassword(auth,e,p), signOut:()=>signOut(auth),
   /* Server-only reads for the subscriber checks: a refusal must come back as an
@@ -136,6 +138,8 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 #g4upd{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);z-index:96;display:flex;gap:10px;align-items:center;
   background:#4CDCD6;color:#0A3B39;padding:10px 12px 10px 14px;border-radius:12px;font:600 14px -apple-system,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #g4upd span{flex:1}
+#g4bks{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:96;width:max-content;max-width:88vw;box-sizing:border-box;
+  background:#4CDCD6;color:#0A3B39;font:600 14px/1.4 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;padding:10px 16px;border-radius:10px;text-align:center}
 #g4upd button{font-weight:700;font-size:13.5px;font-family:inherit;padding:8px 14px;border-radius:9px;border:0;background:#1D3B4C;color:#F1F7F9;cursor:pointer}
 </style>
 </head>
@@ -1502,7 +1506,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.10-10";
+const APP_V="2026.12.11-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4029,6 +4033,41 @@ function dayGaps(){
 }
 
 
+/* ---- the backup file ----
+   A computer can save one by itself every week, if he turns it on there; the
+   choice belongs to that computer, not to the log. A phone cannot save a file
+   without a tap, so there he is reminded instead. */
+const BK_DAYS=7;
+const bkCan=()=>ACC.mode==="owner"&&Store.cloud&&!isIOS()&&!isAndroid();
+const bkOn=()=>{ try{ return bkCan()&&localStorage.getItem(KEY+".bkauto")==="1"; }catch(e){ return false; } };
+function bkDown(name,blob){
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=name; a.rel="noopener";
+  ROOT().appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function bkAuto(now){
+  if(!started||!bkOn()||Store.hold||Store.readonly||document.hidden||!SY.at||SY.ask||SY.wait||!hasLogs()) return false;
+  if(!now){
+    if(Date.now()-(+store.bk||0)<BK_DAYS*864e5) return false;
+    /* never twice in a day from this computer, whatever the log says */
+    let l=0; try{ l=+localStorage.getItem(KEY+".bkat")||0; }catch(e){}
+    if(Math.abs(Date.now()-l)<864e5) return false;
+  }
+  try{
+    bkDown("gym-backup-"+iso()+".json",new Blob([JSON.stringify(store,null,1)],{type:"application/json"}));
+    localStorage.setItem(KEY+".bkat",String(Date.now()));
+  }catch(e){ return false; }
+  store.bk=Date.now(); save();
+  const w=document.querySelector("#g4 .bkslim"); if(w) w.remove();
+  bkSay(tr("Backup file sent to Downloads","ملف النسخة الاحتياطية نزل في Downloads"));
+  return true;
+}
+function bkSay(t){
+  const o=$("g4bks"); if(o) o.remove();
+  const d=document.createElement("div"); d.id="g4bks"; d.setAttribute("role","status"); d.dir="auto"; d.textContent=t;
+  document.body.appendChild(d); setTimeout(()=>d.remove(),5000);
+}
 function backupBanner(){
   /* only the owner: a subscriber's log is kept in their account, so "this
      browser only" would be wrong and alarming */
@@ -4036,7 +4075,8 @@ function backupBanner(){
   if(!hasLogs()) return "";
   const last=store.bk||0;
   const age=last?Math.floor((Date.now()-last)/864e5):null;
-  if(last&&age<14) return "";
+  /* a computer that saves by itself gets two more days before it is bothered */
+  if(last&&age<BK_DAYS+(bkOn()?2:0)) return "";
   return '<div class="bkslim"><span>'+
     (last?tr("Last backup "+age+" days ago","آخر نسخة احتياطية من "+age+" يوم"):tr("No backup yet — your log lives in this browser only","لسه مفيش نسخة احتياطية — بياناتك على المتصفح ده بس"))+
     '</span><button onclick="GYM4.saveBackup(this)">'+tr("Back up","احفظ نسخة")+'</button></div>';
@@ -5542,7 +5582,11 @@ async function dailySnap(){
   if(!ACC.tpl&&(!SY.at||SY.ask||SY.wait)) return;
   const t=iso();
   if(store.snapDay===t) return;
-  try{
+  /* another device already took today's point: the first one stays, nothing goes over it */
+  let had=false;
+  if(window.FB.snapSrv) try{ const v=await window.FB.snapSrv(t); had=!!(v&&v.s); }
+    catch(e){ if(!e||e.code!=="permission-denied") return; }      /* no answer: try again later */
+  if(!had) try{
     await window.FB.snap(t,JSON.stringify(store),store.ts||Date.now());
   }catch(e){ return; }
   store.snapDay=t;
@@ -8940,7 +8984,8 @@ const API={
         (Store.cloud?'<div class="sgr plain">'+ic(I.cloud)+'<span class="stl">'+tr("Storage","المساحة")+'</span>'+
           '<span class="sgbar"><i style="width:'+Math.max(2,pct)+'%;background:'+(pct>=90?'#EAAB9F':pct>=70?'#ECB053':'#4CDCD6')+'"></i></span>'+
           '<span class="sgv">'+pct+'%</span></div>':'')+
-        row(I.save,tr("Save backup file","احفظ نسخة احتياطية"),when,lab("saveBackup"),(store.bk&&Date.now()-store.bk<14*864e5)?'':'warn')+
+        row(I.save,tr("Save backup file","احفظ نسخة احتياطية"),when,lab("saveBackup"),(store.bk&&Date.now()-store.bk<BK_DAYS*864e5)?'':'warn')+
+        (bkCan()?row(I.save,tr("A file every week by itself","ملف كل أسبوع لوحده"),bkOn()?tr("On","شغال"):tr("Off","مقفول"),"GYM4.bkAutoT()"):'')+
         row(I.file,tr("Restore from a file","رجّع من ملف"),"","GYM4.restoreSheet()")+
         (Store.cloud?row(I.clock,tr("Restore from a day","رجّع ليوم قديم"),"","GYM4.snapSheet()"):'')+
         (safeN&&ACC.mode!=="view"?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')))+
@@ -8991,6 +9036,14 @@ const API={
       btn.disabled=false;
     }
   },
+  /* turning it on saves the first one right away, so he sees where it goes */
+  bkAutoT(){
+    if(!bkCan()) return;
+    const on=!bkOn();
+    try{ if(on) localStorage.setItem(KEY+".bkauto","1"); else localStorage.removeItem(KEY+".bkauto"); }catch(e){ return; }
+    if(on) bkAuto(1);
+    API.settings();
+  },
   async saveBackup(btn){
     const name="gym-backup-"+iso()+".json";
     const txt=JSON.stringify(store,null,1);
@@ -9015,11 +9068,7 @@ const API={
     }
     // 2. plain download
     try{
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");
-      a.href=url; a.download=name; a.rel="noopener";
-      ROOT().appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),4000);
+      bkDown(name,blob);
       done();
     }catch(e2){ if(btn) btn.textContent="Could not save the file"; }
   },
@@ -10224,9 +10273,10 @@ window.addEventListener("online",()=>setTimeout(async function(){
   if(!started||!Store.cloud||Store.hold) return;
   if(!SY.at) await syncCloud(true); else syRetry();
   if(ACC.mode!=="view"&&!Store.readonly) dailySnap();
+  bkAuto();
 },800));
 document.addEventListener("focusout",()=>{ if(SY.wait) setTimeout(()=>{ if(SY.wait&&!syHands()) syncCloud(true); },400); });
-window.addEventListener("focus",()=>syncCloud());
+window.addEventListener("focus",()=>{ syncCloud(); setTimeout(()=>bkAuto(),4000); });
 /* coming back to the app: take what changed meanwhile, before logging over it */
 async function syncCloud(now){
   if(!started||!Store.cloud||Store.hold||ACC.tpl) return;
@@ -10285,6 +10335,7 @@ async function openLog(o){
   safeGet().then(function(L){ safeN=L.length; });
   pushCloud().catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
+  setTimeout(function(){ bkAuto(); },4000);
 }
 txLogin();
 instPaint();
