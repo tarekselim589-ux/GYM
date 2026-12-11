@@ -553,6 +553,15 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .pgc:first-child{margin-top:14px}
   #g4 .clab.pgl{margin:18px 0 8px}
   #g4 .pgn{margin-top:14px}
+  #g4 .rowq .nm em{display:block;font-style:normal;color:var(--muted);font-size:11.5px;margin-top:3px;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.5}
+  #g4 button.rowq{width:100%;font-family:inherit;color:inherit;text-align:start;cursor:pointer}
+  #g4 .pgc2{color:var(--muted);font-size:17px;line-height:1}
+  #g4[dir=rtl] .pgc2{transform:scaleX(-1)}
+  #g4 .pgseg{margin-top:8px}
+  #g4 .drseg.pgseg button.on{background:rgba(76,220,214,.18);border-color:var(--aqua);color:var(--chalk)}
+  #g4 .pgt{flex:none;min-width:84px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:9px 8px;font-family:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+  #g4 .pgt.on{border-color:var(--amber);color:var(--amber);background:rgba(236,176,83,.1)}
+  #g4 .frln{margin:12px 0 4px;color:var(--amber);font-size:12px;font-weight:600}
   #g4 .pgc.new{border-color:rgba(76,220,214,.55);background:rgba(76,220,214,.08)}
   #g4 .pgc small{display:block;color:var(--muted);font-size:12px}
   #g4 .pgc b{display:block;font-size:15.5px;margin:2px 0}
@@ -1515,7 +1524,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.11-3";
+const APP_V="2026.12.11-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2192,14 +2201,20 @@ function prevSess(){
 /* The last session that actually holds THIS exercise. Looking up one session for
    the whole day was wrong: log a single exercise on a day and every other one
    reads back as "no previous log" while its history is still sitting there. */
-function prevIn(dayId,exId){
-  const t=sessIso(), ss=((store.days||{})[dayId]||{}).sessions||[];
+/* e.fr: the day he chose to start this exercise afresh. Nothing older is deleted;
+   Last, Next and the warnings just do not look past that day. */
+const ISO_RE=/^\d{4}-\d\d-\d\d$/;
+const frOf=e=>e&&ISO_RE.test(e.fr||"")?e.fr:"";
+const frCut=(e,S)=>{ const f=frOf(e); return f?S.filter(x=>x.date>=f):S; };
+function prevIn(dayId,exId,fr,to){
+  const t=to||sessIso(), ss=((store.days||{})[dayId]||{}).sessions||[];
   /* a deload week was lighter on purpose: Last and Next look past it to the
      real numbers, unless the deload is all there is */
   let light=null;
   for(let i=ss.length-1;i>=0;i--){
     const x=ss[i];
     if(!x||x.date>=t) continue;
+    if(fr&&x.date<fr) continue;
     const sets=x.ex&&x.ex[exId];
     if(!(sets&&sets.some(filled))) continue;
     if(dlMarked(x,exId)){ if(!light) light={date:x.date,sets:sets,s:x}; continue; }
@@ -2209,13 +2224,13 @@ function prevIn(dayId,exId){
 }
 /* the newest time he did the same exercise on another day of his program */
 function prevSim(exId){
-  let b=null;
-  simEx(exById(exId)).forEach(x=>{ const p=prevIn(x.d.id,x.e.id);
+  const e=exById(exId), f=frOf(e); let b=null;
+  simEx(e).forEach(x=>{ const p=prevIn(x.d.id,x.e.id,f);
     if(p&&(!b||p.date>b.date)) b=Object.assign(p,{from:x.d,id:x.e.id}); });
   return b;
 }
 /* this day's own last time first; never done here, then the other day's */
-const prevFor=exId=>prevIn(day,exId)||prevSim(exId);
+const prevFor=exId=>prevIn(day,exId,frOf(exById(exId)))||prevSim(exId);
 
 /* ---------------- food helpers ---------------- */
 const libOf=()=>store.lib||[];
@@ -2883,6 +2898,14 @@ function setsRes(e,a){
   const h=same?'<b>'+esc(w)+'</b>kg × '+R:a.map(x=>'<b>'+esc(x[0])+'</b>×'+esc(x[1])).join(" · ");
   return k==="assist"?'<span class="ltr">\u2212'+h+'</span>':h;
 }
+/* one session of one exercise on one line, "" when nothing was done */
+function sessTxt(e,s,id){
+  const sets=s&&s.ex&&s.ex[id]; if(!sets) return "";
+  const fs=sets.filter(filled), plain=nameKind(e)!=="load"&&!fs.some(x=>x[2])&&!dropAll(s,id).length;
+  return plain?(fs.length?setsRes(e,fs):""):sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,id,i));
+    const t=filled(x)?esc((nameKind(e)==="load"&&+x[0]?x[0]+"×"+x[1]:setTxt(e,x[0],x[1]))+(x[2]?" @"+x[2]:"")):"";
+    return t||dk?'<span class="ltr">'+t+(t&&dk?" ":"")+dk+'</span>':""; }).filter(Boolean).join("   ");
+}
 const KU=e=>{ const k=nameKind(e);   /* the two units beside the boxes */
   return k==="cardio"?["",tr("min","د")]:k==="hold"?["kg",tr("sec","ث")]:["kg","rep"]; };
 function mark(cur,prev,sc){
@@ -3432,7 +3455,7 @@ function nextFor(e,ps,L){
 function stallList(){
   const out=[];
   (store.program||[]).forEach(p=>(p.ex||[]).forEach(e=>{
-    const S=exSeries(p.id,e.id).filter(x=>!x.dl);
+    const S=frCut(e,exSeries(p.id,e.id)).filter(x=>!x.dl);
     if(stalled(S)) out.push({p:p,e:e,S:S});
   }));
   return out;
@@ -4664,7 +4687,9 @@ const pastBar=()=>pastDate?'<div class="pastbar"><span>📅 '+tr("You are on ","
    store.progs keeps whole programs he has left: {id,n,from,to,program}. Only the
    plan is in there; every logged set stays in store.days under its exercise id, so
    a program put back finds its history, and what the new one does not use waits on
-   the bench of its day. store.progName / progFrom: the one he is on. */
+   the bench of its day. store.progName / progFrom: the one he is on.
+   g.per: the stretches he was on it, [first day, last session]; its log is what its
+   exercises hold inside them. store.progAt: the first day that counts for this one. */
 const jcp=x=>JSON.parse(JSON.stringify(x));
 const progsOf=()=>Array.isArray(store.progs)?store.progs:[];
 const progSig=P=>JSON.stringify((P||[]).map(p=>[p.id,p.label,p.wd,(p.ex||[]).map(e=>[e.id,e.n,+e.s,unitK(e)==="reps"?e.r:e.tr||"",e.ss?1:0,e.drop&&e.drop.on?[e.drop.on,e.drop.n,e.drop.p]:0])]));
@@ -4679,18 +4704,56 @@ function progSince(){
   const D=(store.program||[]).reduce((a,p)=>a.concat((((store.days||{})[p.id]||{}).sessions||[]).map(s=>s&&s.date).filter(Boolean)),[]).sort();
   return D[0]||gymIso();
 }
+/* the last day he trained, on any day of the program he is on */
+const progLast=()=>{ const t=gymIso(); return (store.program||[]).reduce((m,p)=>((((store.days||{})[p.id]||{}).sessions)||[]).reduce((q,s)=>s&&s.date<=t&&s.date>q&&sessHas(s)?s.date:q,m),""); };
+/* a program that starts on a day he already trained counts from the next one */
+const progDay1=()=>{ const t=gymIso(); return progLast()===t?isoPlus(t,1):t; };
+const progOn=()=>ISO_RE.test(store.progAt||"")?store.progAt:progSince();
+function progPer(g){
+  const ok=x=>Array.isArray(x)&&ISO_RE.test(x[0]||"")&&ISO_RE.test(x[1]||"");
+  const L=(Array.isArray(g.per)?g.per:[]).filter(ok);
+  return L.length?L:[[g.from||g.to,g.to]].filter(ok);
+}
+/* an exercise a kept program uses: its numbers belong to that program too */
+const inOldProg=(dayId,id)=>progsOf().some(g=>(g.program||[]).some(p=>p&&p.id===dayId&&(p.ex||[]).some(e=>e&&e.id===id)));
+/* what one of its exercises logged while he was on it, newest first. g: null = the one he is on */
+function progLogs(g,dayId,id){
+  const P=g?progPer(g).slice():[]; if(!g||progSig(g.program)===progSig(store.program)) P.push([progOn(),"9"]);
+  return (((store.days||{})[dayId]||{}).sessions||[]).filter(s=>s&&((s.ex||{})[id]||[]).some(filled)&&P.some(x=>s.date>=x[0]&&s.date<=x[1])).sort((a,b)=>a.date<b.date?1:-1);
+}
 /* the program he is on, into the history; the same one twice only moves its end date */
 function progKeep(){
   const L=store.progs=progsOf(), sig=progSig(store.program), had=L.find(g=>progSig(g.program)===sig);
-  if(had){ had.to=gymIso(); return had; }
-  const g={id:uid(),n:progFree(store.progName||progMonth(gymIso())),from:progSince(),to:gymIso(),
-    program:store.program.map(p=>{ const c=jcp(p); delete c.bench; (c.ex||[]).forEach(e=>{ delete e.st; }); return c; })};
+  const a=progOn(), l=progLast(), b=l>=a?l:isoPlus(a,-1);
+  if(had){ const P=progPer(had), x=P.find(q=>q[0]===a); if(x) x[1]=b; else P.push([a,b]); had.per=P; had.to=gymIso(); return had; }
+  const g={id:uid(),n:progFree(store.progName||progMonth(gymIso())),from:progSince(),to:gymIso(),per:[[a,b]],
+    program:store.program.map(p=>{ const c=jcp(p); delete c.bench; (c.ex||[]).forEach(e=>{ delete e.st; delete e.fr; }); return c; })};
   L.push(g); return g;
 }
-/* P takes the place of the program. Nothing logged is touched. */
-function progPut(P,name){
-  const cur=store.program||[], arch=Array.isArray(store.archive)?store.archive:[];
+/* ---- carry on from the old weights, or start afresh ---- */
+const filledOn=(d,id,t)=>(((store.days||{})[d]||{}).sessions||[]).some(s=>s&&s.date===t&&((s.ex||{})[id]||[]).some(filled));
+/* from today; if it was already done today, from tomorrow */
+function frDay(dayId,e){
+  const t=gymIso();
+  return filledOn(dayId,e.id,t)||simEx(e).some(x=>filledOn(x.d.id,x.e.id,t))?isoPlus(t,1):t;
+}
+/* the exercises of P he has numbers for, with the last of them */
+function progRep(P){
+  const R=[];
+  (P||[]).forEach((p,d)=>(p.ex||[]).forEach((e,i)=>{
+    let l=prevIn(p.id,e.id,"","9"); if(l) l.id=e.id;
+    else simEx(e).forEach(x=>{ const q=prevIn(x.d.id,x.e.id,"","9"); if(q&&(!l||q.date>l.date)) l=Object.assign(q,{id:x.e.id}); });
+    if(l) R.push({k:d+"/"+i,d:d,p:p,e:e,l:l});
+  }));
+  return R;
+}
+let pgA=null;                 /* the change he is being asked about */
+/* P takes the place of the program. Nothing logged is touched. fr: the ones that
+   start afresh, by "day/exercise"; every other one carries on. */
+function progPut(P,name,fr){
+  const cur=store.program||[], arch=Array.isArray(store.archive)?store.archive:[], at=progDay1();
   P=jcp(P);
+  P.forEach((p,d)=>p.ex.forEach((e,i)=>{ delete e.fr; if(fr&&fr[d+"/"+i]) e.fr=frDay(p.id,e); }));
   P.forEach(p=>{
     const pool=cur.concat(arch).filter(x=>x&&x.id===p.id).reduce((a,x)=>a.concat(x.ex||[],x.bench||[]),[]);
     p.ex.forEach(e=>{
@@ -4703,7 +4766,7 @@ function progPut(P,name){
     ssClean(p);
   });
   store.archive=arch.concat(cur).filter(a=>a&&!P.some(p=>p.id===a.id));
-  store.program=P; store.progName=name; store.progFrom=gymIso();
+  store.program=P; store.progName=name; store.progFrom=gymIso(); store.progAt=at;
   editing=false; editOpen=null; confirmId=null; openId=null; pastDate=null; pastDay=""; latCache={};
   if(rtRun) rtStop();
   if(!plan()) day=P[0].id;
@@ -4771,7 +4834,7 @@ function nextBuild(){
   });
 }
 function startTxt(e){
-  if(!e.st) return "";
+  if(!e.st||frOf(e)) return "";
   const t=sessIso(), f=store.progFrom||"";
   if((((store.days||{})[day]||{}).sessions||[]).some(s=>s&&s.date<t&&s.date>=f&&!dlMarked(s,e.id)&&((s.ex||{})[e.id]||[]).some(filled))) return "";
   const p=dlMode()==="weight"?dlFor(e.id):0, L=p?latOf(e,day):null;
@@ -4779,11 +4842,16 @@ function startTxt(e){
   const W=String(e.st).split(" ").map(Number).filter(x=>x>0).map(x=>p?dlW(L,x,p):x);
   return W.length?'<p class="why stw">'+tr("First time on this program: start with ","أول مرة في البرنامج ده: ابدأ بـ ")+'<b class="ltr">'+W.join(" · ")+'</b> '+tr("kg","كيلو")+(p?tr(" (light week)"," (أسبوع خفيف)"):'')+'</p>':"";
 }
-function progDays(P){
+/* k: which program ("now" or its id): then each exercise shows its last numbers on
+   that program, and opens all of them */
+function progDays(P,k){
+  const g=k&&k!=="now"?progsOf().find(x=>x.id===k):null;
   return (P||[]).map(p=>{ const T=ssTags(p.ex||[]);
     return '<h3 class="qh">'+esc(dayName(p))+' · <bdi>'+esc(p.label||"")+'</bdi> · <bdi>'+progSets([p])+'</bdi>'+tr(" sets"," ست")+'</h3>'+
-      (p.ex||[]).map((e,i)=>'<div class="rowq">'+(T[i]?'<span class="sslab">'+T[i]+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+'</span><span class="rs'+tgL(e)+'">'+tgTxt(e,+e.s||0)+
-        (e.drop&&e.drop.on?' <span class="drt">\u2193'+(+e.drop.n===2?2:'')+'</span>':'')+'</span></div>').join(""); }).join("");
+      (p.ex||[]).map((e,i)=>{ const L=k?progLogs(g,p.id,e.id):[], s=L[0];
+        return (s?'<button class="rowq pgr" onclick="GYM4.progLog(\''+k+'\',\''+p.id+'\',\''+e.id+'\')">':'<div class="rowq">')+(T[i]?'<span class="sslab">'+T[i]+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+
+          (s?'<em>'+fmt(s.date)+' · '+sessTxt(e,s,e.id)+'</em>':'')+'</span><span class="rs'+tgL(e)+'">'+tgTxt(e,+e.s||0)+
+        (e.drop&&e.drop.on?' <span class="drt">\u2193'+(+e.drop.n===2?2:'')+'</span>':'')+'</span>'+(s?'<span class="pgc2">\u203a</span></button>':'</div>'); }).join(""); }).join("");
 }
 const progInfo=P=>(P||[]).length+tr(" days"," أيام")+" · "+progSets(P)+tr(" sets a week"," ست في الأسبوع");
 
@@ -4794,7 +4862,7 @@ function logView(e,ei,pv,s,tag){
   const chips=ps
     ? '<span class="lbl">'+tr('Last ','آخر مرة ')+fmt(pr.date)+(pr.from?' · '+esc(dayName(pr.from)):'')+'</span>'+ps.map((x,i)=>{ const dk=dropHtml(dropKg(pr.s,pr.id||e.id,i));
         return filled(x)?'<span class="chip'+(dk||KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x[0],x[1]))+(x[2]?' @'+esc(x[2]):'')+(dk?' '+dk:'')+'</span>':""; }).join("")
-    : '<span class="none">'+tr('No previous log for this exercise','مفيش تسجيل قبل كده للتمرين ده')+'</span>';
+    : '<span class="none">'+(frOf(e)?tr('A fresh start. Your old numbers are in its history: tap the name','بداية جديدة. أرقامك القديمة في سجله: دوس على اسم التمرين'):tr('No previous log for this exercise','مفيش تسجيل قبل كده للتمرين ده'))+'</span>';
 
   /* done since then on another day: shown, the suggestion stays on this day's own */
   const ot=pr&&!pr.from?prevSim(e.id):null;
@@ -4803,7 +4871,7 @@ function logView(e,ei,pv,s,tag){
 
   // series excluding today, for suggestions
   const allS=exSeries(day,e.id);
-  const past=allS.filter(p=>p.date<sessIso());
+  const past=frCut(e,allS).filter(p=>p.date<sessIso());
   let cue="";
   const LT=latOf(e,day);
   const L=ps?nextFor(e,ps,LT):null;
@@ -4905,9 +4973,10 @@ function benchView(){
   h+=B.map(b=>{
     if(confirmId==="bench:"+b.id)
       return '<section class="ex"><div class="confirm">'+
+        (inOldProg(day,b.id)?tr('<p>Take <b>'+esc(b.n)+'</b> off this list? Its numbers stay in Program history.</p>','<p>تشيل <b>'+esc(exName(b.n))+'</b> من القايمة دي؟ أرقامه هتفضل في سجل البرامج.</p>'):
         tr('<p>Delete <b>'+esc(b.n)+'</b> for good? This is the one that does '+
-        'throw its numbers away.</p>','<p>تمسح <b>'+esc(exName(b.n))+'</b> نهائي؟ ده اللي بيمسح أرقامه فعلاً.</p>')+'<div class="row">'+
-        '<button class="yes" onclick="GYM4.benchDrop(\''+b.id+'\')">'+tr("Delete it","امسحه")+'</button>'+
+        'throw its numbers away.</p>','<p>تمسح <b>'+esc(exName(b.n))+'</b> نهائي؟ ده اللي بيمسح أرقامه فعلاً.</p>'))+'<div class="row">'+
+        '<button class="yes" onclick="GYM4.benchDrop(\''+b.id+'\')">'+(inOldProg(day,b.id)?tr("Take it off","شيله"):tr("Delete it","امسحه"))+'</button>'+
         '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>';
     return '<div class="benchrow plain">'+
       '<span class="bq" style="background:'+mcol(b)+'"></span>'+
@@ -4917,6 +4986,14 @@ function benchView(){
     '</div>';
   }).join("");
   return h;
+}
+/* the old weights, or afresh: the owner, on an exercise that has numbers */
+function frEdit(e,i){
+  if(ACC.mode!=="owner"||!(hasSets(e)||simEx(e).some(x=>hasSets(x.e)))) return "";
+  const f=frOf(e);
+  return '<div class="dred"><label>'+tr("Its old weights","أوزانه القديمة")+'</label><div class="drseg">'+
+    [[0,tr("Carry on from them","كمّل بيها")],[1,tr("Start afresh","ابدأ من جديد")]].map(x=>'<button type="button" class="'+(!!f===!!x[0]?"on":"")+'" aria-pressed="'+(!!f===!!x[0])+'" onclick="GYM4.frSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
+    (f?'<div class="rungn">'+tr("Afresh since "+fmt(f)+". The old numbers are kept in its history.","من جديد من يوم "+fmt(f)+". الأرقام القديمة محفوظة في سجله.")+'</div>':'')+'</div>';
 }
 /* Edit shows a row per exercise; the one he taps opens, and only that one */
 let editOpen=null, edT=null;
@@ -4986,7 +5063,7 @@ function editView(e,i,total,tag){
       '<div class="drseg">'+[[0,tr("Off","مقفول")],[1,tr("On","مفتوح")]].map(x=>
         '<button type="button" class="'+(!!e.rton===!!x[0]?"on":"")+'" aria-pressed="'+(!!e.rton===!!x[0])+'" onclick="GYM4.rtSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
     '</div>')+
-    dropEdit(e,i)+
+    dropEdit(e,i)+frEdit(e,i)+
     (uk==="cardio"?'':'<div class="egrid two">'+
       '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
       '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
@@ -5452,16 +5529,17 @@ function statsView(){
       }
       if(!S.length) return;
       any=true;
-      const last=S[S.length-1], prev=S.length>1?S[S.length-2]:null;
+      /* started afresh: the change is counted from there, the record from all of it */
+      const N=frCut(e,S), last=S[S.length-1], prev=N.length>1?N[N.length-2]:null;
       const pr=S.reduce((a,b)=>b.e>a.e?b:a,S[0]);
       /* a record beats every session before it; matching the best is not one */
       const isPR=S.length>1 && S.slice(0,-1).concat(simSeries(e,scorer(p.id,e.id)).filter(x=>x.date<last.date)).every(x=>last.e>x.e+0.001);
-      const st=stalled(S.filter(x=>!x.dl));
+      const st=stalled(N.filter(x=>!x.dl));
       if(st) stalls.push(e.n);
-      const f4=fourWeek(S,now);
+      const f4=fourWeek(N,now);
       if(f4!==null) m4.push(f4);
 
-      let tag='<span class="t new">first</span>';
+      let tag=N.length?'<span class="t new">first</span>':'<span class="t flat">—</span>';
       if(prev){
         const pct=((last.e-prev.e)/prev.e)*100;
         if(Math.abs(pct)<0.4){ tag='<span class="t flat">—</span>'; flats++; }
@@ -7933,7 +8011,7 @@ const API={
     const p=plan(), B=benchOf(p);
     const j=B.findIndex(x=>x.id===id);
     if(j>=0){
-      logs(day).sessions.forEach(ss=>{ if(ss.ex) delete ss.ex[id]; if(ss.dr){ delete ss.dr[id]; if(!Object.keys(ss.dr).length) delete ss.dr; } });
+      if(!inOldProg(day,id)) logs(day).sessions.forEach(ss=>{ if(ss.ex) delete ss.ex[id]; if(ss.dr){ delete ss.dr[id]; if(!Object.keys(ss.dr).length) delete ss.dr; } });
       B.splice(j,1);
     }
     confirmId=null; save(); render();
@@ -8933,20 +9011,18 @@ const API={
     const all=logs(day).sessions.map(s=>({s:s,id:e.id,d:plan()}));
     sims.forEach(x=>(((store.days||{})[x.d.id]||{}).sessions||[]).forEach(s=>all.push({s:s,id:x.e.id,d:x.d})));
     all.sort((a,b)=>a.s.date<b.s.date?1:a.s.date>b.s.date?-1:0);
+    const fr=frOf(e); let cutAt=false;
     const rows=all.map(o=>{
-      const s=o.s, id=o.id, sets=s.ex&&s.ex[id]; if(!sets) return "";
-      const fs=sets.filter(filled), plain=nameKind(e)!=="load"&&!fs.some(x=>x[2])&&!dropAll(s,id).length;
-      const txt=plain?(fs.length?setsRes(e,fs):""):sets.map((x,i)=>{ const dk=dropHtml(dropKg(s,id,i));
-        const t=filled(x)?esc((nameKind(e)==="load"&&+x[0]?x[0]+"×"+x[1]:setTxt(e,x[0],x[1]))+(x[2]?" @"+x[2]:"")):"";
-        return t||dk?'<span class="ltr">'+t+(t&&dk?" ":"")+dk+'</span>':""; }).filter(Boolean).join("   ");
+      const s=o.s, id=o.id, txt=sessTxt(e,s,id); if(!txt) return "";
+      const ln=fr&&!cutAt&&s.date<fr?(cutAt=true,'<p class="frln">'+tr("Started afresh on ","بدأ من جديد يوم ")+fmt(fr)+tr(". Older numbers:",". الأرقام القديمة:")+'</p>'):"";
       const can=!Store.readonly&&(store.program||[]).some(p=>p.id===o.d.id&&(p.ex||[]).some(x=>x.id===id));
-      return txt?'<div class="hrow"><span class="d">'+fmt(s.date)+(o.d.id!==day?'<br>'+esc(dayName(o.d)):'')+'</span><span class="v">'+txt+'</span>'+
+      return txt?ln+'<div class="hrow"><span class="d">'+fmt(s.date)+(o.d.id!==day?'<br>'+esc(dayName(o.d)):'')+'</span><span class="v">'+txt+'</span>'+
         (can?'<button class="x" onclick="GYM4.pastGo(\''+s.date+'\',\''+id+'\',\''+o.d.id+'\')" aria-label="'+tr("Fix this day","عدّل اليوم ده")+'">✎</button>':'')+'</div>':"";
     }).filter(Boolean).join("");
     let top="";
     if(S.length){
       const pr=S.reduce((a,b)=>b.e>a.e?b:a,S[0]);
-      const f4=fourWeek(S,Date.now());
+      const f4=fourWeek(frCut(e,S),Date.now());
       top='<p class="sub">'+tr('Best: ','الأحسن: ')+'<b style="color:#ECB053">'+setHtml(e,pr.w,pr.r)+'</b>'+tr(' on ',' يوم ')+fmt(pr.date)+
         ' · '+tr(S.length+' session'+(S.length>1?'s':'')+' logged',S.length+' مرة متسجلة')+
         (f4!==null?tr(' · 4-week change ',' · التغيير في 4 أسابيع ')+'<b class="ltr" style="color:'+(f4>=0?"#4CDCD6":"#EAAB9F")+'">'+(f4>=0?"+":"")+f4.toFixed(1)+'%</b>':'')+'</p>'+
@@ -9304,7 +9380,8 @@ const API={
     fsheet(g?esc(g.n):k==="now"?esc(store.progName||tr("My program","برنامجي")):esc(nextName()),
       (g?tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · ':'')+progInfo(P)+(dr?'<br>'+tr("\u2193 is a drop set. They begin on ","علامة \u2193 يعني دروب سيت، وبتبدأ يوم ")+fmt(dr)+'.':''),'',
       (g?'<input class="pgn" type="text" maxlength="60" value="'+esc(g.n)+'" aria-label="'+tr("Name","الاسم")+'" onchange="GYM4.progName(\''+g.id+'\',this.value)">':'')+
-      progDays(P)+
+      (k==="new"?'':'<p class="mplnote">'+tr("Tap an exercise to see the numbers you logged on this program.","دوس على أي تمرين تشوف الأرقام اللي سجلتها وقت البرنامج ده.")+'</p>')+
+      progDays(P,k==="new"?"":k)+
       '<div class="pgb">'+(g?'<button class="go" onclick="GYM4.progBack(\''+g.id+'\')">'+tr("Go back to it","رجّعه مكان الحالي")+'</button><button class="del" onclick="GYM4.progDel(\''+g.id+'\')">'+tr("Delete","امسحه")+'</button>'
         :k==="new"?'<button class="go" onclick="GYM4.progStart()">'+tr("Start it","ابدأ بيه")+'</button>':'')+
       '<button onclick="GYM4.progSheet()">'+tr("All programs","كل البرامج")+'</button></div>');
@@ -9325,24 +9402,66 @@ const API={
       [tr("Delete this program?","تمسح البرنامج ده؟"),tr("No, keep it","لأ، سيبه"),tr("Yes, delete it","أيوه، امسحه")]); return; }
     store.progs=progsOf().filter(x=>x.id!==id); save(); API.progSheet(); note(tr("Deleted","اتمسح"));
   },
-  /* the one he is on is kept first, every time */
-  progAsk(n,yes,no){
-    closeAll();
-    askSure(tr("<b>"+esc(n)+"</b> takes the place of the program you are on. The one you are on is kept in Program history first, and your logged weights do not change.",
-      "<b>"+esc(n)+"</b> هيبقى مكان البرنامج اللي شغال عليه. الحالي هيتحفظ الأول في سجل البرامج، وأوزانك المتسجلة مش هتتغير."),yes,no,
-      [tr("Change the program?","تغيّر البرنامج؟"),tr("No, stay on this one","لأ، خليني على الحالي"),tr("Yes, change it","أيوه، غيّره")]);
+  /* everything an exercise logged on one program */
+  progLog(k,dayId,id){
+    const g=k==="now"?null:progsOf().find(x=>x.id===k), P=g?g.program:store.program, p=(P||[]).find(x=>x.id===dayId), e=p&&(p.ex||[]).find(x=>x.id===id);
+    if(!e||(k!=="now"&&!g)||ACC.mode!=="owner") return;
+    const L=progLogs(g,dayId,id);
+    fsheet(esc(exName(e.n)),esc(g?g.n:store.progName||tr("My program","برنامجي"))+' · '+esc(dayName(p))+' · '+tr(L.length+" time"+(L.length===1?"":"s"),L.length+" مرة"),'',
+      L.map(s=>'<div class="hrow"><span class="d">'+fmt(s.date)+(dlMarked(s,id)?'<br>'+tr("light","خفيف"):'')+'</span><span class="v">'+sessTxt(e,s,id)+'</span></div>').join(""));
   },
-  progBack(id,yes){
+  /* the one he is on is kept first, every time; and what he did before either
+     carries on from its old weights or starts afresh */
+  progAsk(n,P,yes,no){
+    const R=progRep(P);
+    if(!R.length){ closeAll();
+      askSure(tr("<b>"+esc(n)+"</b> takes the place of the program you are on. The one you are on is kept in Program history first, and your logged weights do not change.",
+        "<b>"+esc(n)+"</b> هيبقى مكان البرنامج اللي شغال عليه. الحالي هيتحفظ الأول في سجل البرامج، وأوزانك المتسجلة مش هتتغير."),yes,no,
+        [tr("Change the program?","تغيّر البرنامج؟"),tr("No, stay on this one","لأ، خليني على الحالي"),tr("Yes, change it","أيوه، غيّره")]); return; }
+    pgA={n:n,R:R,yes:yes,no:no,fr:{}}; API._pgShow();
+  },
+  _pgShow(){
+    const A=pgA; if(!A) return;
+    const o=document.querySelector("#g4 .fsheet.pga .fsbody"), y=o?o.scrollTop:0; closeAll();
+    const N=A.R.length, f=A.R.filter(r=>A.fr[r.k]).length; let d=-1;
+    const w=fsheet(tr("Change the program?","تغيّر البرنامج؟"),'<bdi>'+esc(A.n)+'</bdi>','',
+      '<p class="mplnote">'+tr("The one you are on is kept in Program history with its numbers. Nothing is deleted.","البرنامج الحالي هيتحفظ في سجل البرامج بأرقامه. مفيش حاجة هتتمسح.")+'</p>'+
+      '<p class="clab">'+tr("The exercises you did before ("+N+")","التمارين اللي عملتها قبل كده ("+N+")")+'</p>'+
+      '<div class="drseg pgseg"><button type="button" class="'+(f===0?"on":"")+'" aria-pressed="'+(f===0)+'" onclick="GYM4.progAll(0)">'+tr("Carry on from the old weights","كمّل بالوزن القديم")+'</button>'+
+        '<button type="button" class="'+(f===N?"on":"")+'" aria-pressed="'+(f===N)+'" onclick="GYM4.progAll(1)">'+tr("Start afresh","ابدأ من جديد")+'</button></div>'+
+      '<p class="mplnote">'+(f===0?tr("Each one carries on from the last weight you did.","كل تمرين يكمّل من آخر وزن عملته.")
+        :f===N?tr("All of them start with empty boxes and no suggested weight.","كلهم يبدأوا بخانات فاضية ومن غير وزن مقترح.")
+        :tr(f+" start afresh, "+(N-f)+" carry on.",f+" يبدأ من جديد، و"+(N-f)+" يكمّل."))+'</p>'+
+      '<div class="pgb"><button class="go" onclick="GYM4.progGo(1)">'+tr("Yes, change it","أيوه، غيّره")+'</button><button onclick="GYM4.progGo(0)">'+tr("No, stay on this one","لأ، خليني على الحالي")+'</button></div>'+
+      '<p class="clab pgl">'+tr("Or choose for each one","أو اختار لكل تمرين")+'</p>'+
+      A.R.map(r=>{ const on=!!A.fr[r.k], h=r.d!==d?(d=r.d,'<h3 class="qh">'+esc(dayName(r.p))+' · <bdi>'+esc(r.p.label||"")+'</bdi></h3>'):"";
+        return h+'<div class="rowq"><span class="nm">'+esc(exName(r.e.n))+'<em>'+fmt(r.l.date)+' · '+sessTxt(r.e,r.l.s,r.l.id)+'</em></span>'+
+          '<button type="button" class="pgt'+(on?" on":"")+'" aria-pressed="'+on+'" onclick="GYM4.progTog(\''+r.k+'\')">'+(on?tr("Afresh","من جديد"):tr("Carry on","يكمّل"))+'</button></div>'; }).join(""));
+    w.classList.add("pga"); if(o){ w.style.animation="none"; w.querySelector(".fsbody").scrollTop=y; }
+  },
+  progAll(v){ if(!pgA) return; pgA.fr={}; if(+v) pgA.R.forEach(r=>{ pgA.fr[r.k]=1; }); API._pgShow(); },
+  progTog(k){ if(!pgA) return; if(pgA.fr[k]) delete pgA.fr[k]; else pgA.fr[k]=1; API._pgShow(); },
+  progGo(y){ const A=pgA; pgA=null; if(!A) return; closeAll(); if(+y) A.yes(A.fr); else if(A.no) A.no(); },
+  progBack(id,yes,fr){
     const g=progsOf().find(x=>x.id===id); if(!g||ACC.mode!=="owner"||Store.readonly) return;
-    if(!yes){ API.progAsk(g.n,()=>API.progBack(id,1),()=>API.progView(id)); return; }
-    progKeep(); progPut(g.program,g.n); save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+g.n);
+    if(!yes){ API.progAsk(g.n,g.program,f=>API.progBack(id,1,f),()=>API.progView(id)); return; }
+    const P=jcp(g.program), n=g.n;
+    progKeep(); progPut(P,n,fr); save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
   },
-  progStart(yes){
+  progStart(yes,fr,P){
     if(!nextWaits()||Store.readonly) return;
-    if(!yes){ API.progAsk(nextName(),()=>API.progStart(1),()=>API.progSheet()); return; }
-    const P=nextBuild(), n=nextName();
-    progKeep(); progPut(P,n); store.mig=store.mig||{}; store.mig.prog=Object.assign({},store.mig.prog,{[NEXT_ID]:1});
+    /* built once: a new exercise gets its id here, and the answers are about these */
+    P=P||nextBuild();
+    if(!yes){ API.progAsk(nextName(),P,f=>API.progStart(1,f,P),()=>API.progSheet()); return; }
+    const n=nextName();
+    progKeep(); progPut(P,n,fr); store.mig=store.mig||{}; store.mig.prog=Object.assign({},store.mig.prog,{[NEXT_ID]:1});
     save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
+  },
+  /* Edit: one exercise, at any time, and back again */
+  frSet(i,v){
+    const p=plan(), e=p&&p.ex[i]; if(!e||ACC.mode!=="owner"||Store.readonly) return;
+    if(+v){ if(!frOf(e)) e.fr=frDay(p.id,e); } else delete e.fr;
+    latCache={}; save(); render();
   },
   reset(btn){
     if(btn.dataset.armed==="1"){
@@ -9352,7 +9471,7 @@ const API={
          id that already carries numbers; and anything not in the original list
          goes to the bench with its history instead of disappearing. */
       const K=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
-      if(ACC.mode==="owner"){ progKeep(); store.progName=tr("Original program","البرنامج الأصلي"); store.progFrom=gymIso(); }
+      if(ACC.mode==="owner"){ progKeep(); store.progName=tr("Original program","البرنامج الأصلي"); store.progAt=progDay1(); store.progFrom=gymIso(); }
       const fresh=seed();
       const arch=Array.isArray(store.archive)?store.archive:[];
       fresh.forEach(np=>{
