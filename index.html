@@ -558,6 +558,9 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .pgc2{color:var(--muted);font-size:17px;line-height:1}
   #g4[dir=rtl] .pgc2{transform:scaleX(-1)}
   #g4 .pgseg{margin-top:8px}
+  #g4 .pgdel{display:block;margin:34px auto 6px;background:none;border:0;color:var(--muted);font-family:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;padding:10px 14px;cursor:pointer}
+  #g4 .pgb button:disabled{opacity:.6;cursor:default}
+  #g4 .pgc small+small{margin-top:4px}
   #g4 .drseg.pgseg button.on{background:rgba(76,220,214,.18);border-color:var(--aqua);color:var(--chalk)}
   #g4 .pgt{flex:none;min-width:84px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:9px 8px;font-family:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
   #g4 .pgt.on{border-color:var(--amber);color:var(--amber);background:rgba(236,176,83,.1)}
@@ -1524,7 +1527,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.11-4";
+const APP_V="2026.12.11-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4697,6 +4700,8 @@ const progSets=P=>(P||[]).reduce((a,p)=>a+(p.ex||[]).reduce((b,e)=>b+(+e.s||0),0
 const MON_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const MON_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function progMonth(d){ const x=new Date(d+"T12:00:00"); return tr("Program ","برنامج ")+(isAR()?MON_AR:MON_EN)[x.getMonth()]+" "+x.getFullYear(); }
+/* deleted ones wait here, newest first, and can come back */
+const progsGone=()=>Array.isArray(store.progsDel)?store.progsDel:[];
 function progFree(n,id){ let k=1, v=n; while(progsOf().some(g=>g.id!==id&&g.n===v)) v=n+" ("+(++k)+")"; return v; }
 /* no date kept yet: the first session on any of its days */
 function progSince(){
@@ -4715,7 +4720,7 @@ function progPer(g){
   return L.length?L:[[g.from||g.to,g.to]].filter(ok);
 }
 /* an exercise a kept program uses: its numbers belong to that program too */
-const inOldProg=(dayId,id)=>progsOf().some(g=>(g.program||[]).some(p=>p&&p.id===dayId&&(p.ex||[]).some(e=>e&&e.id===id)));
+const inOldProg=(dayId,id)=>progsOf().concat(progsGone()).some(g=>(g.program||[]).some(p=>p&&p.id===dayId&&(p.ex||[]).some(e=>e&&e.id===id)));
 /* what one of its exercises logged while he was on it, newest first. g: null = the one he is on */
 function progLogs(g,dayId,id){
   const P=g?progPer(g).slice():[]; if(!g||progSig(g.program)===progSig(store.program)) P.push([progOn(),"9"]);
@@ -4746,6 +4751,73 @@ function progRep(P){
     if(l) R.push({k:d+"/"+i,d:d,p:p,e:e,l:l});
   }));
   return R;
+}
+/* ---- programs from before the history was kept ----
+   The daily points in the account each hold the program of their day. Two days with
+   the same exercises are one program; the app's own renames do not make a new one. */
+const PG_REN={"shoulder press":"machine shoulder press","overhead press":"barbell overhead press","incline cable curl":"bayesian cable curl"};
+const progNames=P=>(P||[]).reduce((a,p)=>a.concat((p.ex||[]).filter(e=>e&&!SIM_NO[exKey(e.n)]).map(e=>{ const k=exKey(e.n); return {k:p.id+"|"+e.id+"|"+(PG_REN[k]||k),n:e.n}; })),[]);
+const progCore=P=>progNames(P).map(x=>x.k).sort().join("\n");
+/* the first day of it: back through the sessions after lim, as long as all they hold is in it */
+function progBackTo(P,d,lim){
+  const has={}; (P||[]).forEach(p=>(p.ex||[]).forEach(e=>{ has[p.id+"|"+e.id]=1; }));
+  const S=[]; Object.keys(store.days||{}).forEach(k=>(((store.days[k]||{}).sessions)||[]).forEach(s=>{ if(s&&s.date<d&&s.date>lim&&sessHas(s)) S.push({k:k,s:s}); }));
+  S.sort((a,b)=>a.s.date<b.s.date?1:-1);
+  for(const x of S){ if(!Object.keys(x.s.ex).every(id=>!(x.s.ex[id]||[]).some(filled)||has[x.k+"|"+id])) break; d=x.s.date; }
+  return d;
+}
+/* a program read from elsewhere, cleaned like everything that is loaded */
+function progClean(L){ const s=store; try{ store={progs:jcp(L)}; cleanStore(); return store.progs||[]; } finally{ store=s; } }
+/* pts: [{d,o}] the points, o a whole log. Newest first, without the ones he has.
+   run: the stretches of days a program was the one he was on */
+function progFromPts(pts){
+  const M=new Map(), K=new Map(), mine=new Set(progsOf().map(g=>progCore(g.program)).concat([progCore(store.program)])); let last="";
+  pts.slice().sort((a,b)=>a.d<b.d?-1:1).forEach(x=>{
+    const P=Array.isArray(x.o.program)?x.o.program.filter(p=>p&&Array.isArray(p.ex)&&p.ex.length):[]; if(!P.length) return;
+    const c=progCore(P), g=M.get(c);
+    if(!g) M.set(c,{run:[[x.d,x.d]],program:P}); else{ g.program=P; if(last===c) g.run[g.run.length-1][1]=x.d; else g.run.push([x.d,x.d]); }
+    last=c;
+    (Array.isArray(x.o.progs)?x.o.progs:[]).forEach(q=>{ if(q&&Array.isArray(q.program)&&q.program.length&&ISO_RE.test(q.to||"")) K.set(progCore(q.program),q); });
+  });
+  /* one ends before the next begins */
+  const ends=progsOf().reduce((a,g)=>a.concat(progPer(g).map(x=>x[1])),[]); M.forEach(g=>g.run.forEach(x=>ends.push(x[1])));
+  const at=ISO_RE.test(store.progAt||"")?store.progAt:"", L=[];
+  K.forEach((q,c)=>{ if(!mine.has(c)) L.push({n:q.n?String(q.n):"",per:progPer(q),from:ISO_RE.test(q.from||"")?q.from:q.to,to:q.to,program:q.program}); });
+  M.forEach((g,c)=>{
+    if(mine.has(c)||K.has(c)) return;
+    const R=g.run, a=R[0], z=R[R.length-1];
+    if(at&&z[1]>=at&&z[0]<at) z[1]=isoPlus(at,-1);
+    a[0]=progBackTo(g.program,a[0],ends.reduce((m,d)=>d<a[0]&&d>m?d:m,""));
+    L.push({n:"",per:R,from:a[0],to:z[1],program:g.program});
+  });
+  return progClean(L.map(g=>({id:uid(),n:g.n||progMonth(g.to),from:g.from,to:g.to,per:g.per,
+      program:g.program.filter(Boolean).map(p=>{ const q=jcp(p); delete q.bench; q.ex=(Array.isArray(q.ex)?q.ex:[]).filter(Boolean); q.ex.forEach(e=>{ delete e.st; delete e.fr; }); return q; })})))
+    .sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:0);
+}
+let pgF=null;                 /* what the search found */
+/* ---- his first program, 16 Oct 2026, as the first version of the app had it:
+   id, name, sets, reps, rest, muscle, part. Added to his history once. */
+const FIRST_ID="first1", FIRSTP=[
+ ["sun","Sunday","Sun","Push",[["sun-0","Flat Chest Press (Smith)",4,"6-10",120,"chest","mid"],["sun-1","Incline Chest Press",3,"8-12",90,"chest","upper"],["sun-o1","Preacher Curl",3,"10-12",60,"biceps","short"],["sun-3","Shoulder Press",3,"8-12",90,"delts","front"],
+  ["sun-m1","Overhead Rope Extension",3,"10-12",60,"triceps","long"],["sun-2","Cable / Machine Fly",3,"12-15",60,"chest","mid"],["sun-4","DB Side Lateral",3,"12-20",60,"delts","side"],["sun-5","Triceps Cable Pushdown",3,"10-15",60,"triceps","short"]]],
+ ["tue","Tuesday","Tue","Legs",[["tue-1","Narrow Hack Squat",4,"8-12",120,"quads","general"],["tue-0","Romanian Deadlift",4,"8-10",120,"hams","stretch"],["tue-3","Leg Extension",3,"12-15",60,"quads","short"],["tue-2","Leg Curl",4,"10-15",60,"hams","short"],
+  ["tue-4","hip adduction",3,"12-15",60,"quads","adduction"],["tue-5","Calf Raise",4,"12-20",45,"calves","general"],["tue-6","Abdominal Machine",4,"12-15",45,"abs","upper"]]],
+ ["wed","Wednesday","Wed","Pull",[["wed-0","Wide Grip Pull-up / Lat Pulldown",4,"6-10",120,"back","width"],["wed-1","Chest-Supported Row",4,"8-12",90,"back","thickness"],["wed-2","Neutral Grip Lat Pulldown",3,"8-12",90,"back","width"],["wed-5","Cable Curl",3,"8-12",60,"biceps","mid"],
+  ["wed-3","Straight-Arm Pulldown",3,"12-15",60,"back","width"],["wed-m1","Hammer Curl",3,"10-12",60,"biceps","mid"],["wed-4","Cable Face Pull",3,"15-20",60,"delts","rear"]]],
+ ["fri","Friday","Fri","Upper",[["fri-0","Incline Press (DB)",3,"8-12",90,"chest","upper"],["fri-2","Close Grip Cable Row",3,"10-12",75,"back","thickness"],["fri-6","Incline DB Curl",3,"10-12",60,"biceps","stretch"],["fri-1","Dips (Machine)",3,"8-12",90,"chest","lower"],
+  ["fri-7","Overhead Cable Triceps",3,"10-12",60,"triceps","long"],["fri-5","DB Side Laterals",4,"12-20",45,"delts","side"],["fri-4","Rear Delt Fly",3,"15-20",45,"delts","rear"],["fri-8","One-Arm Cable Pushdown",3,"12-15",45,"triceps","short"],["fri-3","Shrugs",4,"12-15",60,"traps","general"]]]];
+function progFirst(){
+  store.mig=store.mig||{};
+  if(ACC.mode!=="owner"||Store.readonly||store.mig.first1) return;
+  /* only on the log it belongs to */
+  if(!(((store.days||{}).fri||{}).sessions||[]).some(s=>s&&s.date==="2026-10-16")) return;
+  store.mig.first1=1;
+  if(!progsOf().concat(progsGone()).some(g=>g.id===FIRST_ID)){
+    store.progs=progsOf();
+    store.progs.push({id:FIRST_ID,n:progFree(tr("First program · October 2026","أول برنامج · أكتوبر 2026")),from:"2026-10-16",to:"2026-11-08",per:[["2026-10-16","2026-11-08"]],
+      program:FIRSTP.map(D=>({id:D[0],day:D[1],short:D[2],label:D[3],wd:WD0[D[0]],ex:D[4].map(x=>({id:x[0],n:x[1],s:x[2],r:x[3],rest:x[4],why:"",m:x[5],h:x[6]}))}))});
+  }
+  save();
 }
 let pgA=null;                 /* the change he is being asked about */
 /* P takes the place of the program. Nothing logged is touched. fr: the ones that
@@ -6591,8 +6663,9 @@ function cleanStore(){
   });
   (Array.isArray(store.lib)?store.lib:[]).forEach(x=>fix(x));
   (Array.isArray(store.combo)?store.combo:[]).forEach(x=>fix(x));
-  if(store.progs!==undefined) store.progs=(Array.isArray(store.progs)?store.progs:[]).filter(g=>g&&typeof g==="object"&&Array.isArray(g.program)&&g.program.length);
-  (store.progs||[]).forEach(g=>{ fix(g);
+  ["progs","progsDel"].forEach(k=>{ if(store[k]!==undefined) store[k]=(Array.isArray(store[k])?store[k]:[]).filter(g=>g&&typeof g==="object"&&Array.isArray(g.program)&&g.program.length); });
+  (store.progs||[]).concat(store.progsDel||[]).forEach(g=>{ fix(g);
+    if(!ISO_RE.test(g.to||"")) g.to=ISO_RE.test(g.from||"")?g.from:gymIso(); if(!ISO_RE.test(g.from||"")) g.from=g.to;
     g.program=g.program.filter(p=>p&&typeof p==="object"); g.program.forEach(p=>{ fix(p); p.ex=(Array.isArray(p.ex)?p.ex:[]).filter(e=>e&&typeof e==="object"); p.ex.forEach(e=>fix(e)); }); });
   /* a supplement's ticks are filed under its id, so they follow it */
   (Array.isArray(store.supps)?store.supps:[]).forEach(x=>fix(x,(old,nw)=>{
@@ -7105,7 +7178,7 @@ function mergeIn(d){
   if(Array.isArray(d.progs)) d.progs.forEach(g=>{
     if(!g||!g.id||!Array.isArray(g.program)||!g.program.length) return;
     store.progs=Array.isArray(store.progs)?store.progs:[];
-    if(!store.progs.some(x=>x.id===g.id)) store.progs.push(clone(g));
+    if(!store.progs.concat(progsGone()).some(x=>x.id===g.id)) store.progs.push(clone(g));
   });
   if(Array.isArray(d.pins)&&!pinsOf().length&&d.pins.length){
     store.pins=clone(d.pins);
@@ -9360,7 +9433,7 @@ const API={
   /* ---- program history ---- */
   progSheet(){
     if(ACC.mode!=="owner") return;
-    closeAll();
+    closeAll(); progFirst();
     const L=progsOf().slice().sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:0), P=store.program;
     fsheet(tr("Program history","سجل البرامج"),tr("The programs you trained on before. Look at any of them, or go back to it.","البرامج اللي اتمرنت عليها قبل كده. تقدر تشوف أي واحد أو ترجّعه."),'',
       '<div class="pgc"><small>'+tr("You are on","اللي شغال عليه دلوقتي")+'</small><b>'+esc(store.progName||tr("My program","برنامجي"))+'</b><small>'+progInfo(P)+' · '+tr("since ","من ")+fmt(progSince())+'</small>'+
@@ -9370,7 +9443,53 @@ const API={
       '<p class="clab pgl">'+tr("Before","القديم")+'</p>'+
       (L.length?L.map(g=>'<button class="benchrow" onclick="GYM4.progView(\''+g.id+'\')"><span class="bt"><b>'+esc(g.n)+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
           '<span class="bgo">'+tr("Open","افتح")+'</span></button>').join("")
-        :'<p class="fnone">'+tr("Nothing here yet. When you change the whole program, the old one is kept here by itself.","لسه مفيش حاجة. لما تغيّر البرنامج كله، القديم بيتحفظ هنا لوحده.")+'</p>'));
+        :'<p class="fnone">'+tr("Nothing here yet. When you change the whole program, the old one is kept here by itself.","لسه مفيش حاجة. لما تغيّر البرنامج كله، القديم بيتحفظ هنا لوحده.")+'</p>')+
+      (Store.cloud&&!Store.readonly?'<button class="fpin" onclick="GYM4.progFind()">'+tr("Find my older programs","دوّر على برامجي القديمة")+'</button>':'')+
+      (progsGone().length?'<p class="clab pgl">'+tr("Deleted","اتمسح")+'</p>'+progsGone().map(g=>'<div class="benchrow plain"><span class="bt"><b>'+esc(g.n)+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
+          '<button class="bgo" onclick="GYM4.progUndel(\''+g.id+'\')">'+tr("Bring back","رجّعه")+'</button></div>').join(""):''));
+  },
+  /* reads the daily points, only when he asks */
+  async progFind(){
+    if(ACC.mode!=="owner"||Store.readonly) return;
+    closeAll();
+    const w=fsheet(tr("My older programs","برامجي القديمة"),tr("From the daily copies in your account, the last 30 days.","من النسخ اليومية اللي في حسابك، آخر 30 يوم."),'','<p class="fnone" id="g4pf">'+tr("Looking…","بيدوّر…")+'</p>');
+    const m=w.querySelector("#g4pf"), on=()=>document.body.contains(w), bad=()=>{ if(on()) m.textContent=tr("Could not read the daily copies. Check your internet and try again.","معرفتش أقرا النسخ اليومية. اتأكد من النت وجرّب تاني."); };
+    if(!Store.cloud||!window.FB||!window.FB.snapGet){ bad(); return; }
+    let D=Array.isArray(store.snapIdx)?store.snapIdx.slice():[];
+    if(!D.length) try{ D=(await window.FB.snapList()).map(x=>x.d); }catch(e){}
+    D=D.filter(d=>ISO_RE.test(d)).sort().reverse();
+    const pts=[]; let done=0;
+    for(let i=0;i<D.length&&on();i+=5){
+      (await Promise.all(D.slice(i,i+5).map(d=>Promise.race([window.FB.snapGet(d),new Promise(r=>setTimeout(()=>r(null),15000))]).catch(()=>null).then(v=>{
+        done++; if(on()) m.textContent=tr("Looking… "+done+" of "+D.length,"بيدوّر… "+done+" من "+D.length);
+        let o=null; try{ o=v&&v.s?JSON.parse(v.s):null; }catch(e){} return jObj(o)?{d:d,o:o}:null; })))).forEach(x=>{ if(x) pts.push(x); });
+    }
+    if(!on()) return;
+    if(!pts.length){ bad(); return; }
+    pgF=progFromPts(pts); API._pfShow(D.length-pts.length);
+  },
+  _pfShow(miss){
+    const o=document.querySelector("#g4 .fsheet.pgf .fsbody"), y=o?o.scrollTop:0, L=pgF||[]; closeAll();
+    const w=fsheet(tr("My older programs","برامجي القديمة"),tr("Add the ones you want to Program history. The one you are on does not change.","ضيف اللي انت عايزه لسجل البرامج. برنامجك الحالي مش هيتغيّر."),'',
+      (L.length?L.map((g,i)=>{ const nx=i?L[i-1].program:store.program, A=progNames(g.program), N=progNames(nx), ak={}, nk={}; A.forEach(x=>{ ak[x.k]=1; }); N.forEach(x=>{ nk[x.k]=1; });
+        /* against the one that came after it: only when they are close */
+        const own=A.filter(x=>!nk[x.k]).map(x=>esc(exName(x.n))), gone=N.filter(x=>!ak[x.k]).map(x=>esc(exName(x.n)));
+        return '<div class="pgc'+(i===0?' new':'')+'">'+(i===0?'<small>'+tr("The last one before this","آخر واحد قبل الحالي")+'</small>':'')+'<b>'+esc(g.n)+'</b><small>'+tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</small>'+
+          (i&&own.length+gone.length&&own.length<=6?'<small>'+(own.length?tr("Had: ","كان فيه: ")+own.join(tr(", ","، ")):tr("Without: ","من غير: ")+gone.slice(0,6).join(tr(", ","، ")))+'</small>':'')+
+          '<div class="pgb"><button onclick="GYM4.progPeek('+i+')">'+tr("See it","شوفه")+'</button>'+(g.added?'<button disabled>'+tr("Added ✓","اتضاف ✓")+'</button>':'<button class="go" onclick="GYM4.progAdd('+i+')">'+tr("Add it","ضيفه")+'</button>')+'</div></div>'; }).join("")
+        :'<p class="fnone">'+tr("Nothing new: every program in the daily copies is already in your history.","مفيش جديد: كل البرامج اللي في النسخ اليومية موجودة في سجلك.")+'</p>')+
+      (miss?'<p class="mplnote">'+tr(miss+" daily copies could not be read.",miss+" نسخة يومية متقرتش.")+'</p>':'')+
+      '<button class="fpin" onclick="GYM4.progSheet()">'+tr("Program history","سجل البرامج")+'</button>');
+    w.classList.add("pgf"); if(o){ w.style.animation="none"; w.querySelector(".fsbody").scrollTop=y; }
+  },
+  progPeek(i){ const g=(pgF||[])[i]; if(g) fsheet(esc(g.n),tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program),'',progDays(g.program)); },
+  progAdd(i){
+    const g=(pgF||[])[i]; if(!g||g.added||ACC.mode!=="owner"||Store.readonly) return;
+    const c=jcp(g); c.n=progFree(c.n); store.progs=progsOf(); store.progs.push(c); g.added=1; g.n=c.n; save(); API._pfShow(0); note(tr("Added: ","اتضاف: ")+c.n);
+  },
+  progUndel(id){
+    const g=progsGone().find(x=>x.id===id); if(!g||ACC.mode!=="owner"||Store.readonly) return;
+    store.progsDel=progsGone().filter(x=>x.id!==id); g.n=progFree(g.n,id); store.progs=progsOf().filter(x=>x.id!==id).concat([g]); save(); API.progSheet(); note(tr("Back in the history: ","رجع للسجل: ")+g.n);
   },
   progView(k){
     if(ACC.mode!=="owner") return;
@@ -9382,9 +9501,10 @@ const API={
       (g?'<input class="pgn" type="text" maxlength="60" value="'+esc(g.n)+'" aria-label="'+tr("Name","الاسم")+'" onchange="GYM4.progName(\''+g.id+'\',this.value)">':'')+
       (k==="new"?'':'<p class="mplnote">'+tr("Tap an exercise to see the numbers you logged on this program.","دوس على أي تمرين تشوف الأرقام اللي سجلتها وقت البرنامج ده.")+'</p>')+
       progDays(P,k==="new"?"":k)+
-      '<div class="pgb">'+(g?'<button class="go" onclick="GYM4.progBack(\''+g.id+'\')">'+tr("Go back to it","رجّعه مكان الحالي")+'</button><button class="del" onclick="GYM4.progDel(\''+g.id+'\')">'+tr("Delete","امسحه")+'</button>'
+      '<div class="pgb">'+(g?'<button class="go" onclick="GYM4.progBack(\''+g.id+'\')">'+tr("Go back to it","رجّعه مكان الحالي")+'</button>'
         :k==="new"?'<button class="go" onclick="GYM4.progStart()">'+tr("Start it","ابدأ بيه")+'</button>':'')+
-      '<button onclick="GYM4.progSheet()">'+tr("All programs","كل البرامج")+'</button></div>');
+      '<button onclick="GYM4.progSheet()">'+tr("All programs","كل البرامج")+'</button></div>'+
+      (g?'<button class="pgdel" onclick="GYM4.progDel(\''+g.id+'\')">'+tr("Delete it from the history","امسحه من السجل")+'</button>':''));
   },
   progSave(){
     if(ACC.mode!=="owner"||Store.readonly) return;
@@ -9398,9 +9518,9 @@ const API={
   },
   progDel(id,yes){
     const g=progsOf().find(x=>x.id===id); if(!g||ACC.mode!=="owner"||Store.readonly) return;
-    if(!yes){ closeAll(); askSure(tr("<b>"+esc(g.n)+"</b> leaves the history for good. Your logged weights stay.","<b>"+esc(g.n)+"</b> هيتشال من السجل خالص. أوزانك المتسجلة مش هتتأثر."),()=>API.progDel(id,1),()=>API.progView(id),
+    if(!yes){ closeAll(); askSure(tr("<b>"+esc(g.n)+"</b> moves to Deleted, at the bottom of Program history, and you can bring it back from there. Your logged weights stay.","<b>"+esc(g.n)+"</b> هينزل تحت في \"اتمسح\" آخر صفحة سجل البرامج، وتقدر ترجّعه من هناك. أوزانك المتسجلة مش هتتأثر."),()=>API.progDel(id,1),()=>API.progView(id),
       [tr("Delete this program?","تمسح البرنامج ده؟"),tr("No, keep it","لأ، سيبه"),tr("Yes, delete it","أيوه، امسحه")]); return; }
-    store.progs=progsOf().filter(x=>x.id!==id); save(); API.progSheet(); note(tr("Deleted","اتمسح"));
+    store.progs=progsOf().filter(x=>x.id!==id); store.progsDel=[g].concat(progsGone().filter(x=>x.id!==id)).slice(0,12); save(); API.progSheet(); note(tr("Deleted: ","اتمسح: ")+g.n,()=>API.progUndel(id));
   },
   /* everything an exercise logged on one program */
   progLog(k,dayId,id){
