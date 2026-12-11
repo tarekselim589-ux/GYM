@@ -1489,6 +1489,15 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
     border:1px solid var(--line);color:var(--muted);font-size:15px;font-family:inherit;cursor:pointer}
   #g4 .mpltg.w.on{background:var(--aqua);border-color:var(--aqua);color:#0A3B39;font-weight:800}
   #g4 .fillno{color:var(--amber);font-weight:600}
+  #g4 .mplw.x{color:var(--amber)}
+  #g4 .fillcnt{display:flex;align-items:center;gap:6px;margin:6px 0 8px}
+  #g4 .fillcnt span{flex:1;min-width:0;color:var(--muted);font-size:12.5px}
+  #g4 .fillcnt button{width:36px;height:34px;flex:none;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  #g4 .fillcnt button.on{background:var(--aqua);border-color:var(--aqua);color:#0A3B39}
+  #g4 .mplmh{display:flex;align-items:center;gap:8px;padding:10px 0 6px;border-top:1px solid var(--line)}
+  #g4 .mplmh b{font-size:13.5px;color:var(--aqua);white-space:nowrap}
+  #g4 .mplmh span{flex:1;min-width:0;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  #g4 .mplmh span i{font-style:normal;color:var(--amber)}
   #g4 .fillchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
   #g4 .fillchips button{background:var(--surface-2);border:1px solid var(--aqua);color:var(--chalk);border-radius:16px;padding:5px 10px;font-family:inherit;font-size:12.5px;cursor:pointer}
   #g4 .fillchips button i{font-style:normal;color:var(--muted);margin-inline-start:4px}
@@ -1506,7 +1515,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.11-1";
+const APP_V="2026.12.11-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -10419,7 +10428,7 @@ const MPL_HEALTH=()=>'<div class="mplwarn">'+tr("This is a general suggestion fr
    He logs what he will eat today; this says what is left to today's target and
    how to close it: change the amounts he wrote, add foods he usually eats, or
    both. It only suggests: nothing in his day is changed. */
-let fillOut=[];               /* foods the "another idea" button has already shown */
+let fillOut=[];               /* main foods the "change all" button has already shown */
 /* a meal out and sweets are his to choose: never suggested, never resized */
 const fillMeal=x=>{ const c=fcatOf(x); return c!=="Other"&&c!=="Snacks"; };
 const fillSq=v=>v*v;
@@ -10478,17 +10487,6 @@ function fillPicks(){
   fillPick.ids=fillPick.ids.filter(id=>!!foodById(id)||comboOf().some(c=>c&&c.id===id));
   return fillPick.ids;
 }
-/* a pick already in his day only gets what is left up to a normal portion, and says "more" */
-function fillPickVars(ids,rows){
-  return ids.map(id=>{ const x=foodById(id);
-    if(x){ if(!(+x.k>0)) return null;
-      const v=fillFoodVar(x), had=rows.filter(r=>r.n===x.n&&r.u===x.u).reduce((a,r)=>a+(+r.q||0),0);
-      if(!had) return v;
-      const hi=v.vals[v.vals.length-1]-had, lo=v.vals.length>1?v.vals[1]:v.step;
-      if(hi<lo) return null;
-      v.vals=v.vals.filter(q=>q===0||q<=hi+1e-9); v.had=had; return v; }
-    const c=comboOf().find(z=>z&&z.id===id); return fillComboOk(c)?fillComboVar(c):null; }).filter(Boolean);
-}
 /* a few moves at a time: each round takes the one change (or addition) that
    brings the day closest, then the chosen ones are tuned together */
 function fillSearch(G,rows,V,maxMoves){
@@ -10507,40 +10505,228 @@ function fillSearch(G,rows,V,maxMoves){
   }
   return {moves:Array.from(moved).filter(v=>v.q!==v.q0),total:Object.assign({},t)};
 }
+/* ---- what is left, split into meals ----
+   The foods to add are not one long list but plates he can sit down to: a
+   protein with one kind of starch, a combo, a dish, or a light drink with fruit.
+   Each meal aims at its share of what is left, then the amounts of all of them
+   are tuned together so the day lands on the target. */
+let fillCnt=0;                /* how many meals he asked for; 0 = the app decides */
+let fillMl=null;              /* the meals on the screen, kept while one of them is changed */
+const fillAuto=k=>Math.max(1,Math.min(5,Math.ceil((k-150)/700)));
+const FILL_BIG=1000;          /* past this a meal is a lot to sit down to */
+const fillPlus=(a,b,s)=>{ ["k","p","f","b"].forEach(m=>{ a[m]+=(s==null?1:s)*b[m]; }); return a; };
+function fillRole(x){
+  const c=fcatOf(x), k=Math.max(1,+x.k||0), p=(+x.p||0)*4/k, b=(+x.b||0)*4/k;
+  if(x.u==="pc"&&(c==="Protein"||c==="Carbs")&&(Math.max(p,b)>0.9||/سكوب|scoop|whey/i.test(x.n))) return "powder";
+  if(x.u==="ml") return "drink";
+  if(c==="Protein") return "main";
+  if(c==="Carbs") return x.u==="g"&&k>=300&&(+x.f||0)<10?"cereal":"carb";
+  if(c==="Dairy") return p>=0.4||k>=110?"spread":"side";
+  if(c==="Dishes") return x.u==="pc"||k>=100?"dish":"side";
+  if(c==="Fruit & veg") return b>0.7&&k>=40?"fruit":"side";
+  if(c==="Nuts & fats") return "side";
+  return x.u==="pc"&&k>=250?"dish":"side";      /* a meal out or a sweet, only when he ticked it */
+}
+/* a food as a meal would hold it: whole tens of grams, and a plate, not a tray */
+function fillMealVar(x,own){
+  const v=fillFoodVar(x), U=(MPL_US||{})[x.n], r=fillRole(x);
+  v.role=r; v.c=U?U.c:0; v.own=own;
+  let hi=v.vals[v.vals.length-1]; const lo=v.vals.length>1?v.vals[1]:v.step;
+  if(x.u==="g"&&r!=="side"&&r!=="spread"){ const us=U&&U.c>=2?U.med:0; hi=Math.min(hi,Math.max(us,r==="main"?250:r==="carb"?350:r==="cereal"?100:400)); v.step=10; }
+  if(r==="side"&&x.u==="g"&&fcatOf(x)!=="Nuts & fats") hi=Math.min(hi,200);
+  if(r==="fruit") hi=Math.min(hi,x.u==="pc"?Math.max(2,(x.k<50?4:2)):250);
+  if(r==="spread") hi=Math.min(hi,x.u==="pc"?3:(+x.k||0)>=200?40:200);
+  v.vals=fillVals(Math.min(lo,hi),hi,v.step).filter(q=>q>0);
+  if(x.u==="g"&&v.step===10) v.vals=Array.from(new Set(v.vals.map(q=>Math.round(q/10)*10))).filter(q=>q>0);
+  v.use=q=>U&&U.c>=2?0.3*fillSq((q-U.med)/Math.max(U.med*0.5,v.step)):0;
+  return v;
+}
+function fillMealCombo(c,own){
+  const v=fillComboVar(c); v.role="combo"; v.vals=[1]; v.use=()=>0; v.c=6; v.own=own;
+  v.wet=c.rows.some(r=>r.u==="ml"); return v;
+}
+/* the foods a meal can be made of, by the part they play, most eaten first */
+function fillPool(list){
+  const P={main:[],carb:[],cereal:[],drink:[],powder:[],spread:[],fruit:[],side:[],dish:[],combo:[]}, seen=new Set();
+  list.forEach(v=>{ if(seen.has(v.id)) return; seen.add(v.id); P[v.role].push(v); });
+  const cap={main:14,carb:10,cereal:3,drink:5,powder:4,spread:5,fruit:6,side:8,dish:8,combo:10};
+  Object.keys(P).forEach(r=>{ P[r].sort((a,b)=>(b.own?1:0)-(a.own?1:0)||b.c-a.c); if(!P[r].some(v=>v.own)) P[r]=P[r].slice(0,cap[r]); else P[r]=P[r].slice(0,Math.max(cap[r],P[r].filter(v=>v.own).length)); });
+  return P;
+}
+/* how far one meal is from its share */
+function fillMealE(m,T){
+  let e=fillSq((m.k-T.k)/(0.08*Math.max(250,T.k)));
+  e+=m.p<T.p?fillSq((T.p-m.p)/7):m.p>T.p*1.5+10?fillSq((m.p-T.p*1.5-10)/12):0;
+  e+=m.f>T.f+4?fillSq((m.f-T.f-4)/5):0.4*fillSq((m.f-T.f)/12);
+  return e+0.7*fillSq((m.b-T.b)/35);
+}
+const fillMealSum=m=>m.items.reduce((a,i)=>fillPlus(a,i.v.unit,i.q),{k:0,p:0,f:0,b:0});
+const fillSig=m=>m.items.map(i=>i.v.id).sort().join("|");
+/* the best meal for one share. used: how many meals already hold each food;
+   ban: meals not to show again; noMain: foods the next idea should not lead with */
+function fillOneMeal(P,T,used,ban,noMain,pairs){
+  const tune=vs=>{
+    const it=vs.map(v=>({v:v,q:v.vals[Math.floor(v.vals.length/2)]})), m=fillMealSum({items:it});
+    const one=i=>{ let bq=i.q, bj=Infinity; const b0=i.q;
+      i.v.vals.forEach(q=>{ fillPlus(m,i.v.unit,q-i.q); i.q=q; const j=fillMealE(m,T)+i.v.use(q); if(j<bj-1e-9){ bj=j; bq=q; } });
+      fillPlus(m,i.v.unit,bq-i.q); i.q=bq; return Math.abs(bq-b0)>1e-9; };
+    for(let r=0;r<4;r++){ let ch=false; it.forEach(i=>{ if(one(i)) ch=true; }); if(!ch) break; }
+    let c=fillMealE(m,T);
+    it.forEach(i=>{ const n=used[i.v.id]||0, r=i.v.role;
+      c+=i.v.use(i.q)+0.25+0.5*(1-Math.min(1,i.v.c/6))+(i.v.own===false?2:0)+(n?(r==="main"?1:r==="combo"||r==="powder"?2.5:r==="dish"?2:0.8)*n:0); });
+    if(vs.length>1&&pairs&&pairs.has(vs[0].id+"|"+vs[1].id)) c+=1.5;
+    return {items:it,m:m,c:c};
+  };
+  const free=v=>(used[v.id]||0)<(v.role==="powder"||v.role==="combo"?1:2);
+  const A={}; Object.keys(P).forEach(r=>{ A[r]=P[r].filter(free); });
+  const lead=L=>L.filter(v=>!noMain||!noMain.has(v.id));
+  const out=[], add=(vs,x)=>{ if(new Set(vs.map(v=>v.id)).size<vs.length) return null; const o=tune(vs); o.c+=x||0; if(!(ban&&ban.has(fillSig(o)))) out.push(o); return o; };
+  const bread=v=>v.role==="carb"&&v.u==="pc";
+  /* a plate: the starch comes first, then whatever still closes the gap beside it */
+  const base=[];
+  lead(A.main).forEach(a=>A.carb.forEach(b=>base.push({vs:[a,b],o:add([a,b])})));
+  A.carb.filter(bread).forEach(b=>lead(A.spread).forEach(a=>base.push({vs:[a,b],o:add([a,b])})));
+  base.filter(x=>x.o).sort((x,y)=>x.o.c-y.o.c).slice(0,24).forEach(x=>{
+    A.fruit.concat(A.side).forEach(s=>add(x.vs.concat([s])));
+    if(bread(x.vs[1])) A.spread.concat(A.drink).forEach(s=>add(x.vs.concat([s])));
+  });
+  /* his own combos, as they are */
+  lead(A.combo).forEach(a=>{ add([a]); A.fruit.concat(a.wet?[]:A.drink,A.side).forEach(s=>add([a,s])); });
+  lead(A.dish).forEach(a=>{ add([a]); A.side.concat(A.fruit).forEach(s=>add([a,s])); });
+  /* something light */
+  const sweet=A.fruit.concat(A.cereal);
+  lead(A.drink).forEach(a=>{ sweet.forEach(s=>add([a,s],0.5));
+    A.powder.forEach(p=>{ add([a,p],0.5); sweet.forEach(s=>add([a,p,s],0.5)); }); });
+  lead(A.powder).forEach(p=>A.fruit.forEach(s=>add([p,s],1)));
+  /* a thing on its own: little is left, or it is all he has */
+  ["main","carb","powder","drink","fruit","side","spread","cereal"].forEach(r=>lead(A[r]).forEach(a=>{ add([a],r==="carb"||r==="cereal"?6:1.2);
+    if(r==="main") A.side.concat(A.fruit).forEach(s=>add([a,s],1.2)); }));
+  out.sort((a,b)=>a.c-b.c);
+  return out;
+}
+/* a plate of one plain thing: only when there is nothing better */
+const fillOdd=m=>m.items.length===1&&["carb","cereal","side","fruit","spread"].indexOf(m.items[0].v.role)>=0;
+const fillMealUsed=ms=>{ const u={}, p=new Set(); ms.forEach(m=>{ m.items.forEach(i=>{ u[i.v.id]=(u[i.v.id]||0)+1; }); if(m.items.length>1) p.add(m.items[0].v.id+"|"+m.items[1].v.id); }); return {u:u,p:p}; };
+/* the amounts of all the meals (or only the one given), tuned to the whole day */
+function fillTune(ms,t0,G,only){
+  const S=ms.map(fillMealSum), t=Object.assign({},t0); S.forEach(s=>fillPlus(t,s));
+  const avg=S.reduce((a,s)=>a+s.k,0)/Math.max(1,ms.length);
+  const J=()=>fillE(t,G)+S.reduce((a,s)=>a+0.6*fillSq((s.k-avg)/(0.35*Math.max(200,avg)))+(s.k>FILL_BIG?fillSq((s.k-FILL_BIG)/80):0),0);
+  for(let r=0;r<5;r++){ let ch=false;
+    ms.forEach((m,mi)=>{ if(only!=null&&only!==mi) return; m.items.forEach(i=>{
+      let bq=i.q, bj=J()+i.v.use(i.q); const q0=i.q;
+      i.v.vals.forEach(q=>{ const d=q-i.q; fillPlus(t,i.v.unit,d); fillPlus(S[mi],i.v.unit,d); i.q=q; const j=J()+i.v.use(q); if(j<bj-1e-9){ bj=j; bq=q; } });
+      const d=bq-i.q; fillPlus(t,i.v.unit,d); fillPlus(S[mi],i.v.unit,d); i.q=bq; if(Math.abs(bq-q0)>1e-9) ch=true; }); });
+    if(!ch) break; }
+  ms.forEach((m,i)=>{ m.s=S[i]; });
+  return {t:t,j:J()};
+}
+function fillShare(G,t,n){
+  const o={k:Math.min(FILL_BIG+50,Math.max(60,(G.k-t.k)/n)),p:Math.max(0,(G.p-t.p)/n),f:Math.max(2,(G.f-t.f)/n),b:Math.max(0,(G.b-t.b)/n)};
+  return o;
+}
+/* n meals from this pool; a few different first meals are tried and the best day wins */
+function fillMeals(P,t0,G,n,noMain){
+  let best=null;
+  const e0=fillE(t0,G), first=fillOneMeal(P,fillShare(G,t0,n),{},null,noMain,null), seen=new Set(), starts=[];
+  first.forEach(o=>{ const k=o.items[0].v.id; if(starts.length<5&&!seen.has(k)){ seen.add(k); starts.push(o); } });
+  starts.forEach(s=>{
+    const ms=[{items:s.items.map(i=>({v:i.v,q:i.q}))}]; let c=s.c; const t=fillPlus(Object.assign({},t0),s.m);
+    for(let i=1;i<n;i++){
+      if(G.k-t.k<90) break;
+      const U=fillMealUsed(ms), o=fillOneMeal(P,fillShare(G,t,n-i),U.u,null,noMain,U.p)[0];
+      if(!o) break;
+      ms.push({items:o.items.map(x=>({v:x.v,q:x.q}))}); c+=o.c; fillPlus(t,o.m);
+    }
+    let r=fillTune(ms,t0,G), ok=mplOk(r.t,G);
+    /* a bite is not a meal */
+    if(ms.length>1&&ms.some(m=>m.s.k<120)){ const m2=ms.filter(m=>m.s.k>=120), r2=m2.length?fillTune(m2,t0,G):null;
+      if(r2&&(mplOk(r2.t,G)||!ok)){ ms.length=0; m2.forEach(m=>ms.push(m)); r=r2; ok=mplOk(r.t,G); } else fillTune(ms,t0,G); }
+    const j=r.j+0.25*c, rk=(ok?2:0)+(ms.some(fillOdd)?0:1);
+    if(!best||rk>best.rk||(rk===best.rk&&j<best.j)) best={ms:ms,total:r.t,ok:ok,j:j,rk:rk};
+  });
+  /* it must leave the day closer than it was */
+  if(!best||fillE(best.total,G)>=e0-0.05) return {ms:[],total:t0,ok:false,j:Infinity};
+  best.ms.sort((a,b)=>b.s.k-a.s.k);
+  return best;
+}
+/* where the foods come from: his picks; else what he usually eats and has not had
+   today, then that with what he had, then his whole list */
+function fillBuild(rows,G){
+  const US=MPL_US||{}, t0=sumRows(rows), have=new Set(rows.map(r=>r.n)), ids=fillPicks(), n0=fillAuto(G.k-t0.k), n=fillCnt||n0, skip=new Set(fillOut);
+  const L=foodsAll().filter(x=>x&&x.id&&+x.k>0&&fillMeal(x)&&(!x.base||(US[x.n]&&US[x.n].c>=2))), mine=L.filter(x=>US[x.n]&&US[x.n].c>=2);
+  const combos=comboOf().filter(fillComboOk), usual=mine.length>=3?mine:L;
+  const pool=(fs,cs,own)=>fs.map(x=>fillMealVar(x,own)).concat(cs.map(c=>fillMealCombo(c,own)));
+  const R=[];
+  if(ids.length){
+    const pf=ids.map(foodById).filter(x=>x&&+x.k>0), pc=ids.map(id=>combos.find(c=>c.id===id)).filter(Boolean), mineP=pool(pf,pc,true);
+    R.push(()=>fillPool(mineP));
+    R.push(()=>fillPool(mineP.concat(pool(usual,combos,false))));
+    R.push(()=>fillPool(mineP.concat(pool(L,combos,false))));
+  }else{
+    R.push(()=>fillPool(pool(usual.filter(x=>!have.has(x.n)),combos.filter(c=>!c.rows.every(r=>have.has(r.n))))));
+    R.push(()=>fillPool(pool(usual,combos)));
+    R.push(()=>fillPool(pool(L,combos)));
+  }
+  let best=null;
+  for(let i=0;i<R.length;i++){
+    const P=R[i](); let r=fillMeals(P,t0,G,n,skip.size?skip:null);
+    if(skip.size&&(!r.ok||r.ms.some(fillOdd))){ const z=fillMeals(P,t0,G,n,null); if(z.ok||z.j<r.j){ r=z; fillOut=[]; skip.clear(); } }
+    r.P=P; r.lv=i;
+    if(!best||(r.ok&&!best.ok)||(r.ok===best.ok&&r.j<best.j-(ids.length&&i?3:1))) best=r;
+    if(best.ok) break;
+  }
+  best.t0=t0; best.G=G; best.n=n; best.n0=n0; best.ban=best.ms.map(()=>[]);
+  return fillFlat(best);
+}
+/* the same shape the other cards have: the list of additions and the day they make */
+function fillFlat(M){ M.moves=[].concat.apply([],M.ms.map(m=>m.items)); return M; }
+/* another idea for one meal; the others stay exactly as they are */
+function fillSwap(i){
+  const M=fillMl; if(!M||!M.ms[i]) return;
+  const cur=M.ms[i], rest=M.ms.filter((m,j)=>j!==i), t=Object.assign({},M.t0); rest.forEach(m=>fillPlus(t,m.s));
+  const B=M.ban[i]; B.push({s:fillSig(cur),l:cur.items[0].v.id});
+  const U=fillMealUsed(rest), T=fillShare(M.G,t,1);
+  const go=(ban,no)=>{ const L=fillOneMeal(M.P,T,U.u,ban,no,U.p).slice(0,12); let b=null;
+    L.forEach(o=>{ const ms=M.ms.slice(); ms[i]={items:o.items.map(x=>({v:x.v,q:x.q}))}; const r=fillTune(ms,M.t0,M.G,i), ok=mplOk(r.t,M.G)&&!fillOdd(o), j=r.j+0.25*o.c;
+      if(!b||(ok&&!b.ok)||(ok===b.ok&&j<b.j)) b={m:ms[i],t:r.t,ok:ok,j:j}; });
+    return b; };
+  const sig=new Set(B.map(x=>x.s));
+  let r=go(sig,new Set(B.map(x=>x.l)));                 /* led by a food he was not shown yet */
+  if(!r||(M.ok&&!r.ok)) r=(z=>z&&(!r||z.ok)?z:r)(go(sig,new Set([cur.items[0].v.id])));
+  if(!r||(M.ok&&!r.ok)) r=(z=>z&&(!r||z.ok)?z:r)(go(sig,null));
+  if(!r||(M.ok&&!r.ok)){ M.ban[i]=[{s:fillSig(cur),l:cur.items[0].v.id}];      /* all seen: round again */
+    const z=go(new Set([fillSig(cur)]),null); if(z&&(!r||z.ok)) r=z; }
+  if(!r) return;
+  M.ms[i]=r.m; M.total=r.t; M.ok=mplOk(r.t,M.G); fillTune(M.ms,M.t0,M.G,-1); fillFlat(M);
+}
+
 function fillPlan(){
   MPL_US=mplUsual();
   const G=mplGoal(dietOf()), rows=eatToday().slice(), t=sumRows(rows);
   G.f0=t.f;
-  const skip=new Set(fillOut), over=t.k>G.k*1.05;
-  const left=G.k-t.k, nAdd=Math.max(2,Math.min(7,Math.ceil(left/450)));
-  const ids=fillPicks();
-  /* his picks: the app takes what fits from them and sets the amounts; if they
-     cannot get there, his usual foods top up the rest, shown apart */
-  /* over the target, there is nothing to add: the cut-down card below still shows */
-  if(ids.length&&!over){
-    const PV=fillPickVars(ids,rows), K=fillSearch(G,rows,PV,PV.length);
-    let K2=null;
-    if(!mplOk(K.total,G)){
-      const rows2=rows.concat(K.moves.map(v=>({n:v.n,k:v.unit.k*v.q,p:v.unit.p*v.q,f:v.unit.f*v.q,b:v.unit.b*v.q})));
-      const left2=G.k-K.total.k;
-      K2=fillSearch(G,rows2,fillAdd(rows2,new Set(ids)),Math.max(1,Math.min(4,Math.ceil(left2/450))));
-    }
-    return {G:G,t:t,rows:rows,over:over,K:K,K2:K2};
-  }
-  let A=rows.length?fillSearch(G,rows,fillChg(rows),3):null;
+  const over=t.k>G.k*1.05, pk=fillPicks().length>0;
+  /* his picks: the meals are made of them, and his usual foods come in only where
+     they cannot get there; over the target, there is nothing to add */
+  let A=rows.length&&(over||!pk)?fillSearch(G,rows,fillChg(rows),3):null;
   /* fat over already: bigger portions that add more of it are no help */
   if(A&&t.f>mplFat(G)&&A.total.f>t.f) A=null;
-  let B=null, C=null;
-  if(!over){
-    B=fillSearch(G,rows,fillAdd(rows,skip),nAdd);
-    /* the other ideas ran out: start again from the first */
-    if(skip.size&&!(B.moves.length&&mplOk(B.total,G))){ fillOut=[]; B=fillSearch(G,rows,fillAdd(rows,new Set()),nAdd); }
-    /* his usual foods alone cannot get there: the rest of his list is tried too */
-    if(!(B.moves.length&&mplOk(B.total,G))){ const Z=fillSearch(G,rows,fillAdd(rows,skip,1),nAdd); if(Z.moves.length&&mplOk(Z.total,G)) B=Z; }
-    const okA=A&&A.moves.length&&mplOk(A.total,G), okB=B.moves.length&&mplOk(B.total,G);
-    if(rows.length&&!okA&&!okB) C=fillSearch(G,rows,fillChg(rows).concat(fillAdd(rows,skip)),5);
+  if(over) return {G:G,t:t,rows:rows,over:over,A:A,M:null};
+  if(!fillMl){
+    fillMl=fillBuild(rows,G);
+    const okA=A&&A.moves.length&&mplOk(A.total,G);
+    if(rows.length&&!pk&&!okA&&!fillMl.ok){
+      /* neither way gets there alone: a few of his amounts change first, then the meals */
+      const ch=fillSearch(G,rows,fillChg(rows).concat(fillAdd(rows,new Set())),5).moves.filter(v=>v.kind==="c");
+      if(ch.length){
+        const at={}; ch.forEach(v=>{ at[v.i]=v; });
+        const rows2=rows.map((r,i)=>{ const v=at[i]; return !v?r:v.q>0?{n:r.n,u:r.u,q:v.q,k:v.unit.k*v.q,p:v.unit.p*v.q,f:v.unit.f*v.q,b:v.unit.b*v.q}:null; }).filter(Boolean);
+        const Z=fillBuild(rows2,G);
+        if(Z.ok){ Z.ch=ch; fillMl=Z; }
+      }
+    }
   }
-  return {G:G,t:t,rows:rows,over:over,A:A,B:B,C:C};
+  return {G:G,t:t,rows:rows,over:over,pk:pk,A:A,M:fillMl};
 }
 
 /* ---- the sheet ---- */
@@ -10572,13 +10758,28 @@ function fillRes(t,G){
     ' · '+tr("Protein","بروتين")+' '+fillN(t.p)+(pOk?' ✓':'')+' · '+tr("Fat","دهون")+' '+fillN(t.f)+(t.f<=mplFat(G)?' ✓':' ('+tr(fillN(t.f-G.f)+' over','زيادة '+fillN(t.f-G.f))+')')+' · '+tr("Carbs","كارب")+' '+fillN(t.b)+
     (ok?'':'<br><span class="fillno">'+tr("Still not on target on its own.","لوحده مش هيوصّلك للهدف.")+'</span>')+'</div>';
 }
-function fillCard(title,R,G,more){
+function fillCard(title,R,G){
   if(!R||!R.moves.length) return '';
-  return '<div class="mplm"><div class="mplh"><b>'+title+'</b>'+
-    (more?'<button class="mplsw" onclick="GYM4.fillMore()">'+tr("Another idea","فكرة تانية")+'</button>':'')+'</div>'+
-    R.moves.map(fillRow).join("")+fillRes(R.total,G)+'</div>';
+  return '<div class="mplm"><div class="mplh"><b>'+title+'</b></div>'+R.moves.map(fillRow).join("")+fillRes(R.total,G)+'</div>';
+}
+/* the meals, one under the other, each with its own "another idea" */
+function fillMealsCard(M,G,title){
+  const kc=tr("kcal","سعر"), on=M.n;
+  let h='<div class="mplm"><div class="mplh"><b>'+title+'</b><button class="mplsw" onclick="GYM4.fillMore()">'+tr("Change all","غيّر الكل")+'</button></div>'+
+    '<div class="fillcnt"><span>'+tr("How many meals?","على كام وجبة؟")+'</span>'+
+      [1,2,3,4,5].map(n=>'<button class="'+(n===on?"on":"")+'" aria-pressed="'+(n===on)+'" onclick="GYM4.fillCount('+n+')">'+n+'</button>').join("")+'</div>';
+  if(M.ch) h+='<div class="mplmh"><b>'+tr("First, change what you wrote","الأول عدّل اللي كاتبه")+'</b></div>'+M.ch.map(fillRow).join("");
+  h+=M.ms.map((m,i)=>'<div class="mplmh"><b>'+tr("Meal "+(i+1),"وجبة "+(i+1))+'</b><span>'+fillN(m.s.k)+' '+kc+' · '+tr("protein "+fillN(m.s.p)+" g","بروتين "+fillN(m.s.p)+" جم")+
+      (m.s.k>FILL_BIG?' · <i>'+tr("big","كبيرة")+'</i>':'')+'</span><button class="mplsw" onclick="GYM4.fillMealMore('+i+')">'+tr("Another idea","فكرة تانية")+'</button></div>'+
+    m.items.map(x=>'<div class="mplr"><span class="mpln">'+esc(x.v.n)+(x.v.combo?' <i class="mplw">combo</i>':'')+(x.v.own===false?' <i class="mplw x">'+tr("not in your picks","مش من اختيارك")+'</i>':'')+'</span>'+
+      '<span class="mplq">'+(x.v.combo?tr("once","مرة"):fillQ(x.v.u,x.q))+'</span><span class="mplk">+'+fillN(x.v.unit.k*x.q)+'</span></div>').join("")).join("");
+  h+=fillRes(M.total,G);
+  if(!M.ok&&M.total.k<G.k*0.95&&M.n<5) h+='<p class="mplnote">'+tr("What is left is a lot for "+(M.n===1?"one meal":M.n+" meals")+". Try more meals.","اللي فاضل كتير على "+(M.n===1?"وجبة واحدة":M.n===2?"وجبتين":M.n+" وجبات")+". جرّب عدد أكبر.")+'</p>';
+  return h+'</div>';
 }
 function fillShow(){
+  /* drawn again after a tap: it stays where he was */
+  const o=document.querySelector("#g4 .fsheet.fillsh .fsbody"), y=o?o.scrollTop:0;
   closeAll();
   const P=fillPlan(), G=P.G, t=P.t;
   const sub=(G.heavy===true?tr("Training day","يوم تمرين")+' · ':G.heavy===false?tr("Rest day","يوم راحة")+' · ':'')+
@@ -10592,28 +10793,26 @@ function fillShow(){
     if(P.over) b+='<p class="mplnote">'+tr("You are over today's target, so nothing is added: here is what to cut.","انت فوق هدف النهارده، فمفيش حاجة تتضاف. ده اللي ممكن تقلله.")+'</p>';
     else if(t.f>mplFat(G)) b+='<p class="mplnote">'+tr("Your fat is already "+fillN(t.f-G.f)+" g over, so what is added below is low in fat.","الدهون عندك زايدة "+fillN(t.f-G.f)+" جم، فاللي هيتضاف تحت دهونه قليلة.")+'</p>';
     const has=R=>R&&R.moves.length, okR=R=>has(R)&&mplOk(R.total,G);
-    if(P.K){
-      if(has(P.K)) b+=fillCard(tr("From what you picked","من الأكل اللي اخترته"),P.K,G,false);
-      else b+='<div class="mplbad">'+tr("Nothing you picked brings this day closer.","الأكل اللي اخترته مش هيقرّبك من الهدف.")+'</div>';
-      if(has(P.K2)) b+='<div class="mplm"><div class="mplh"><b>'+tr("To reach the target, also add","علشان توصل للهدف، ضيف كمان")+'</b></div>'+
-        '<p class="mplnote">'+tr("Not from your picks: from the foods you usually eat.","دول مش من اختيارك، من الأكل اللي بتاكله عادةً.")+'</p>'+
-        P.K2.moves.map(fillRow).join("")+fillRes(P.K2.total,G)+'</div>';
+    if(P.pk&&!P.over){
+      if(has(P.M)){
+        if(P.M.lv) b+='<p class="mplnote">'+tr("Your picks alone do not reach the target, so a few of your usual foods are added. They are marked.","اختيارك لوحده مش هيوصّلك للهدف، فاتضاف عليه حاجات من أكلك المعتاد، ومتعلّم عليها.")+'</p>';
+        b+=fillMealsCard(P.M,G,tr("From what you picked","من الأكل اللي اخترته"));
+      }else b+='<div class="mplbad">'+tr("Nothing you picked brings this day closer.","الأكل اللي اخترته مش هيقرّبك من الهدف.")+'</div>';
     } else {
     /* a card that cannot get there is only shown when none can */
-    const any=okR(P.A)||okR(P.B)||okR(P.C), sh=R=>any?okR(R):has(R);
-    if(sh(P.A)) b+=fillCard(P.over?tr("Cut down","قلّل"):tr("Change your amounts","عدّل الكميات اللي كاتبها"),P.A,G,false);
-    if(sh(P.B)) b+=fillCard(tr("Add food","ضيف أكل"),P.B,G,true);
-    if(sh(P.C)) b+=fillCard(tr("Both together","الاتنين مع بعض"),P.C,G,false);
-    if(!(P.A&&P.A.moves.length)&&!(P.B&&P.B.moves.length)&&!(P.C&&P.C.moves.length))
+    const any=okR(P.A)||okR(P.M), sh=R=>any?okR(R):has(R);
+    if(sh(P.A)) b+=fillCard(P.over?tr("Cut down","قلّل"):tr("Change your amounts","عدّل الكميات اللي كاتبها"),P.A,G);
+    /* a number of meals he asked for is shown even when it cannot get there */
+    if(sh(P.M)||(fillCnt&&has(P.M))) b+=fillMealsCard(P.M,G,P.M.ch?tr("Both together","الاتنين مع بعض"):tr("Add food","ضيف أكل"));
+    if(!has(P.A)&&!has(P.M))
       b+='<div class="mplbad">'+tr("Nothing from your foods brings this day closer.","مفيش حاجة من أكلك تقرّب اليوم ده من الهدف.")+'</div>';
     }
     b+='<p class="mplnote">'+tr("These are suggestions only: nothing in your day changes. Log or edit what you pick yourself.",
       "دي اقتراحات بس، ومفيش حاجة في يومك بتتغير. اللي يعجبك سجّله أو عدّله بنفسك.")+'</p>';
   }
   b+=MPL_HEALTH();
-  fsheet(tr("Complete my day","كمّل يومي"),sub,'',b);
-  /* "another idea" leaves out the main food of this one, so the next idea is built around another */
-  if(P.B&&P.B.moves.length&&P.B.moves[0].id) fillOut.push(P.B.moves[0].id);
+  const w=fsheet(tr("Complete my day","كمّل يومي"),sub,'',b); w.classList.add("fillsh");
+  if(o){ w.style.animation="none"; w.querySelector(".fsbody").scrollTop=y; }
 }
 /* the picks, shown above the ideas, with a way to change them */
 function fillPickBox(){
@@ -10643,14 +10842,17 @@ function fillPickShow(){
     '<p class="mplnote">'+tr("Search to find the other ready foods.","دوّر عشان تلاقي باقي الأكلات الجاهزة.")+'</p>');
 }
 const FILL_API={
-  fillOpen(){ fillOut=[]; fillShow(); },
-  fillMore(){ fillShow(); },
-  fillBack(){ fillOut=[]; fillShow(); },
+  fillOpen(){ fillOut=[]; fillCnt=0; fillMl=null; fillShow(); },
+  /* the next set is built around other main foods than the ones on the screen */
+  fillMore(){ if(fillMl) fillMl.ms.forEach(m=>{ const id=m.items[0].v.id; if(fillOut.indexOf(id)<0) fillOut.push(id); }); fillMl=null; fillShow(); },
+  fillMealMore(i){ fillSwap(i); fillShow(); },
+  fillCount(n){ fillCnt=Math.max(1,Math.min(5,+n||1)); fillMl=null; fillShow(); },
+  fillBack(){ fillOut=[]; fillMl=null; fillShow(); },
   fillPickOpen(){ fillPickShow(); },
   fillPickT(id,btn){ const L=fillPicks(), i=L.indexOf(id);
     if(i>=0) L.splice(i,1); else L.push(id);
     if(btn) btn.classList.toggle("on",i<0); },
-  fillUnpick(id){ const L=fillPicks(), i=L.indexOf(id); if(i>=0) L.splice(i,1); fillShow(); },
+  fillUnpick(id){ const L=fillPicks(), i=L.indexOf(id); if(i>=0) L.splice(i,1); fillMl=null; fillShow(); },
   fillPickF(q){
     const W=fWords(q), R=[].slice.call(document.querySelectorAll("#g4fillpk .mplfood"));
     const S=R.map(r=>W.length?fMatch(W,fillHay[r.getAttribute("data-i")]||[]):(r.getAttribute("data-b")&&!r.querySelector(".mpltg.on")?0:1));
