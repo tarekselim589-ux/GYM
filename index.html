@@ -1530,7 +1530,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.12-1";
+const APP_V="2026.12.12-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -10717,10 +10717,10 @@ let fillOut=[];               /* main foods the "change all" button has already 
 /* a meal out and sweets are his to choose: never suggested, never resized */
 const fillMeal=x=>{ const c=fcatOf(x); return c!=="Other"&&c!=="Snacks"; };
 const fillSq=v=>v*v;
-/* his protein is done (G.noP): no food that is mostly protein is added or made bigger.
-   What rice, bread and milk carry anyway is fine */
+/* his protein is done (G.noP): no food that is mostly protein, and nothing from the
+   dairy (milk, yogurt, cheese), is added or made bigger. What rice and bread carry anyway is fine */
 const fillPr=x=>(+x.p||0)*4/Math.max(1,+x.k||0);
-const fillProt=x=>{ const c=fcatOf(x); return c==="Protein"||(c==="Dairy"&&x.u!=="ml"&&fillPr(x)>=0.2)||fillPr(x)>=0.4; };
+const fillProt=x=>{ const c=fcatOf(x); return c==="Protein"||c==="Dairy"||fillPr(x)>=0.4; };
 const fillComboProt=c=>fillPr(sumRows(c.rows))>=0.3;
 /* how far a day is from its target: calories first, protein as a floor with a
    loose ceiling, then fat, and carbs loosest */
