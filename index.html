@@ -31,7 +31,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, doc, getDocFromServer, getDoc, setDoc, collection, getDocs, getDocsFromServer, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, doc, getDocFromServer, getDoc, setDoc, collection, getDocs, getDocsFromServer, deleteDoc, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyCLxD-fduSa6kgqnk8pJj8HwtzY3AYfhIg",authDomain:"tarek-74842.firebaseapp.com",projectId:"tarek-74842",storageBucket:"tarek-74842.firebasestorage.app",messagingSenderId:"179196785540",appId:"1:179196785540:web:d4604f645dbbcc6e5f23d1"});
 const auth=getAuth(app);
 let fs; try{ fs=initializeFirestore(app,{localCache:persistentLocalCache()}); }catch(e){ fs=initializeFirestore(app,{}); }
@@ -48,6 +48,9 @@ window.FB={
   async read(){ let d; try{ d=await getDocFromServer(ref()); }catch(e){ try{ d=await getDoc(ref()); }catch(x){ return null; } } return d.exists()?d.data():null; },
   /* the server's copy or an error, never this phone's cached one */
   async readSrv(){ const d=await getDocFromServer(ref()); return d.exists()?d.data():null; },
+  /* live: cb gets the server's copy each time it changes there (the coach, another
+     device); not this phone's own unsent save, not its cache. end: the watch stopped */
+  watch(cb,end){ try{ return onSnapshot(ref(),d=>{ if(d.metadata.hasPendingWrites||d.metadata.fromCache) return; cb(d.exists()?d.data():null); },()=>{ if(end) end(); }); }catch(e){ return null; } },
   write:(s,ts)=>P.merge?setDoc(ref(),{s:s,ts:ts},{merge:true}):setDoc(ref(),{s:s,ts:ts}),
   /* Daily restore points. They live in the same collection as the live doc so the
      same security rule covers them, and nothing that writes the live doc touches them. */
@@ -1527,7 +1530,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.11-5";
+const APP_V="2026.12.11-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -10290,13 +10293,13 @@ async function recheck(force){
      each side keeping what it added or changed since raw; if both changed the
      very same number, this device's stays.
    Nothing is swapped under him while he types or has a sheet open: it waits. */
-const SY={raw:null,ts:0,at:0,busy:null,sent:[],fly:0,due:false,wait:false,ask:null};
+const SY={raw:null,ts:0,at:0,busy:null,sent:[],fly:0,due:false,wait:false,ask:null,live:null,wt:0};
 function sySet(raw){
   SY.raw=raw; SY.ts=Store.tsOf(raw);
   if(!Store.noLocal) IDB.set(KEY+".base",raw);
 }
 const syHands=()=>{ const a=document.activeElement;
-  return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&ROOT().contains(a))||document.querySelector("#g4 .sheet, #g4 .fsheet")||$("g4diet")||$("g4lang")); };
+  return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&ROOT().contains(a))||document.querySelector("#g4 .sheet, #g4 .fsheet")||cnEdit||$("g4diet")||$("g4lang")); };
 const jEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const jObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 /* the field that names the items of these lists: an id, or a date */
@@ -10453,7 +10456,7 @@ async function syGot(c,sure){
   let th=null; try{ th=normOf(JSON.parse(c.s)); }catch(e){ return "same"; }
   /* no common start known: the newest wins only if the account has nothing that is missing here */
   if(!SY.raw&&!clean&&(Store.readonly||!logLoss(th,store).miss.length)) return "same";
-  if(syHands()){ SY.wait=true; return "wait"; }
+  if(syHands()){ SY.wait=true; syWaitEnd(); return "wait"; }
   SY.wait=false;
   const ask=m=>{ if(sure||Store.readonly||ACC.mode==="view") return false;
     const L=logLoss(store,m); if(L.newer.length<2&&!(SY.raw&&L.miss.length>2)) return false;
@@ -10494,6 +10497,29 @@ async function syGot(c,sure){
   await Store.write(JSON.stringify(store),true);
   note(tr("Put together with what was saved on your other device","اتدمج مع اللي اتسجل على الجهاز التاني"));
   return "both";
+}
+/* hands busy: as soon as the sheet is closed or the box left, take what came */
+function syWaitEnd(){
+  clearInterval(SY.wt);
+  SY.wt=setInterval(function(){
+    if(!SY.wait||!started){ clearInterval(SY.wt); return; }
+    if(!syHands()&&!document.hidden){ clearInterval(SY.wt); syncCloud(true); }
+  },1500);
+}
+/* Live: what the coach or another device saves shows up while the app is open,
+   through the same syGot as every other look. One at a time, the newest wins. */
+let liveC=null, liveT=0;
+function liveOn(){
+  if(SY.live||!started||!Store.cloud||Store.hold||ACC.tpl||!window.FB||!window.FB.watch) return;
+  SY.live=window.FB.watch(function(c){ liveC=c; clearTimeout(liveT); liveT=setTimeout(liveRun,300); },function(){ SY.live=null; })||null;
+}
+async function liveRun(){
+  if(!liveC) return;
+  if(SY.busy||Store.hold){ clearTimeout(liveT); liveT=setTimeout(liveRun,700); return; }
+  const c=liveC; liveC=null;
+  SY.busy=(async function(){ SY.at=Date.now(); return syGot(c); })().finally(function(){ SY.busy=null; });
+  try{ await SY.busy; }catch(e){}
+  syRetry();
 }
 /* one look at the server at a time; "off" = could not be reached, "slow" = no answer in time */
 function syLook(){
@@ -10546,6 +10572,7 @@ window.addEventListener("focus",()=>{ syncCloud(); setTimeout(()=>bkAuto(),4000)
 /* coming back to the app: take what changed meanwhile, before logging over it */
 async function syncCloud(now){
   if(!started||!Store.cloud||Store.hold||ACC.tpl) return;
+  liveOn();
   if(!now&&Date.now()-SY.at<(ACC.mode==="user"?6e4:2e4)) return;
   if(syHands()&&!now) { if(!SY.due) return; }
   await syLook();
@@ -10595,6 +10622,7 @@ async function openLog(o){
     }catch(e){}
     Store.hold=false;
   }else if(Store.seen) SY.at=Date.now();
+  liveOn();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */
   if(o.ro){ RO_RAW=JSON.stringify(store); return; }
   if(o.view) return;
