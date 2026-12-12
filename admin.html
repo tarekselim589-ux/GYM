@@ -153,7 +153,7 @@
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
 </div>
 
-<script src="follow.js?v=1"></script>
+<script src="follow.js?v=2"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -283,9 +283,9 @@ function goalCheck(S){
     out.push(GT("The target moves with your own week: "+N(k+sh*4)+" on heavy days, "+N(k+low*4)+" on light ones, instead of "+N(k)+" every day. To fix: Open, Plan, carb cycling, Off.",
       "رقمه ماشي على أيام أسبوعك إنت: "+N(k+sh*4)+" في الأيام التقيلة و"+N(k+low*4)+" في الخفيفة، بدل "+N(k)+" كل يوم. تصليحها: افتح حسابه، الخطة، توزيع الكارب، قافل."));
   }
-  const goal=g.goal==="gain"||g.goal==="hold"?g.goal:"lose", burn=+g.burn||0;
-  /* really eating under what they burn, whatever the goal says now */
-  const cuts=goal==="lose"?!(burn>0&&k>=burn):burn>0&&k<burn-150;
+  const goal=g.goal==="gain"||g.goal==="hold"||g.goal==="recomp"?g.goal:"lose", burn=+g.burn||0;
+  /* really eating under what they burn, whatever the goal says now (a recomp is a small cut) */
+  const cuts=goal==="lose"||goal==="recomp"?!(burn>0&&k>=burn):burn>0&&k<burn-150;
   const W=(Array.isArray(S.weights)?S.weights:[]).filter(w=>w&&w.d&&+w.v>=25&&+w.v<=350).sort((x,y)=>x.d<y.d?-1:1), kg=W.length?+W[W.length-1].v:0;
   const h=+S.height||0, thin=h>=120&&h<=230?18.5*Math.pow(h/100,2):0, age=+((g.est||{}).age)||0, tgt=+g.tgtkg||0, min=Math.ceil(thin);
   if(cuts&&age>0&&age<18) out.push(GT("Is "+age+" and on "+N(k)+" kcal to lose weight. Under 18 that needs a doctor or close follow-up.","عمره "+age+" وماشي على "+N(k)+" سعر عشان ينشف. تحت 18 ده محتاج دكتور أو متابعة قريبة."));

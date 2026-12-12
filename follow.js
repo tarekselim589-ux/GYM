@@ -50,7 +50,7 @@
 
     /* food: the closed days of the last seven */
     var g=S.diet&&typeof S.diet==="object"?S.diet:{};
-    o.goal=g.goal==="gain"||g.goal==="hold"?g.goal:"lose";
+    o.goal=g.goal==="gain"||g.goal==="hold"||g.goal==="recomp"?g.goal:"lose";
     o.goalK=+g.k>0?Math.round(+g.k):null;
     var E={}, lastE=null;
     (Array.isArray(S.eatLog)?S.eatLog:[]).forEach(function(x){
@@ -75,9 +75,11 @@
       if(o.goal==="lose"&&o.dkg>=0.5) w.push(t("weight going up while cutting","وزنه بيزيد وهو بينشف"));
       else if(o.goal==="gain"&&o.dkg<=-0.3) w.push(t("weight going down while building","وزنه بينزل وهو بيضخم"));
       else if(o.goal==="hold"&&Math.abs(o.dkg)>=1.5) w.push(t("weight moved while holding","وزنه اتحرك وهو عايز يثبت"));
+      /* losing fat and building muscle: a flat scale is the plan, only a big move is news */
+      else if(o.goal==="recomp"&&Math.abs(o.dkg)>=1.5) w.push(t("weight moved a lot during recomp","وزنه اتحرك كتير وهو بينشف ويبني عضل"));
     }
     if(o.foodAgo!==null&&o.foodAgo>=5&&o.foodAgo<=60) w.push(t("stopped logging food "+o.foodAgo+" days ago","بطّل يسجّل أكله من "+o.foodAgo+" يوم"));
-    else if(o.food>=3&&o.goalK&&o.goal==="lose"&&o.kcal>o.goalK+300) w.push(t("eating "+(o.kcal-o.goalK)+" over target","بياكل "+(o.kcal-o.goalK)+" فوق هدفه"));
+    else if(o.food>=3&&o.goalK&&(o.goal==="lose"||o.goal==="recomp")&&o.kcal>o.goalK+300) w.push(t("eating "+(o.kcal-o.goalK)+" over target","بياكل "+(o.kcal-o.goalK)+" فوق هدفه"));
     return o;
   }
 
