@@ -1614,7 +1614,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.13-4";
+const APP_V="2026.12.13-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5868,7 +5868,7 @@ function editView(e,i,total,tag){
       '</div>'+
     '</div>')+
     '<div class="exbtns">'+
-      '<button class="swapbtn" onclick="GYM4.swapAsk('+i+')">'+tr("Swap it","بدّله")+'</button>'+
+      '<button class="swapbtn" onclick="GYM4.swapAsk('+i+')">'+tr("Swap · not at gym?","بدّله · مش في الجيم؟")+'</button>'+
       '<button class="rmbtn" onclick="GYM4.ask('+i+')">'+tr("Take it out","شيله")+'</button>'+
     '</div>'+
     '<button class="eclose" onclick="GYM4.editOne(\''+e.id+'\')">'+tr("Done with this one ▴","خلصت ده ▴")+'</button>'+
@@ -8904,18 +8904,30 @@ const API={
     /* the same muscle out of the library: the same part of it first, then what he has done before */
     const have={}; p.ex.concat(B).forEach(x=>{ have[exKey(x.n)]=1; });
     const done={}; (store.program||[]).concat(store.archive||[]).forEach(d=>(d.ex||[]).concat(d.bench||[]).forEach(x=>{ if(x&&exLast(d.id,x.id)) done[exKey(x.n)]=1; }));
-    xlRows=EXLIB.filter(x=>x[1]===e.m&&!have[exKey(x[0])]).map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]}));
+    const mus=EXLIB.filter(x=>x[1]===e.m&&!have[exKey(x[0])]).map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]}));
+    /* not in his gym: the same movement at the same angle first - the lists "Make me
+       a program" picks from (WZ.S) that hold this exercise; else the same part of the muscle */
+    const k=exKey(e.n), inS=o=>o.b.concat(o.i,o.a);
+    const nm=[]; Object.keys(WZ.S).forEach(s=>{ const L=inS(WZ.S[s]); if(L.some(n=>exKey(n)===k)) L.forEach(n=>{ if(exKey(n)!==k&&!have[exKey(n)]&&nm.indexOf(n)<0) nm.push(n); }); });
+    let ang=nm.map(n=>EXLIB.find(x=>exKey(x[0])===exKey(n))).filter(Boolean).map(x=>({n:x[0],m:x[1],h:x[2],q:x[3]}));
+    if(!ang.length&&e.h&&e.h!=="general") ang=mus.filter(x=>x.h===e.h);
+    ang=ang.map((x,j)=>[x,j]).sort((a,b)=>(done[exKey(b[0].n)]?1:0)-(done[exKey(a[0].n)]?1:0)||a[1]-b[1]).map(x=>x[0]).slice(0,6);
+    const inAng={}; ang.forEach(x=>{ inAng[exKey(x.n)]=1; });
+    xlRows=ang.concat(mus.filter(x=>!inAng[exKey(x.n)]));
     const score=x=>(x.h===e.h?2:0)+(done[exKey(x.n)]?1:0);
-    const L=xlRows.map((x,j)=>j).sort((a,b)=>score(xlRows[b])-score(xlRows[a])||a-b).slice(0,8);
-    const sug=L.map(j=>{ const x=xlRows[j];
+    const A=ang.map((x,j)=>j);
+    const L=xlRows.map((x,j)=>j).filter(j=>j>=ang.length).sort((a,b)=>score(xlRows[b])-score(xlRows[a])||a-b).slice(0,8);
+    const one=j=>{ const x=xlRows[j];
       const b='<button class="benchrow" onclick="GYM4.libPick('+j+')"><span class="bq" style="background:'+mcol(x)+'"></span>'+
         '<span class="bt"><b>'+esc(exName(x.n))+'</b><em>'+esc(headName(x.h))+(done[exKey(x.n)]?' · '+tr("done before","عملته قبل كده"):'')+'</em></span>'+
         '<span class="bgo">'+tr("Put it in","حطه")+'</span></button>';
-      return clipHas(x.n)?'<div class="xlrow">'+b+'<button class="xlplay" onclick="GYM4.libClip('+j+',this)" aria-label="'+tr("See how","شوف شكله")+'">▶</button></div>':b; }).join("");
+      return clipHas(x.n)?'<div class="xlrow">'+b+'<button class="xlplay" onclick="GYM4.libClip('+j+',this)" aria-label="'+tr("See how","شوف شكله")+'">▶</button></div>':b; };
+    const angH=A.map(one).join(""), sug=L.map(one).join("");
     fsheet(tr("Swap ","بدّل ")+esc(exName(e.n)),
       tr("Whatever you pick takes its place in the same spot. "+esc(e.n)+" keeps all its numbers and waits on the bench.",
         "اللي هتختاره هياخد مكانه بالظبط. "+esc(exName(e.n))+" هيحتفظ بأرقامه ويستنى على الجنب."),
       '',
+      (angH?'<p class="clab">'+tr("Same movement, same angle","نفس الحركة ونفس الزاوية")+'</p>'+angH:'')+
       (rows?'<p class="clab">'+tr("Bring one back","رجّع واحد")+'</p>'+rows:'')+
       (sug?'<p class="clab">'+tr("Same muscle: ","نفس العضلة: ")+esc(musName(e.m))+'</p>'+sug:'')+
       '<button class="fnewrow" onclick="GYM4.libOpen('+i+')">'+tr("The whole library","المكتبة كلها")+'</button>'+
