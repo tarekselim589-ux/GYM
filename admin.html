@@ -118,6 +118,11 @@
             <label><input type="radio" name="aPlan" value="free"> Free</label>
           </div>
           <div id="aDateBox"><label>Last day (ends 11:59 PM Riyadh)<input id="aUntil" type="date"></label></div>
+          <label>Their program</label>
+          <div class="radio">
+            <label><input type="radio" name="aWho" value="self" checked> They make it in the app</label>
+            <label><input type="radio" name="aWho" value="coach"> The coach makes it</label>
+          </div>
         </div>
         <div id="aCoachBox" hidden>
           <p class="msg">A coach manages the exercises and food of the subscribers you put under them. The account stays on until you turn it off.</p>
@@ -622,7 +627,7 @@ async function resetDevice(u,b){
    again on a copy. Nothing you logged goes with it. */
 const OWNF=/^(سكوب بروتين|سكوب ماكرو كارب|خبز الحاطب|معمول|ندي)/;
 const notMine=x=>!!x&&!OWNF.test(String(x.n||""));
-async function writeStarter(uid,copy){
+async function writeStarter(uid,copy,byCoach){
   const mine=await get("gym/state");
   let o={}; try{ o=mine&&mine.s?JSON.parse(mine.s):{}; }catch(x){ o={}; }
   const clone=v=>JSON.parse(JSON.stringify(v));
@@ -632,6 +637,8 @@ async function writeStarter(uid,copy){
   const starter={program:prog,archive:[],lib:clone(o.lib||[]).filter(notMine),
     combo:clone(o.combo||[]).filter(c=>c&&(c.rows||[]).every(notMine)),
     pins:clone(o.pins||[]).filter(notMine),mig:clone(o.mig||{}),askLang:1,ts:Date.now()};
+  /* the coach makes their program: they are never asked to make one themselves */
+  if(byCoach) starter.wzBy="c";
   await setDoc(D("users/"+uid+"/hold/state"),{s:JSON.stringify(starter),ts:starter.ts});
 }
 $("addToggle").onclick=()=>{ $("addForm").hidden=!$("addForm").hidden; };
@@ -655,6 +662,7 @@ $("addForm").addEventListener("submit",async e=>{
   const train=coach&&$("aTrain").checked;
   const free=coach||document.querySelector('input[name="aPlan"]:checked').value==="free";
   const copy=document.querySelector('input[name="aProg"]:checked').value==="copy";
+  const byCoach=!coach&&document.querySelector('input[name="aWho"]:checked').value==="coach";
   const ud=$("aUntil").value;
   const amt=money($("aAmt").value), cur=$("aCur").value;
   if(!/^[A-Za-z0-9]{20,128}$/.test(uid)) return say("That does not look like a User UID. Copy it from Authentication → Users.","err");
@@ -667,7 +675,7 @@ $("addForm").addEventListener("submit",async e=>{
   btn.disabled=true; say("Adding…");
   try{
     if(await get("users/"+uid)){ btn.disabled=false; return say("This UID is already added.","err"); }
-    if(!coach||train) await writeStarter(uid,copy);
+    if(!coach||train) await writeStarter(uid,copy,byCoach);
     await setDoc(D("users/"+uid),coach
       ? {name:name,email:email,role:"coach",train:train,active:true,free:true,
           until:Timestamp.fromMillis(FREE_UNTIL),prog:copy?"copy":"empty",created:serverTimestamp(),resets:0}
@@ -709,6 +717,7 @@ $("addForm").addEventListener("submit",async e=>{
   "Make a program once, edit it in the app with":"اعمل البرنامج مرة واحدة، وعدّله في التطبيق بـ",", then give it to your subscribers in one tap.":"، وبعدين اديه لمشتركينك بلمسة.",
   "to set their exercises and food. Edit when they are not using the app.":"عشان تظبط تمارينهم وأكلهم. عدّل وهم مش فاتحين التطبيق.","Edit it now":"عدّله دلوقتي","empty program":"برنامج فاضي",
   "Admin":"أدمن","Subscribers":"المشتركين","Coaches":"الكوتشات","Deleted subscribers":"مشتركين اتمسحوا","+ Add user":"+ ضيف مستخدم","Add user":"ضيف مستخدم","Adding…":"بيضيف…",
+  "Their program":"البرنامج","They make it in the app":"هو يعمله لنفسه من التطبيق","The coach makes it":"الكوتش يعمله",
   "Account type":"نوع الحساب","Subscriber":"مشترك","User UID":"User UID","Belongs to":"تبع","Me (Tarek)":"أنا (طارق)","Subscription":"الاشتراك","Until a date":"لحد تاريخ",
   "First subscription":"أول اشتراك","Free account":"حساب مجاني","Exercises":"التمارين","Copy my program":"انسخ برنامجي","Empty program (Day 1 to Day 4)":"برنامج فاضي (يوم 1 لحد يوم 4)",
   "Food: they always get your foods and meals, without the packs only you buy. Weights, attendance and food logs are never copied.":"الأكل: دايماً بياخدوا أكلك ووجباتك، من غير المنتجات اللي بتشتريها إنت بس. الأوزان والحضور وسجل الأكل عمرهم ما بيتنسخوا.",

@@ -1614,7 +1614,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.13-3";
+const APP_V="2026.12.13-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3985,7 +3985,7 @@ function dsPage(k){
           'أول 4 أسابيع الميزان ممكن ميتحركش، وده طبيعي. احكم بالوسط والأوزان في التمرين، وتمرّن 3 مرات في الأسبوع على الأقل.'):'')+
         '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and asks you before changing it.',
           'ده رقم البداية. بعد ما تسجّل أكلك ووزنك 10 أيام، التطبيق هيعرف حرقك الحقيقي، ويسألك قبل ما يغيّر الرقم.')+'</div>'+
-      (wzOk()&&(!(store.wiz&&store.wiz.a)||store.rsW)?'<div class="dswhy"><b>'+dtr("Next: a training program made for you","الخطوة الجاية: برنامج تمرين على مقاسك")+'</b><br>'+
+      (wzNeed()?'<div class="dswhy"><b>'+dtr("Next: a training program made for you","الخطوة الجاية: برنامج تمرين على مقاسك")+'</b><br>'+
           dtr("A few questions about your days and experience, then you see your whole program.","كام سؤال عن أيامك وخبرتك، وبعدها تشوف برنامجك كامل.")+'</div>'+
         '<button type="button" class="dsgo" onclick="GYM4.dsWiz()">'+dtr("Make me a program","اعمللي برنامج")+'</button>'
       :'<button type="button" class="dsgo" onclick="GYM4.dsSave()">'+dtr("Let's start","يلا نبدأ")+'</button>')+
@@ -4258,7 +4258,19 @@ return {S:S,SPLITS:SPLITS,DAYS:DAYS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort,
    stay, and he picks carry on or afresh. The answers are kept in store.wiz, so
    after 10 weeks the same answers can give him fresh exercises. */
 const WZS={i:0,a:null,from:0,P:null,sig:"",swp:{},rot:0,busy:false,age:"",alts:null,food:0,forced:0};
-const wzOk=()=>ACC.mode==="user"&&!Store.readonly&&!!store&&Array.isArray(store.program);
+const wzOk=()=>(ACC.mode==="user"||wzCo())&&!Store.readonly&&!!store&&Array.isArray(store.program);
+/* the coach (or the owner) with a subscriber open, not a ready program: makes it for him */
+const wzCo=()=>ACC.mode==="view"&&!ACC.tpl;
+/* who makes his program (store.wzBy, set when the account is made or in his Settings
+   by the coach): "c" his coach, anything else himself */
+const wzByC=()=>!!store&&store.wzBy==="c";
+/* a program from the coach: through these questions, or a ready program */
+const wzFromC=()=>!!(store&&store.wiz&&store.wiz.by==="c");
+/* his own phone, making his own program, and none made yet (or asked again) */
+const wzNeed=()=>wzOk()&&ACC.mode==="user"&&!wzByC()&&(!(store.wiz&&(store.wiz.a||store.wiz.by==="c"))||!!store.rsW);
+/* the name the coach sees in the questions */
+const wzWho=()=>ACC.name||dtr("the subscriber","المشترك");
+const wzY=(you,coach)=>wzCo()?coach:you;
 const wzEstAge=()=>{ const a=+(((store.diet||{}).est||{}).age); return a>=12&&a<=80?a:0; };
 const wzAge=()=>wzEstAge()||(+WZS.age>=12&&+WZS.age<=80?+WZS.age:0);
 const wzMinor=()=>wzAge()<18;
@@ -4266,7 +4278,7 @@ const wzGoal=()=>{ const g=(store.diet||{}).goal; return ["lose","hold","gain","
 /* every client goes through it once, the ones already here too, logged or not:
    after the language and the food questions, and no way round it until a
    program of his own starts (store.wiz). Settings can open it again any time. */
-const wzMust=()=>wzOk()&&(!(store.wiz&&store.wiz.a)||!!store.rsW)&&!store.askLang&&!dietNeeds();
+const wzMust=()=>wzNeed()&&!store.askLang&&!dietNeeds();
 function wzAsk(){
   /* opened because it had to be, and the account copy now says he did it on another phone */
   if(WZS.forced&&!wzMust()){ if($("g4wiz")) API.wzClose(); WZS.forced=0; return; }
@@ -4321,16 +4333,16 @@ function wzPage(k){
   const head=(t,s)=>'<h2>'+t+'</h2><p class="dssub">'+(s||"&nbsp;")+'</p>';
   const go=t=>'<button type="button" class="dsgo" id="g4wzgo" onclick="GYM4.wzNext()"'+(wzBad(k)?' disabled':'')+'>'+(t||dtr("Next","التالي"))+'</button>';
   const miss=m=>'<p class="dsmiss" id="g4wzmiss">'+(m||"")+'</p>';
-  if(k==="sex") return head(dtr("You are","النوع"),(store.sex||((store.diet||{}).est||{}).sex)?dtr("From your food answers. Tap to confirm.","متعلّم من أسئلة الأكل، أكّده بدوسة."):"")+
+  if(k==="sex") return head(dtr("You are","النوع"),(store.sex||((store.diet||{}).est||{}).sex)?wzY(dtr("From your food answers. Tap to confirm.","متعلّم من أسئلة الأكل، أكّده بدوسة."),dtr("From their answers. Tap to confirm.","متعلّم من بيانات المشترك، أكّده بدوسة.")):"")+
     '<div class="dsseg two">'+o("sex","m","Man")+o("sex","f","Woman")+'</div>';
-  if(k==="age") return head(dtr("How old are you?","عندك كام سنة؟"))+
+  if(k==="age") return head(wzY(dtr("How old are you?","عندك كام سنة؟"),dtr("How old are they?","سن المشترك كام؟")))+
     '<div class="dsf dsone"><input id="g4wzin" value="'+esc(WZS.age||"")+'" placeholder="--" inputmode="numeric" enterkeyhint="next" oninput="GYM4.wzIn(this.value)" onkeydown="if(event.key===\'Enter\')GYM4.wzNext()"><span>'+dtr("years","سنة")+'</span></div>'+
     miss(String(WZS.age||"").trim()?wzBad(k):"")+go();
   if(k==="wdays"){ const n=A.wd.length;
-    return head(dtr("Training days","أيام التمرين"),dtr("Pick the days you will go to the gym.","اختار الأيام اللي هتروح فيها الجيم."))+
+    return head(dtr("Training days","أيام التمرين"),wzY(dtr("Pick the days you will go to the gym.","اختار الأيام اللي هتروح فيها الجيم."),dtr("The days they will go to the gym.","الأيام اللي المشترك هيروح فيها الجيم.")))+
       '<div class="dsseg two">'+[6,0,1,2,3,4,5].map(d=>o("wd",d,wzDay(d),d===5?"full":"")).join("")+'</div>'+
       miss(n===7?dtr("Keep one rest day a week at least.","لازم يوم راحة على الأقل في الأسبوع."):n===1?dtr("Pick 2 days at least.","اختار يومين على الأقل."):n?dtr(AN(n)+" days a week",AN(n)+" أيام في الأسبوع"):"")+go(); }
-  if(k==="lvl") return head(dtr("Experience","الخبرة"))+'<div class="dsseg two">'+
+  if(k==="lvl") return head(dtr("Experience","الخبرة"),wzY("",dtr("Their experience with weights.","خبرة المشترك في الحديد.")))+'<div class="dsseg two">'+
     o("lvl","b",dtr("Beginner","مبتدئ")+'<small>'+dtr("Under 6 months","أقل من 6 شهور")+'</small>')+
     o("lvl","i",dtr("Intermediate","متوسط")+'<small>'+dtr("6 months to 2 years","من 6 شهور لسنتين")+'</small>')+
     o("lvl","a",dtr("Advanced","متقدم")+'<small>'+dtr("Over 2 years","أكتر من سنتين")+'</small>',"full")+'</div>';
@@ -4344,28 +4356,29 @@ function wzPage(k){
       o("int","l",dtr("Light","خفيفة")+'<small>'+dtr("Far from failure","بعيد عن الفشل")+'</small>')+
       o("int","m",dtr("Medium","متوسطة")+'<small>'+dtr("2 reps before failure","قبل الفشل بتكرارين")+'</small>')+
       o("int","h",dtr("High","عالية")+'<small>'+dtr("To failure on isolation","للفشل في العزل")+'</small>',"full",lock)+'</div>'+
-      miss(lock?(wzMinor()?dtr("High is not open under 18.","العالية مش متاحة تحت 18 سنة."):dtr("High opens once you are intermediate. Learn the form first.","العالية بتتفتح لما تبقى متوسط. الأول اتعلّم الأداء صح.")):""); }
-  if(k==="inj") return head(dtr("Injuries","الإصابات"),dtr("Pick all that apply.","اختار كل اللي ينطبق."))+
+      miss(lock?(wzMinor()?dtr("High is not open under 18.","العالية مش متاحة تحت 18 سنة."):wzY(dtr("High opens once you are intermediate. Learn the form first.","العالية بتتفتح لما تبقى متوسط. الأول اتعلّم الأداء صح."),dtr("High opens once they are intermediate.","العالية بتتفتح لما المشترك يبقى متوسط."))):""); }
+  if(k==="inj") return head(dtr("Injuries","الإصابات"),wzY(dtr("Pick all that apply.","اختار كل اللي ينطبق."),dtr("Their injuries. Pick all that apply.","إصابات المشترك، اختار كل اللي ينطبق.")))+
     '<div class="dsseg two">'+wzInj().map(x=>o("inj",x[0],x[1])).join("")+o("inj","none",dtr("None","لا يوجد"))+'</div>'+go();
   if(k==="sum"){
     const f=A.focus[0]==="bal"?dtr("Balanced","متوازن"):wzAnd(A.focus.map(x=>(wzMus().find(m=>m[0]===x)||[0,x])[1]));
     const j=A.inj[0]==="none"?dtr("None","لا يوجد"):wzAnd(A.inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
     const r=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-    return head(dtr("Summary","الملخص"))+'<div class="wzsum">'+
+    return head(dtr("Summary","الملخص"),wzY("",dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'))+'<div class="wzsum">'+
       r(dtr("You are","النوع"),A.sex==="f"?"Woman":"Man")+
       r(dtr("Training days","أيام التمرين"),WZ.wkSort(A.wd).map(wzDay).join(dtr(", ","، ")))+
       r(dtr("Split","التقسيم"),'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi>')+r(dtr("Experience","الخبرة"),wzLvN(A.lvl))+
       r(dtr("Focus","التركيز"),f)+r(dtr("Intensity","الشدة"),wzInN(A.int))+r(dtr("Injuries","الإصابات"),j)+'</div>'+
-      '<button type="button" class="dsgo" onclick="GYM4.wzNext()">'+dtr("See your program","شوف برنامجك")+'</button>'+
+      '<button type="button" class="dsgo" onclick="GYM4.wzNext()">'+wzY(dtr("See your program","شوف برنامجك"),dtr("See the program","شوف البرنامج"))+'</button>'+
       '<button type="button" class="dsback" onclick="GYM4.wzAgain()">'+dtr("Start over","ابدأ من جديد")+'</button>';
   }
   /* the program, before it starts */
   const P=wzBuild();
-  let h=head(dtr("Your program","برنامجك"),'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
+  let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
   const inj=A.inj.filter(x=>x!=="none");
   if(inj.length){ const L=wzAnd(inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
-    h+='<div class="wzwarn">'+dtr("We took out the exercises that load your "+L.toLowerCase()+" and put others in. If the pain goes on, see your coach or a doctor.",
-      "شلنا التمارين اللي بتضغط على "+L+" وحطينا بدايل. لو الألم مستمر، ارجع للمدرب أو الدكتور.")+'</div>'; }
+    h+='<div class="wzwarn">'+wzY(dtr("We took out the exercises that load your "+L.toLowerCase()+" and put others in. If the pain goes on, see your coach or a doctor.",
+      "شلنا التمارين اللي بتضغط على "+L+" وحطينا بدايل. لو الألم مستمر، ارجع للمدرب أو الدكتور."),dtr("The exercises that load the "+L.toLowerCase()+" are out, with others in their place.",
+      "التمارين اللي بتضغط على "+L+" اتشالت، واتحط بدالها بدايل."))+'</div>'; }
   if(P.near.length){
     /* days in a row joined into runs: Sat, Sun and Mon is one run; Sat-Sun and Tue-Wed are two */
     const runs=[]; P.near.forEach(([x,y])=>{ const r=runs.find(r=>r.has(x)||r.has(y)); if(r){ r.add(x); r.add(y); } else runs.push(new Set([x,y])); });
@@ -4374,7 +4387,8 @@ function wzPage(k){
     h+='<div class="wzwarn">'+dtr(rs+" come one after the other, and they all work your "+ms+". A rest day "+(many?"between these days":"between them")+" is better, so the muscle can recover.",
       rs+" ورا بعض، وفيهم "+ms+". لو تقدر تخلّي يوم راحة "+(many?"بين الأيام دي":"بينهم")+" يبقى أحسن، عشان العضلة تلحق ترتاح.")+'</div>';
   }
-  h+='<div class="wznote">'+dtr("First week: pick a weight you can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: اختار وزن تقدر تكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترح عليك الوزن الجاي.")+'</div>';
+  h+='<div class="wznote">'+wzY(dtr("First week: pick a weight you can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: اختار وزن تقدر تكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترح عليك الوزن الجاي."),
+    dtr("First week: they pick a weight they can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: المشترك يختار وزن يقدر يكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترحله الوزن الجاي."))+'</div>';
   const vol={};
   P.days.forEach((d,di)=>{
     h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(d.label)+'</bdi></b><span>'+wzDay(d.wd)+'</span></div>';
@@ -4391,7 +4405,7 @@ function wzPage(k){
   });
   h+='<p class="wzvol">'+dtr("Sets a week: ","ستات الأسبوع: ")+["chest","back","delts","biceps","triceps","quads","hams","glutes","calves","abs"].filter(k=>vol[k]).map(k=>wzMN(k)+" "+AN(vol[k])).join(" · ")+'</p>'+
     '<p class="wzvol">'+dtr("Tap any exercise to see it, or to swap it.","دوس على أي تمرين تشوفه أو تبدّله.")+'</p>'+
-    '<button type="button" class="dsgo" onclick="GYM4.wzStart()">'+dtr("Start this program","ابدأ البرنامج")+'</button>'+
+    '<button type="button" class="dsgo" onclick="GYM4.wzStart()">'+wzY(dtr("Start this program","ابدأ البرنامج"),dtr("Send to ","ابعته لـ ")+'<bdi>'+esc(wzWho())+'</bdi>')+'</button>'+
     (WZS.from===2?'<button type="button" class="dsback" onclick="GYM4.wzLater()">'+dtr("Not now","مش دلوقتي")+'</button>'
       :'<button type="button" class="dsback" onclick="GYM4.wzBack()">'+dtr("Back","رجوع")+'</button>');
   return h;
@@ -4474,10 +4488,11 @@ function wzProg(PR){
       if(z) ["step","cap","rungs"].forEach(k=>{ if(z[k]!==undefined) x[k]=z[k]; });
       return x; })}));
 }
-const wzName=()=>dtr("My program · ","برنامجي · ")+WZ.SPLITS[wzKey()][0];
+const wzName=()=>wzY(dtr("My program · ","برنامجي · "),dtr("Coach program · ","برنامج الكوتش · "))+WZ.SPLITS[wzKey()][0];
 /* home: after 10 weeks on his own program, fresh exercises on the same answers */
 function wzCard(){
-  if(!wzOk()) return "";
+  /* his own program only: one from the coach is the coach's to change */
+  if(!wzOk()||ACC.mode!=="user"||wzByC()||wzFromC()) return "";
   const t=gymIso(), w=store.wiz;
   if(w&&w.a&&ISO_RE.test(w.at||"")){
     if(isoPlus(w.at,70)>t||(w.sn&&w.sn>t)) return "";
@@ -4486,6 +4501,42 @@ function wzCard(){
       '<span class="dlgo">'+tr("Show me","وريني")+'</span></button>';
   }
   return "";
+}
+
+/* home: the program from the coach. On his phone: on its way, or here (until he
+   says he saw it). For the coach: this one waits for a program from him. */
+function wzCoCard(){
+  if(ACC.tpl||Store.readonly||!store) return "";
+  const w=store.wiz;
+  if(ACC.mode==="user"){
+    if(wzFromC()&&!w.seen) return '<div class="askc cn"><b>🏋️ '+tr("Your coach made you a new program","الكوتش عملك برنامج جديد")+'</b>'+
+      '<p class="cnt">'+tr("It is in your training days below.","موجود في أيام التمرين تحت.")+'</p>'+
+      '<div class="row"><button class="yes" onclick="GYM4.wzSeen()">'+tr("Got it","تمام")+'</button></div></div>';
+    if(wzByC()&&!wzFromC()) return '<div class="askc cn"><b>⏳ '+tr("Your coach is making your program","الكوتش بيجهزلك برنامجك")+'</b>'+
+      '<p class="cnt">'+tr("It shows up here as soon as it is ready.","هيظهرلك هنا أول ما يخلص.")+'</p></div>';
+    return "";
+  }
+  if(wzCo()&&wzByC()&&!wzFromC()) return '<div class="askc cn"><b>⏳ '+tr("Waiting for a program from you","مستني برنامج منك")+'</b>'+
+    '<div class="row"><button class="yes" onclick="GYM4.wzOpen()">'+tr("Make a program for ","اعمل برنامج لـ ")+esc(wzWho())+'</button></div></div>';
+  return "";
+}
+/* A ready program the coach gave (coach.html leaves it in store.give): it goes in
+   here, on his phone or the coach's, like any program change: the one he was on
+   into the history, days never logged not kept, nothing logged touched. */
+function giveIn(){
+  const g=store&&store.give;
+  if(!g||Store.readonly||ACC.tpl||(ACC.mode!=="user"&&ACC.mode!=="view")) return;
+  /* his phone: only once the account itself was read */
+  if(ACC.mode==="user"&&!SY.at) return;
+  const P=(Array.isArray(g.days)?jcp(g.days):[]).filter(p=>p&&typeof p==="object"&&Array.isArray(p.ex));
+  if(!P.length){ delete store.give; save(); return; }
+  P.forEach(p=>{ if(!SAFE_ID.test(String(p.id))) p.id=uid(); if(!Array.isArray(p.bench)) p.bench=[];
+    p.ex=p.ex.filter(e=>e&&typeof e==="object"&&e.n); p.ex.forEach(e=>{ if(!SAFE_ID.test(String(e.id))) e.id=uid(); }); });
+  progKeep(); progPut(P,String(g.n||"").trim().slice(0,80)||tr("Coach program","برنامج الكوتش"),null);
+  const w=store.wiz&&store.wiz.a?{a:store.wiz.a,rot:+store.wiz.rot||0}:{};
+  store.wiz=Object.assign(w,{at:gymIso(),t:+g.t||Date.now(),by:"c"});
+  delete store.rsW; delete store.give;
+  save();
 }
 
 /* ---- rest timer ----
@@ -5010,7 +5061,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+openDayCard()+burnAsk()+hero+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hero+dlCard()+wzCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -5164,6 +5215,7 @@ function render(){
   const m=$("g4main");
   latCache={};
   applyLang();
+  giveIn();
   rsAsk();
   langAsk();
   dietAsk();
@@ -8230,7 +8282,7 @@ const API={
     WZS.forced=0;
     const w=store.wiz&&store.wiz.a;
     /* everything from the start again (store.rsW): nothing picked for him */
-    if(!WZS.a||+from===1) WZS.a=w&&!store.rsW?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
+    if(!WZS.a||+from===1) WZS.a=w&&(!store.rsW||wzCo())?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
     const sx=store.sex||(((store.diet||{}).est||{}).sex);
     if((sx==="m"||sx==="f")&&(!WZS.a.sex||+from===1)) WZS.a.sex=sx;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
@@ -8313,10 +8365,13 @@ const API={
     const go=fr=>{
       if(!wzOk()) return;
       progKeep(); progPut(P,n,fr);
-      store.wiz={a:a,at:gymIso(),rot:rot}; delete store.rsW;
+      store.wiz={a:a,at:gymIso(),rot:rot,t:Date.now()}; delete store.rsW;
+      /* made by the coach: his phone says so, and he is not asked to make his own */
+      if(wzCo()) store.wiz.by="c";
       /* the food's heavy and light days follow the new training days, only while every day has the same number */
       if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
-      save(); API.wzClose(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
+      save(); API.wzClose(); closeAll(); home=true; render();
+      note(wzCo()?tr("Sent to ","اتبعت لـ ")+wzWho():tr("You are on: ","انت دلوقتي على: ")+n);
     };
     /* a new account on the program it came with, nothing logged: nothing to keep or ask */
     if(wzSeedLike()&&!progRep(P).length){ go(); return; }
@@ -9719,6 +9774,15 @@ const API={
   },
   cnClear(){ delete store.cnote; save(); render(); },
   cnSeen(){ if(!store.cnote) return; store.cnote.seen=Date.now(); save(); render(); },
+  /* "Your coach made you a new program": seen */
+  wzSeen(){ if(!wzFromC()||ACC.mode!=="user"||Store.readonly) return; store.wiz.seen=Date.now(); save(); render(); },
+  /* the coach: who makes this subscriber's program, him or the coach */
+  wzBySet(){
+    if(!wzCo()||Store.readonly) return;
+    if(wzByC()) delete store.wzBy; else store.wzBy="c";
+    save(); closeAll(); render(); API.settings();
+    note(wzByC()?tr("Their program: you make it","برنامجه: انت اللي بتعمله"):tr("Their program: they make it","برنامجه: هو اللي بيعمله"));
+  },
   /* the number he said yes to; if it moved since the card was drawn, he is asked again */
   burnYes(k){
     const pc=planCalc();
@@ -9991,7 +10055,10 @@ const API={
       /* the clips, to look through: the owner only */
       (ACC.mode==="owner"?grp(tr("Exercises","التمارين"),row(I.play,tr("Exercise library","مكتبة التمارين"),CLIPS.size+" \u25b6","GYM4.libBrowse()")+
         row(I.clock,tr("Program history","سجل البرامج"),nextWaits()?tr("New one ready","فيه جديد جاهز"):progsOf().length||"","GYM4.progSheet()")):'')+
-      (client&&!Store.readonly?grp(tr("Training","التمرين"),row(I.spark,tr("Make me a program","اعمللي برنامج"),"","GYM4.wzOpen()")):'')+
+      (client&&!Store.readonly&&!wzByC()?grp(tr("Training","التمرين"),row(I.spark,tr("Make me a program","اعمللي برنامج"),"","GYM4.wzOpen()")):'')+
+      /* the coach with a subscriber open: make the program, and who makes it from now on */
+      (wzCo()&&!Store.readonly?grp(tr("Training","التمرين"),row(I.spark,tr("Make a program for ","اعمل برنامج لـ ")+esc(wzWho()),"","GYM4.wzOpen()")+
+        row(I.spark,tr("Who makes the program","مين بيعمل البرنامج"),wzByC()?tr("The coach","الكوتش"):tr("They do","هو بنفسه"),"GYM4.wzBySet()")):'')+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()"))+
@@ -11040,7 +11107,10 @@ async function startView(uid,back){
   ACC={mode:"view",uid:uid,name:prof.name||"",lastTs:(cur&&+cur.ts)||0,back:back};
   document.title="Viewing "+(prof.name||"subscriber")+" · Ventor";
   paintAcct();
-  return openLog({view:true});
+  const r=await openLog({view:true});
+  /* "Make a program" on the coach page: straight into the questions */
+  if(new URLSearchParams(location.search).get("wz")==="1"&&wzOk()) API.wzOpen(0);
+  return r;
 }
 
 /* The bar under the header: whose log the owner is looking at, or read-only */
@@ -11185,6 +11255,24 @@ function merge3(b,l,c){
   }
   return l;
 }
+/* Both sides started a new program since they last met (the coach sent one while
+   he made his own): the days are never mixed. The coach's one stays, else the
+   later one; a day of the other with sessions logged on it waits in the removed days. */
+function wzOne(b,l,c,m){
+  /* a new program carries the time it started (wiz.t) */
+  const T=o=>+((o&&o.wiz&&o.wiz.t)||0), tb=T(b), tl=T(l), tc=T(c);
+  if(!tl||!tc||tl===tc||tl===tb||tc===tb) return m;
+  const lc=l.wiz.by==="c", cc=c.wiz.by==="c";
+  const win=lc!==cc?(lc?l:c):(tl>=tc?l:c), lose=win===l?c:l;
+  if(!Array.isArray(win.program)||!win.program.length) return m;
+  m.program=JSON.parse(JSON.stringify(win.program));
+  m.wiz=JSON.parse(JSON.stringify(win.wiz));
+  ["progName","progFrom","progAt"].forEach(k=>{ if(win[k]!==undefined) m[k]=win[k]; });
+  const D=m.days||{}, has=id=>(((D[id]||{}).sessions)||[]).some(sessHas);
+  m.archive=(Array.isArray(m.archive)?m.archive:[]).filter(a=>a&&!m.program.some(p=>p.id===a.id));
+  (lose.program||[]).forEach(p=>{ if(p&&p.id&&has(p.id)&&!m.program.some(x=>x.id===p.id)&&!m.archive.some(x=>x.id===p.id)) m.archive.push(JSON.parse(JSON.stringify(p))); });
+  return m;
+}
 function mergeKeyed(k,b,l,c){
   const M=A=>new Map(A.map(x=>[x[k],x])), B=M(b), Lm=M(l), C=M(c), keep=new Map();
   l.concat(c).forEach(x=>{ const i=x[k]; if(keep.has(i)) return;
@@ -11326,6 +11414,7 @@ async function syGot(c,sure){
   let m=null;
   try{ m=merge3(JSON.parse(SY.raw),JSON.parse(JSON.stringify(store)),JSON.parse(c.s)); }catch(e){ m=null; }
   if(!m||!Array.isArray(m.program)||!m.program.length) return "same";
+  m=wzOne(JSON.parse(SY.raw),store,JSON.parse(c.s),m);
   m=normOf(m);
   if(ask(m)) return "ask";
   safePut(JSON.stringify(store),logLoss(store,m).miss.length);
