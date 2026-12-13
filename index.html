@@ -1614,7 +1614,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.13-5";
+const APP_V="2026.12.13-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1746,6 +1746,7 @@ function applyLang(){
   const n=$("g4note"); if(n) n.setAttribute("dir",isAR()?"rtl":"ltr");
   const sv=$("g4saved"); if(sv) sv.textContent=tr("Saved","اتحفظ");
   txWatch();
+  if(applyLang.l!==LANG){ applyLang.l=LANG; paintAcct(); }
 }
 const WEEK_AR=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 /* a day's name: a weekday he did not rename is said in Arabic too */
@@ -9468,7 +9469,7 @@ const API={
       '<div class="chips">'+chips+'</div>'+
       '<div class="prev" id="g4fprev"></div>'+
       '<button class="fgo" onclick="GYM4.fdRowSave('+i+')">Save</button>'+
-      '<button class="fpin" onclick="GYM4.fdDel('+i+')">Remove it from the day</button>');
+      '<button class="fpin" onclick="GYM4.fdDel('+i+')">'+tr("Remove it from the day","شيله من اليوم")+'</button>');
     API.fdPrev2(i);
   },
   fdQ2(v,i){ const e=$("g4fqty"); if(e){ e.value=v; API.fdPrev2(i); } },
@@ -11130,22 +11131,23 @@ function paintAcct(){
   const el=$("g4acct"); if(!el) return;
   if(ACC.mode==="view"&&ACC.tpl){
     el.className="view"; el.hidden=false;
-    el.innerHTML='<span>Ready program: <b>'+esc(ACC.name||"program")+'</b> · edit the training days. Changes save by themselves.</span>'+
-      '<button onclick="location.href=\'coach.html\'">Done</button>';
+    el.innerHTML='<span>'+tr('Ready program: ','برنامج جاهز: ')+'<b>'+esc(ACC.name||tr("program","برنامج"))+'</b>'+tr(' · edit the training days. Changes save by themselves.',' · عدّل أيام التمرين. التغييرات بتتحفظ لوحدها.')+'</span>'+
+      '<button onclick="location.href=\'coach.html\'">'+tr("Done","تم")+'</button>';
   }else if(ACC.mode==="view"){
     el.className="view"; el.hidden=false;
-    el.innerHTML='<span>Viewing: <b>'+esc(ACC.name||"subscriber")+'</b> · '+
-      (ACC.lastTs?'they last saved '+ago(ACC.lastTs):'nothing saved yet')+
-      '. Avoid editing while they are using the app.</span><button onclick="location.href=\''+(ACC.back||"admin.html")+'\'">Exit</button>';
+    el.innerHTML='<span>'+tr('Viewing: ','بتشوف: ')+'<b>'+esc(ACC.name||tr("subscriber","المشترك"))+'</b> · '+
+      (ACC.lastTs?tr('they last saved ','آخر حفظ ليه ')+ago(ACC.lastTs):tr('nothing saved yet','لسه محفظش حاجة'))+
+      tr('. Avoid editing while they are using the app.','. متعدّلش وهو فاتح التطبيق.')+'</span><button onclick="location.href=\''+(ACC.back||"admin.html")+'\'">'+tr("Exit","اخرج")+'</button>';
   }else if(ACC.mode==="user"&&ACC.ro){
     el.className="ro"; el.hidden=false;
-    el.innerHTML='<span><b>Read only</b> – Subscription ended. Renew to keep logging.</span>'+
-      '<a href="'+WA+'" target="_blank" rel="noopener">Contact Coach</a>';
+    el.innerHTML='<span><b>'+tr('Read only','قراءة بس')+'</b> – '+tr('Subscription ended. Renew to keep logging.','الاشتراك خلص. جدّد عشان تكمّل تسجيل.')+'</span>'+
+      '<a href="'+WA+'" target="_blank" rel="noopener">'+tr("Contact Coach","كلّم الكوتش")+'</a>';
   }else el.hidden=true;
+  el.setAttribute("dir",isAR()?"rtl":"ltr");
 }
 function ago(t){
   const m=Math.max(0,Math.round((Date.now()-t)/6e4));
-  return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago";
+  return m<1?tr("just now","دلوقتي"):m<60?tr(m+" min ago","من "+m+" دقيقة"):m<1440?tr(Math.round(m/60)+" h ago","من "+Math.round(m/60)+" ساعة"):tr(Math.round(m/1440)+" days ago","من "+Math.round(m/1440)+" يوم");
 }
 /* Home: the last three days of a paid subscription, counted in Riyadh days */
 function subBanner(){
@@ -11153,8 +11155,8 @@ function subBanner(){
   const rd=t=>Math.floor((t+3*36e5)/864e5);
   const d=rd(ACC.until)-rd(Date.now());
   if(d>3) return "";
-  return '<div class="warn">'+(d<=0?"Your subscription ends today.":d===1?"Your subscription ends tomorrow.":"Your subscription ends in "+d+" days.")+
-    ' <a href="'+WA+'" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Contact Coach</a></div>';
+  return '<div class="warn">'+(d<=0?tr("Your subscription ends today.","اشتراكك بينتهي النهارده."):d===1?tr("Your subscription ends tomorrow.","اشتراكك بينتهي بكرة."):tr("Your subscription ends in "+d+" days.",d===2?"اشتراكك بينتهي بعد يومين.":"اشتراكك بينتهي بعد "+d+" أيام."))+
+    ' <a href="'+WA+'" target="_blank" rel="noopener" style="color:inherit;font-weight:700">'+tr("Contact Coach","كلّم الكوتش")+'</a></div>';
 }
 let noteT=null;
 let noteUndo=null;

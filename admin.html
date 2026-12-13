@@ -743,11 +743,17 @@ $("addForm").addEventListener("submit",async e=>{
   "First make the account in Firebase Console (Authentication → Users → Add user), then copy its User UID here.":"اعمل الحساب الأول من Firebase Console (Authentication ← Users ← Add user)، وبعدين انسخ الـ User UID هنا.",
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
+  /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
+  var AR2={"+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
+  "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل.",
+  "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept. Their subscribers move to you, and their ready programs are removed.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل. مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح."};
+  for(var k2 in AR2) if(AR[k2]===undefined) AR[k2]=AR2[k2];
   var RX=[[/^(\d+) h ago$/,"من $1 ساعة"],[/^(\d+) subscribers$/,"$1 مشتركين"],[/^device resets: (\d+)$/,"مرات تصفير الجهاز: $1"],[/^(\d+) days ago$/,"من $1 يوم"],[/^(\d+) days left$/,"فاضل $1 يوم"],[/^(\d+) min ago$/,"من $1 دقيقة"],[/^Renewed until (.+)$/,"اتجدد لحد $1"],
     [/^Last day: (.+)$/,"آخر يوم: $1"],[/^Given to (.+)$/,"اتدّى لـ $1"],[/^Failed for: (.+)$/,"فشل لـ: $1"],[/^Ended (.+)$/,"انتهى $1"],[/^Coach: (.+)$/,"الكوتش: $1"],
     [/^· Last opened: (.+)$/,"· آخر فتح: $1"],[/^Last opened: (.+)$/,"آخر فتح: $1"],[/^Copy of: (.+)$/,"نسخة من: $1"],[/^Program of: (.+)$/,"برنامج: $1"],[/^Day (\d+)$/,"يوم $1"],
     [/^Delete (.+)$/,"امسح $1"],[/^Give "(.+)"$/,"اديه “$1”"],[/^Coach added ✓ Send them the coach page link: (.*)$/,"الكوتش اتضاف ✓ ابعتله لينك صفحة الكوتش: $1"],
     [/^Deleted ✓ (.*)$/,"اتمسح ✓ $1"]];
+  RX.push([/^(\d+) days? · (\d+) exercises? · saved (.+)$/,function(a,d,e,s){ return d+" "+(d==="1"?"يوم":"أيام")+" · "+e+" تمرين · اتحفظ "+s.replace(DT,function(z,x,m,y){ return x+" "+AR[m]+" "+y; }); }]);
   var DT=/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/g, LINE=/Last day: |Last opened: |Free account|in the app ·|device resets: |phone linked|^\d+ subscribers? ·/i;
   /* a card line is several parts with · between them: each part on its own */
   function find(t){ if(AR[t]!==undefined) return AR[t];
