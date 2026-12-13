@@ -1614,7 +1614,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.13-1";
+const APP_V="2026.12.13-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3851,7 +3851,17 @@ function dsRedo(){
   if(Object.keys(days).some(id=>((days[id]||{}).sessions||[]).some(s=>s&&Object.keys(s.ex||{}).some(e=>Array.isArray(s.ex[e])&&s.ex[e].some(filled))))) return false;
   return (store.weights||[]).length<=1;
 }
-function dietNeeds(){ return ACC.mode==="user"&&!Store.readonly&&!!store&&!!store.program&&!store.askLang&&((!store.dietSet&&dietDefault())||dsRedo()); }
+/* 13 Dec 2026: every client goes through it all once more, in order: the language,
+   the food questions, then "Make me a program". Only once the account itself has
+   been read, so an old copy on the phone cannot start it twice. store.rsN = the
+   round started; store.rsF / store.rsW = the food / the program still to do. */
+const RS_N=1;
+function rsAsk(){
+  if(ACC.mode!=="user"||Store.readonly||!store||!store.program||!SY.at||(+store.rsN||0)>=RS_N) return;
+  store.rsN=RS_N; store.askLang=1; store.rsF=1; store.rsW=1;
+  save();
+}
+function dietNeeds(){ return ACC.mode==="user"&&!Store.readonly&&!!store&&!!store.program&&!store.askLang&&((!store.dietSet&&dietDefault())||dsRedo()||!!store.rsF); }
 function dietAsk(){
   const el=$("g4diet");
   if(!dietNeeds()){ if(el) el.remove(); return; }
@@ -3975,7 +3985,7 @@ function dsPage(k){
           'أول 4 أسابيع الميزان ممكن ميتحركش، وده طبيعي. احكم بالوسط والأوزان في التمرين، وتمرّن 3 مرات في الأسبوع على الأقل.'):'')+
         '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and asks you before changing it.',
           'ده رقم البداية. بعد ما تسجّل أكلك ووزنك 10 أيام، التطبيق هيعرف حرقك الحقيقي، ويسألك قبل ما يغيّر الرقم.')+'</div>'+
-      (wzOk()&&!(store.wiz&&store.wiz.a)?'<div class="dswhy"><b>'+dtr("Next: a training program made for you","الخطوة الجاية: برنامج تمرين على مقاسك")+'</b><br>'+
+      (wzOk()&&(!(store.wiz&&store.wiz.a)||store.rsW)?'<div class="dswhy"><b>'+dtr("Next: a training program made for you","الخطوة الجاية: برنامج تمرين على مقاسك")+'</b><br>'+
           dtr("A few questions about your days and experience, then you see your whole program.","كام سؤال عن أيامك وخبرتك، وبعدها تشوف برنامجك كامل.")+'</div>'+
         '<button type="button" class="dsgo" onclick="GYM4.dsWiz()">'+dtr("Make me a program","اعمللي برنامج")+'</button>'
       :'<button type="button" class="dsgo" onclick="GYM4.dsSave()">'+dtr("Let's start","يلا نبدأ")+'</button>')+
@@ -4256,7 +4266,7 @@ const wzGoal=()=>{ const g=(store.diet||{}).goal; return ["lose","hold","gain","
 /* every client goes through it once, the ones already here too, logged or not:
    after the language and the food questions, and no way round it until a
    program of his own starts (store.wiz). Settings can open it again any time. */
-const wzMust=()=>wzOk()&&!(store.wiz&&store.wiz.a)&&!store.askLang&&!dietNeeds();
+const wzMust=()=>wzOk()&&(!(store.wiz&&store.wiz.a)||!!store.rsW)&&!store.askLang&&!dietNeeds();
 function wzAsk(){
   /* opened because it had to be, and the account copy now says he did it on another phone */
   if(WZS.forced&&!wzMust()){ if($("g4wiz")) API.wzClose(); WZS.forced=0; return; }
@@ -5154,6 +5164,7 @@ function render(){
   const m=$("g4main");
   latCache={};
   applyLang();
+  rsAsk();
   langAsk();
   dietAsk();
   wzAsk();
@@ -5321,6 +5332,10 @@ const MON_EN=["January","February","March","April","May","June","July","August",
 function progMonth(d){ const x=new Date(d+"T12:00:00"); return tr("Program ","برنامج ")+(isAR()?MON_AR:MON_EN)[x.getMonth()]+" "+x.getFullYear(); }
 /* deleted ones wait here, newest first, and can come back */
 const progsGone=()=>Array.isArray(store.progsDel)?store.progsDel:[];
+/* a day with at least one logged session (D: another copy, like a backup) */
+const dayLogged=(id,D)=>((((D||store).days||{})[id]||{}).sessions||[]).some(sessHas);
+/* a day that was part of a program kept in the history (L: more programs to look in) */
+const dayInProgs=(id,L)=>progsOf().concat(progsGone(),L||[]).some(g=>g&&(g.program||[]).some(p=>p&&p.id===id));
 function progFree(n,id){ let k=1, v=n; while(progsOf().some(g=>g.id!==id&&g.n===v)) v=n+" ("+(++k)+")"; return v; }
 /* no date kept yet: the first session on any of its days */
 function progSince(){
@@ -5489,7 +5504,9 @@ function progPut(P,name,fr){
     p.bench=pool.filter(x=>x&&x.id&&!seen[x.id]&&(seen[x.id]=1)).map(x=>{ const c=jcp(x); delete c.ss; return c; });
     ssClean(p);
   });
-  store.archive=arch.concat(cur).filter(a=>a&&!P.some(p=>p.id===a.id));
+  /* a day of the old program that was never logged has nothing to bring back:
+     it stays in the program history only, not in the removed days */
+  store.archive=arch.concat(cur.filter(a=>a&&dayLogged(a.id))).filter(a=>a&&!P.some(p=>p.id===a.id));
   store.program=P; store.progName=name; store.progFrom=gymIso(); store.progAt=at;
   editing=false; editOpen=null; confirmId=null; openId=null; pastDate=null; pastDay=""; latCache={};
   if(rtRun) rtStop();
@@ -7798,6 +7815,14 @@ function normalize(){
     store.mig.name1=1;
     if(n) migWrote=true;
   }
+  /* One-off: days an old program left in the removed days that were never
+     logged. Nothing to bring back, and the program history still has them. */
+  if(!store.mig.arch1){
+    const A=Array.isArray(store.archive)?store.archive:[];
+    const keep=A.filter(p=>!p||!p.id||dayLogged(p.id)||!dayInProgs(p.id));
+    if(keep.length!==A.length){ store.archive=keep; migWrote=true; }
+    store.mig.arch1=1;
+  }
   /* One-off: the clip for Incline Cable Curl shows the cable behind the body,
      standing, so the exercise is named for what it shows. Same id, so every
      logged set stays attached. */
@@ -7829,7 +7854,11 @@ function mergeIn(d){
       /* a day he took out stays out: its exercises merge into the archived copy */
       let cp=store.program.find(x=>x.id===ip.id)||
              (Array.isArray(store.archive)?store.archive:[]).find(x=>x.id===ip.id);
-      if(!cp){ store.program.push(clone(ip)); n.days++; n.ex+=(ip.ex||[]).length; return; }
+      if(!cp){
+        /* a day of an old program, never logged, that was left behind on purpose */
+        if(!dayLogged(ip.id)&&!dayLogged(ip.id,d)&&dayInProgs(ip.id)) return;
+        store.program.push(clone(ip)); n.days++; n.ex+=(ip.ex||[]).length; return;
+      }
       cp.ex=cp.ex||[];
       (ip.ex||[]).forEach(ie=>{
         /* added at the end of the day, so a superset mark would link it to a stranger */
@@ -7854,7 +7883,10 @@ function mergeIn(d){
     d.archive.forEach(ip=>{
       if(!ip||!ip.id) return;
       const cp=store.program.find(x=>x.id===ip.id)||store.archive.find(x=>x.id===ip.id);
-      if(!cp){ store.archive.push(clone(ip)); n.days++; n.ex+=(ip.ex||[]).length; return; }
+      if(!cp){
+        if(!dayLogged(ip.id)&&!dayLogged(ip.id,d)&&dayInProgs(ip.id,d.progs)) return;
+        store.archive.push(clone(ip)); n.days++; n.ex+=(ip.ex||[]).length; return;
+      }
       cp.ex=cp.ex||[]; cp.bench=Array.isArray(cp.bench)?cp.bench:[];
       (ip.ex||[]).concat(ip.bench||[]).forEach(ie=>{
         if(!ie||!ie.id) return;
@@ -8186,7 +8218,7 @@ const API={
     store.weights=(store.weights||[]).filter(x=>x&&x.d!==d);
     store.weights.push({d:d,v:r1(+DS.w)});
     store.weights.sort((a,b)=>a.d<b.d?-1:1);
-    store.dietSet=1; store.ds2=1;
+    store.dietSet=1; store.ds2=1; delete store.rsF;
     save();
     const el=$("g4diet"); if(el) el.remove();
     render();
@@ -8197,7 +8229,8 @@ const API={
     if(!wzOk()) return;
     WZS.forced=0;
     const w=store.wiz&&store.wiz.a;
-    if(!WZS.a||+from===1) WZS.a=w?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
+    /* everything from the start again (store.rsW): nothing picked for him */
+    if(!WZS.a||+from===1) WZS.a=w&&!store.rsW?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
     const sx=store.sex||(((store.diet||{}).est||{}).sex);
     if((sx==="m"||sx==="f")&&(!WZS.a.sex||+from===1)) WZS.a.sex=sx;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
@@ -8280,7 +8313,7 @@ const API={
     const go=fr=>{
       if(!wzOk()) return;
       progKeep(); progPut(P,n,fr);
-      store.wiz={a:a,at:gymIso(),rot:rot};
+      store.wiz={a:a,at:gymIso(),rot:rot}; delete store.rsW;
       /* the food's heavy and light days follow the new training days, only while every day has the same number */
       if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
       save(); API.wzClose(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
@@ -11433,6 +11466,8 @@ async function openLog(o){
   liveOn();
   /* his own program changes, once the account was seen */
   if(!o.ro&&!o.view&&SY.at) tweak1();
+  /* the account was just read: everything from the start again shows now, not at the first tap */
+  if(!o.ro&&!o.view&&SY.at&&ACC.mode==="user"&&(+store.rsN||0)<RS_N) render();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */
   if(o.ro){ RO_RAW=JSON.stringify(store); return; }
   if(o.view) return;
