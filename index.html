@@ -356,6 +356,53 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .sgn{flex:1;min-width:0}
   #g4 .sgn b{display:block;font-size:18px;font-weight:800}
   #g4 .sgn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  #g4 .gdx{margin:0 0 10px;border-radius:14px;background:rgba(47,90,114,.5);border:1px solid rgba(255,255,255,.1);overflow:hidden}
+  #g4 .gdx summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 14px;cursor:pointer;font-weight:700;font-size:16px}
+  #g4 .gdx summary::-webkit-details-marker{display:none}
+  #g4 .gdx summary i{font-style:normal;font-size:20px;width:28px;text-align:center}
+  #g4 .gdx summary b{flex:1;font-size:17px;font-weight:700;color:var(--chalk)}
+  #g4 .gdx summary:after{content:"\203a";color:var(--muted);font-size:20px;transition:transform .15s}
+  #g4 .gdx[open] summary:after{transform:rotate(90deg)}
+  #g4[dir=rtl] .gdx summary:after{transform:scaleX(-1)}
+  #g4[dir=rtl] .gdx[open] summary:after{transform:rotate(-90deg)}
+  #g4 .gdx ul{margin:0;padding:0 16px 4px 16px;list-style:none}
+  #g4 .gdx li{position:relative;padding:9px 0 9px 16px;font-size:16px;line-height:1.75;color:var(--chalk);border-top:1px solid rgba(255,255,255,.06)}
+  #g4[dir=rtl] .gdx li{padding:9px 16px 9px 0}
+  #g4 .gdx li:before{content:"";position:absolute;left:2px;top:20px;width:6px;height:6px;border-radius:50%;background:var(--aqua)}
+  #g4[dir=rtl] .gdx li:before{left:auto;right:2px}
+  #g4 .gdx li b{color:#BFF3F0}
+  #g4 .gdgo{display:block;width:calc(100% - 28px);margin:6px 14px 14px;padding:11px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(0,0,0,.18);color:var(--aqua);font:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+  #g4 .gdend{margin:16px 4px 6px;color:var(--muted);font-size:15px;line-height:1.6;text-align:center}
+  #g4 .gdend a{color:var(--aqua);font-weight:700}
+  #g4 .gdcard{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:13px 12px;border-radius:14px;
+    background:rgba(76,220,214,.1);border:1px solid rgba(76,220,214,.45);color:var(--chalk);font-size:15px;line-height:1.5}
+  #g4 .gdcard .gdci{font-size:24px;flex:0 0 auto}
+  #g4 .gdcard .gdct{flex:1;min-width:0}
+  #g4 .gdcard .gdct b{display:block;font-size:16.5px;color:#BFF3F0}
+  #g4 .gdcard .gdco{flex:0 0 auto;border:0;border-radius:10px;padding:10px 12px;background:var(--aqua);color:#12323F;
+    font-family:inherit;font-weight:800;font-size:14.5px;cursor:pointer}
+  #g4 .gdcard .gdcx{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;
+    color:var(--muted);font-family:inherit;font-size:16px;cursor:pointer}
+  #g4 .gdq{flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;
+    border:1.5px solid currentColor;background:none;color:inherit;font-family:inherit;font-weight:800;font-size:13px;
+    line-height:1;letter-spacing:0;cursor:pointer;align-self:center}
+  #g4 .ex-head .gdq{color:#F6CFC6}
+  #g4 .gdpic{margin:4px 16px 10px;padding:10px;border-radius:12px;background:rgba(0,0,0,.18);border:1px dashed rgba(255,255,255,.2);font-size:14.5px}
+  #g4 .gdpk{margin:0 0 7px;color:var(--muted);font-size:13px}
+  #g4 .gdss{border-radius:10px;border:1px solid rgba(199,155,242,.42);background:rgba(199,155,242,.08);padding:6px 8px}
+  #g4 .gdss .h{color:#C79BF2;font-weight:800;font-size:13px;padding:2px 2px 6px}
+  #g4 .gdss .r{display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:8px;background:rgba(47,90,114,.7);font-weight:700}
+  #g4 .gdss .r i{font-style:normal;display:inline-grid;place-items:center;min-width:28px;height:23px;border-radius:7px;
+    background:rgba(199,155,242,.2);color:#E6D3FA;font-size:12px;font-weight:800}
+  #g4 .gdss .a{text-align:center;color:#D9C2F5;font-size:13.5px;padding:5px 0}
+  #g4 .gddr .r{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+  #g4 .gddr .r span{width:18px;text-align:center;color:var(--muted);font-weight:700}
+  #g4 .gddr .r b{flex:1;padding:9px 6px;border-radius:9px;background:rgba(76,220,214,.16);border:1px solid rgba(76,220,214,.4);
+    font-weight:800;text-align:center}
+  #g4 .gddr .r.d b{background:rgba(234,171,159,.12);border:1px dashed rgba(234,171,159,.6);color:#F6CFC6}
+  #g4 .gddr .r.d span{color:#EAAB9F}
+  #g4 .gddr .a{text-align:center;color:#F6CFC6;font-size:13.5px;line-height:1.6}
   #g4 .sgh{margin:20px 6px 7px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
   #g4 .sgg{border-radius:16px;overflow:hidden;background:rgba(47,90,114,.5);border:1px solid rgba(255,255,255,.1)}
   #g4 .sgr{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;background:none;border:0;
@@ -1614,7 +1661,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.13-6";
+const APP_V="2026.12.15-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5062,7 +5109,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hero+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+gdCard()+hero+dlCard()+wzCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -5355,7 +5402,7 @@ function render(){
       ssUnits(p.ex).map(u=>{
         if(u.length===1){ const i=u[0], e=p.ex[i]; return e.id===liveId?logView(e,i,pv,s):miniView(e,i,s); }
         const open=u.some(i=>p.ex[i].id===liveId);
-        return '<div class="ssg"><div class="sshd">⛓ '+tr("Superset","سوبر سيت")+' '+T[u[0]][0]+'<span class="sssp"></span>'+
+        return '<div class="ssg"><div class="sshd">⛓ '+tr("Superset","سوبر سيت")+' '+T[u[0]][0]+'<button class="gdq" onclick="GYM4.helpOne(\'ss\')" aria-label="'+tr("What is a superset?","يعني إيه سوبر سيت؟")+'">'+tr("?","؟")+'</button><span class="sssp"></span>'+
           (open?'<small>'+T[u[0]]+' → '+T[u[1]]+tr(', then rest','، وبعدين راحة')+'</small>':'')+'</div>'+
           u.map(i=>{ const e=p.ex[i];
             return open&&!isSkipped(s,e)?logView(e,i,pv,s,T[i]):miniView(e,i,s,T[i]); }).join("")+'</div>';
@@ -5717,7 +5764,7 @@ function logView(e,ei,pv,s,tag){
     '<span class="tagm">'+esc(musName(e.m))+'</span>'+
     (isPRex(s,e.id)?'<span class="prb hd">'+tr("PR","رقم قياسي")+'</span>':'')+
     '<div class="ex-head">'+(tag?'<span class="sslab">'+tag+'</span>':'')+(dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+
-    (dropTag(e)?'<span class="drb">'+tr("DROP","دروب")+'</span>':'')+
+    (dropTag(e)?'<span class="drb">'+tr("DROP","دروب")+'</span><button class="gdq" onclick="GYM4.helpOne(\'dr\')" aria-label="'+tr("What is a drop set?","يعني إيه دروب سيت؟")+'">'+tr("?","؟")+'</button>':'')+
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
     '<span class="target'+tgL(e)+'">'+tgTxt(e,dlSets(e))+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+startTxt(e)+
@@ -7373,6 +7420,147 @@ function sheet(html){
   w.onclick=e=>{ if(e.target===w) w.remove(); };
   ROOT().appendChild(w);
   return w;
+}
+/* Settings, App guide: what every page does, in short lines. Words only, nothing
+   is kept. The part for the coach shows only while a subscriber's log is open,
+   or to the owner. Keep it in step with the app when a feature changes. */
+/* The Home card shows until the subscriber opens the guide or closes the card,
+   once per account (store.gdSeen). Never for the coach looking in, never read only. */
+function gdCard(){
+  if(ACC.mode!=="user"||Store.readonly||store.gdSeen) return "";
+  return '<div class="gdcard"><span class="gdci">📖</span><span class="gdct"><b>'+tr("First time here?","أول مرة؟")+'</b>'+
+    tr("Learn how to use the app.","اعرف تستخدم التطبيق إزاي.")+'</span>'+
+    '<button class="gdco" onclick="GYM4.guide()">'+tr("Open the guide","افتح الدليل")+'</button>'+
+    '<button class="gdcx" onclick="GYM4.gdHide()" aria-label="'+tr("Close","اقفل")+'">×</button></div>';
+}
+function gdSeen(){
+  if(ACC.mode!=="user"||Store.readonly||store.gdSeen) return;
+  store.gdSeen=1; save(); render();
+}
+const gdB=t=>t.replace(/«([^»]+)»/g,"<b>«$1»</b>");
+/* lines, with a drawing where an item is {pic} */
+const gdList=L=>'<ul>'+L.filter(Boolean).map(l=>typeof l==="object"?'</ul>'+l.pic+'<ul>':'<li>'+gdB(l)+'</li>').join("")+'</ul>';
+function gdPicSS(){
+  return {pic:'<div class="gdpic"><p class="gdpk">'+tr("How it looks in the app:","شكله في التطبيق:")+'</p><div class="gdss">'+
+    '<div class="h">⛓ '+tr("Superset","سوبر سيت")+' A</div>'+
+    '<div class="r"><i>A1</i>'+tr("First exercise · one set","التمرين الأول · ست واحد")+'</div>'+
+    '<div class="a">↓ '+tr("straight away, no rest","على طول، من غير راحة")+'</div>'+
+    '<div class="r"><i>A2</i>'+tr("Second exercise · one set","التمرين التاني · ست واحد")+'</div>'+
+    '<div class="a">↓ '+tr("now rest, then back to A1","دلوقتي ارتاح، وبعدين ارجع لـ A1")+'</div></div></div>'};
+}
+function gdPicDR(){
+  return {pic:'<div class="gdpic"><p class="gdpk">'+tr("How it looks in the app:","شكله في التطبيق:")+'</p><div class="gddr">'+
+    '<div class="r"><span>1</span><b>40 '+tr("kg","كجم")+'</b><b>10 '+tr("reps","عدّات")+'</b></div>'+
+    '<div class="r d"><span>↓</span><b>30 '+tr("kg","كجم")+'</b><b>'+tr("to failure","لحد ما تفصل")+'</b></div>'+
+    '<div class="a">'+tr("The ↓ line: a lighter weight, right after the set, no rest.","سطر السهم ↓: وزن أخف، بعد الست على طول، من غير راحة.")+'</div></div></div>'};
+}
+function gdSS(){ return [
+  tr("<b>Superset</b> = two exercises back to back, with no rest between them.","<b>السوبر سيت</b> = تمرينين ورا بعض، من غير راحة بينهم."),
+  tr("You will find them together in one card that says «⛓ Superset A».","هتلاقيهم مع بعض في كارت واحد مكتوب عليه «⛓ سوبر سيت A»."),
+  tr("Do a set of the first (A1), then straight away a set of the second (A2), then rest.","اعمل ست من الأول (A1)، وبعده على طول ست من التاني (A2)، وبعدين ارتاح."),
+  tr("Repeat until the sets of both are done.","كرّر كده لحد ما ستات الاتنين يخلصوا.")]; }
+function gdDR(){ return [
+  tr("<b>Drop set</b> = right after the set, lower the weight and keep going with no rest.","<b>الدروب سيت</b> = بعد الست على طول، نزّل الوزن وكمّل من غير راحة."),
+  tr("You will know it by the word «Drop» by the exercise's name, and a line with an arrow ↓ under the set.","هتعرفه من كلمة «دروب» جنب اسم التمرين، وسطر عليه سهم ↓ تحت الست."),
+  tr("The lighter weight is written for you in pale. Write it, or tap «Fill these in», then write how many reps you did.","الوزن الأخف مكتوب لك باهت. اكتبه، أو دوس «املاهم» يتكتب لوحده، وبعدين اكتب عملت كام عدّة."),
+  tr("«to failure» means keep going until you can't do one more rep.","«لحد ما تفصل» يعني كمّل لحد ما متقدرش تعمل ولا عدّة كمان."),
+  tr("Drops don't count in your records or in next time's target, so low numbers there are fine.","الدروب مش بيتحسب في أرقامك القياسية ولا في هدف المرة الجاية، فعادي لو أرقامه قليلة."),
+  tr("Don't want it? «Edit», then ✎ on the exercise, then «Drop sets on» and pick «Off».","مش عايزه؟ «تعديل»، وبعدين ✎ على التمرين، وبعدين «دروب سيت على» واختار «مقفول».")]; }
+/* the ? by a superset or a drop on the training day: that part alone */
+function gdOne(k){
+  const ss=k==="ss";
+  fsheet(ss?tr("Superset","سوبر سيت"):tr("Drop set","دروب سيت"),"","",
+    '<div class="gdx">'+gdList(ss?[gdPicSS()].concat(gdSS()):[gdPicDR()].concat(gdDR()))+'</div>');
+}
+function guideOpen(){
+  const part=(icon,title,lines,go)=>'<details class="gdx"><summary><i>'+icon+'</i><b>'+title+'</b></summary>'+gdList(lines)+
+    (go?'<button class="gdgo" onclick="GYM4.guideGo(\''+go+'\')">'+tr("Open this page","افتح الصفحة دي")+'</button>':'')+'</details>';
+  const coachSide=ACC.mode==="view"||ACC.mode==="owner";
+  const body=
+    part("👋",tr("Start here","ابدأ هنا"),[
+      tr("1. On Home, tap today's day.","1. في الرئيسية، دوس على يوم النهارده."),
+      tr("2. In each exercise, write the weight you lifted and how many times (reps).","2. في كل تمرين، اكتب الوزن اللي شلته، وشلته كام مرة (العدّات)."),
+      tr("3. Finished an exercise? The next one opens by itself.","3. خلّصت التمرين؟ اللي بعده بيفتح لوحده."),
+      tr("4. At the end tap «Close the day». That's it: everything saves by itself.","4. في الآخر دوس «اقفل اليوم». خلاص كده، كل حاجة بتتحفظ لوحدها."),
+      tr("Not sure how an exercise is done? Tap its name and a video shows you.","مش عارف التمرين بيتعمل إزاي؟ دوس على اسمه، يطلعلك فيديو بيوريك.")
+    ],"day")+
+    part("⛓",tr("Superset and drop set","السوبر سيت والدروب سيت"),[gdPicSS()].concat(gdSS(),[gdPicDR()],gdDR(),[
+      tr("On the training day, the «?» by «Superset» or «Drop» opens this again.","في يوم التمرين، علامة «؟» جنب «سوبر سيت» أو «دروب» بتفتح الشرح ده تاني.")]),"")+
+    part("📖",tr("What the words mean","معنى الكلمات"),[
+      tr("«Rep»: lifting the weight once. 10 reps = you lifted it 10 times.","«عدّة»: إنك ترفع الوزن مرة واحدة. 10 عدّات = رفعته 10 مرات."),
+      tr("«Set»: a few reps in a row, then you rest.","«ست»: كام عدّة ورا بعض، وبعدين ترتاح."),
+      tr("<b dir=ltr>3 × 8-12</b>: 3 sets, each one 8 to 12 reps.","<b dir=ltr>3 × 8-12</b>: يعني 3 ستات، وكل ست من 8 لـ 12 عدّة."),
+      tr("«Rest»: the break between one set and the next.","«راحة»: الوقت اللي بتستريح فيه بين ست والتاني."),
+      tr("«Record»: the best you have ever done on this exercise.","«رقم قياسي»: أحسن حاجة عملتها في التمرين ده لحد النهارده."),
+      tr("«Superset» and «Drop set»: explained in their own part above.","«سوبر سيت» و«دروب سيت»: مشروحين في الجزء اللي فوق.")
+    ],"")+
+    part("🏠",tr("Home","الرئيسية"),[
+      tr("Home has today's day and a card for every part of the app. Tap a card to open it.","الرئيسية فيها يوم النهارده، وكارت لكل جزء في التطبيق. دوس على أي كارت يفتحه."),
+      tr("There is no save button. Numbers save by themselves.","مفيش زرار حفظ. الأرقام بتتحفظ لوحدها."),
+      tr("«DUE» on a day = not done yet this week. «DONE» = done.","«عليه الدور» على اليوم = لسه متعملش الأسبوع ده. «تم» = اتعمل."),
+      tr("⚙ at the top opens Settings.","⚙ اللي فوق بيفتح الإعدادات.")
+    ],"home")+
+    part("🏋️",tr("Training day","يوم التمرين"),[
+      tr("Tap an exercise's name (▾): a video of how it is done, and every time you did it before.","دوس على اسم التمرين (▾): يطلعلك فيديو بيوريك بيتعمل إزاي، وكل مرة عملته قبل كده."),
+      tr("Each exercise shows «Last», what you did last time.","كل تمرين مكتوب فيه «آخر مرة»: اللي عملته المرة اللي فاتت."),
+      tr("And «Next»: today's target, a little more than last time.","و«المرة دي»: هدف النهارده، أكتر شوية من اللي فات."),
+      tr("Tap «Fill these in» and today's numbers are written for you. Change any you did differently.","دوس «املاهم» وأرقام النهارده تتكتب لوحدها. غيّر أي رقم عملته غير كده."),
+      tr("The circle by each set tells you if it beat last time.","الدايرة جنب كل ست بتقولك هو أحسن من المرة اللي فاتت ولا لأ."),
+      tr("Forgot to log a day? «Log or fix a past workout» at the very bottom.","نسيت تسجّل يوم؟ «سجّل أو عدّل تمرين يوم فات» تحت خالص.")
+    ],"day")+
+    part("✏️",tr("Edit and swap","التعديل والتبديل"),[
+      tr("«Edit» on any day: ▲▼ moves an exercise up or down.","«تعديل» في أي يوم: ▲▼ بيطلّع التمرين أو ينزّله."),
+      tr("✎ on an exercise changes its sets, reps and drop sets.","✎ على التمرين بتغيّر الستات والعدّات والدروب سيت."),
+      tr("Machine busy, or not in your gym? «Swap · not at gym?» shows exercises that work the same muscle.","الجهاز مش فاضي أو مش موجود؟ «بدّله · مش في الجيم؟» بيطلعلك تمارين لنفس العضلة."),
+      tr("An exercise you take out keeps its numbers. It waits «On the bench» and comes back with them.","التمرين اللي تشيله أرقامه مش بتضيع: بيستنى «على الجنب» ويرجع بيها."),
+      tr("«+ Add exercise» adds one exercise or a superset.","«+ ضيف تمرين» بيضيف تمرين واحد أو سوبر سيت."),
+      tr("Tired? «Deload week» in Settings makes the sets fewer for 7 days.","تعبان؟ «أسبوع خفيف» في الإعدادات بيقلل الستات لمدة 7 أيام."),
+      wzByC()?tr("Want a new program? Ask your coach.","عايز برنامج جديد؟ اطلبه من الكوتش.")
+        :tr("Want a whole new program? Settings → «Make me a program». The old one is kept.","عايز برنامج جديد كله؟ الإعدادات ← «اعمللي برنامج». القديم بيتحفظ.")
+    ],"day")+
+    part("🍽️",tr("Food","الأكل"),[
+      tr("The circle shows the calories left for today.","الدايرة بتبيّن السعرات اللي فاضلالك النهارده."),
+      tr("«Add food»: pick the food, write the grams, tap «Add».","«ضيف أكل»: اختار الأكلة، واكتب الجرامات، ودوس «ضيف»."),
+      tr("☆ puts a food in the quick row, to add it next time in one tap.","☆ بتحط الأكلة في الصف السريع، تضيفها المرة الجاية بدوسة واحدة."),
+      tr("Not in the list? «+ Add a new food» and copy the numbers from the pack, or scan the barcode.","مش موجودة؟ «+ ضيف أكلة جديدة» وانقل الأرقام من العلبة، أو امسح الباركود."),
+      tr("«Complete my day» suggests meals to finish your numbers.","«كمّل يومي» بيقترح عليك وجبات تكمّل بيها أرقامك."),
+      tr("The day stays open until you close it, so food after midnight counts on the same day.","اليوم بيفضل مفتوح لحد ما تقفله، فالأكل بعد نص الليل بيتحسب على نفس اليوم.")
+    ],"fd")+
+    part("🎯",tr("Plan and body","الخطة والجسم"),[
+      tr("Plan: your goal, your calories and your protein.","الخطة: هدفك، وسعراتك، والبروتين بتاعك."),
+      tr("Weigh yourself in the morning and write it. The app looks at the week, not one day.","اتوزن الصبح واكتب وزنك. التطبيق بيبص على الأسبوع كله، مش يوم لوحده."),
+      tr("After about 10 days the app knows your body better, and asks you before changing anything.","بعد حوالي 10 أيام التطبيق بيفهم جسمك أكتر، وبيسألك قبل ما يغيّر أي حاجة."),
+      tr("Body: write your measurements once a week.","الجسم: اكتب مقاساتك مرة في الأسبوع.")
+    ],"pl")+
+    part("💊",tr("Supplements","المكملات"),[
+      tr("Tap a supplement when you take it. Tap again to undo.","دوس على المكمل لما تاخده. دوسة تانية تلغيها."),
+      tr("«+ Add a supplement»: pick a ready one, or scan the barcode.","«+ ضيف مكمل»: اختار واحد جاهز، أو امسح الباركود."),
+      tr("«Edit»: your dose, and how many times a day.","«تعديل»: جرعتك، وكام مرة في اليوم.")
+    ],"sp")+
+    part("💪",tr("Muscles","العضلات"),[
+      tr("The drawing shows how much each muscle trained in the last 7 days.","الرسمة بتبيّن كل عضلة اتمرّنت قد إيه في آخر 7 أيام."),
+      tr("The colours are written under the drawing: not trained, low, on target, a lot.","معنى الألوان مكتوب تحت الرسمة: متشتغلتش، ناقص، مظبوط، كتير."),
+      tr("<b dir=ltr>6 / 10-20</b> means you did 6 sets, and 10 to 20 are needed.","<b dir=ltr>6 / 10-20</b> يعني عملت 6 ستات، والمطلوب من 10 لـ 20."),
+      tr("Tap a muscle to see its sets and what it needs.","دوس على أي عضلة تشوف عملت كام ست، والمطلوب كام.")
+    ],"mu")+
+    part("📊",tr("Stats","الإحصائيات"),[
+      tr("«Average change»: how much your weights went up in the last 4 weeks, against the 4 before. + means you are getting stronger.","«متوسط التغيير»: أوزانك زادت قد إيه في آخر 4 أسابيع عن الـ 4 اللي قبلهم. علامة + يعني بتتقدّم."),
+      tr("«Latest session vs the one before»: how many exercises went up, stayed the same, or went down.","«آخر مرة قصاد اللي قبلها»: كام تمرين اتحسّن، وكام زي ما هو، وكام نزل."),
+      tr("«Sets this week, per muscle»: «below» means that muscle needs more sets.","«الستات الأسبوع ده لكل عضلة»: لو مكتوب «أقل من»، يبقى العضلة دي محتاجة ستات زيادة."),
+      tr("«Push and pull balance»: push is like chest, shoulders and triceps; pull is like back and biceps. Pull equal to push or more is good for your shoulders.","«توازن الدفع والسحب»: الدفع زي الصدر والكتف والتراي، والسحب زي الضهر والباي. لو السحب زي الدفع أو أكتر، يبقى كويس لكتفك."),
+      tr("«Every exercise»: your best set in each one. «PR» shows when you beat your best.","«كل التمارين»: أحسن ست ليك في كل تمرين، وعلامة «رقم قياسي» لما تكسر أحسن رقم ليك."),
+      tr("Don't worry about one bad week. Look at the whole month.","متقلقش من أسبوع وحش. بُص على الشهر كله.")
+    ],"st")+
+    (coachSide?part("🧑‍🏫",tr("For the coach","للكوتش"),[
+      tr("«Open» on the coach page opens the subscriber's app. Avoid editing while they are using it.","«افتح» في صفحة الكوتش بيفتح تطبيق المشترك. متعدّلش وهو فاتحه."),
+      tr("«✎ Write a note» on Home sends them a message, and you see when they read it.","«✎ اكتب رسالة» في الرئيسية بتبعتله رسالة، وبتعرف لما يقراها."),
+      tr("Settings → «Make a program for …»: answer the questions, then «Send to …».","الإعدادات ← «اعمل برنامج لـ …»: جاوب الأسئلة وبعدين «ابعته لـ …»."),
+      tr("«Who makes the program»: they do, or the coach. When it is the coach, they wait for yours.","«مين بيعمل البرنامج»: هو بنفسه، أو الكوتش. لو الكوتش، هو بيستنى برنامجك."),
+      tr("Ready programs on the coach page: make one once, then «Give to subscribers». Their old program is kept in Program history.","البرامج الجاهزة في صفحة الكوتش: اعمل البرنامج مرة، وبعدين «اديه للمشتركين». برنامجهم القديم بيتحفظ في سجل البرامج.")
+    ],""):"")+
+    (ACC.mode==="user"?'<p class="gdend">'+tr("Still stuck? ","لسه مش لاقي حاجة؟ ")+'<a href="'+WA+'" target="_blank" rel="noopener">'+tr("Contact Coach","كلّم الكوتش")+'</a></p>':'');
+  closeAll();
+  fsheet(tr("App guide","دليل التطبيق"),tr("Tap a part to open it.","دوس على أي جزء يفتح."),"",body);
 }
 function closeAll(){ document.querySelectorAll("#g4 .sheet, #g4 .fsheet").forEach(s=>s.remove()); }
 /* A panel that fills the screen: anything you type into stays at the top, above
@@ -10025,6 +10213,19 @@ const API={
     clipLoad(e,hs.querySelector(".exclip"));
   },
 
+  guide(){ gdSeen(); guideOpen(); },
+  gdHide(){ gdSeen(); },
+  helpOne(k){ gdOne(k); },
+  guideGo(k){
+    closeAll();
+    const P=store.program||[];
+    if(k==="home"||(k==="day"&&!P.length)) return API.home();
+    if(k!=="day") return API.go(k);
+    /* today's day, or on a rest day the one that has waited longest, as Home shows it */
+    let id=todayDayId();
+    if(!id){ let wa=-1; P.forEach(p=>{ const l=lastReal(p.id), a=l?daysAgo(l.date):999; if(a>wa){ wa=a; id=p.id; } }); }
+    API.go(id||P[0].id);
+  },
   settings(){
     const age=store.bk?Math.floor((Date.now()-store.bk)/864e5):null;
     const when=store.bk
@@ -10045,6 +10246,7 @@ const API={
       inst:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M11 18h2"/>',
       back:'<path d="M15 6l-6 6 6 6"/>',
       play:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9v6l5-3z"/>',
+      help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>',
       spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'};
     /* one row: the label sits in .stl so the old actions that rename their button keep working */
     const row=(icon,label,value,on,cls)=>'<button class="sgr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+ic(icon)+
@@ -10084,6 +10286,7 @@ const API={
         row(I.file,tr("Restore from a file","رجّع من ملف"),"","GYM4.restoreSheet()")+
         (Store.cloud?row(I.clock,tr("Restore from a day","رجّع ليوم قديم"),"","GYM4.snapSheet()"):'')+
         (safeN&&ACC.mode!=="view"?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')))+
+      grp(tr("Help","المساعدة"),row(I.help,tr("App guide","دليل التطبيق"),"","GYM4.guide()"))+
       grp(tr("Account","الحساب"),
         (ACC.mode==="user"?row(I.lock,tr("Change password","غيّر الباسورد"),"","GYM4.passSheet()"):'')+
         (client&&safeN&&!Store.readonly?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')+
