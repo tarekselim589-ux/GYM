@@ -1668,7 +1668,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.16-2";
+const APP_V="2026.12.16-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4530,6 +4530,7 @@ function wzPage(k){
   }
   h+='<div class="wznote">'+wzY(dtr("First week: pick a weight you can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: اختار وزن تقدر تكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترح عليك الوزن الجاي."),
     dtr("First week: they pick a weight they can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: المشترك يختار وزن يقدر يكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترحله الوزن الجاي."))+'</div>';
+  if(P.hp&&WZS.from===2&&hlV()<0) h+='<div class="wznote">'+dtr("It starts lighter, like the one you are on: 2 sets each, one exercise less a day, and 10 minutes at the end.","هينزل خفيف زي برنامجك دلوقتي: ستين لكل تمرين، وتمرين أقل في اليوم، و10 دقايق في الآخر.")+'</div>';
   const vol={};
   P.days.forEach((d,di)=>{
     h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(d.label)+'</bdi></b><span>'+wzDay(d.wd)+'</span></div>';
@@ -5205,7 +5206,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hlCoach()+(hlCard()||hpCard()||gdCard())+hero+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hlCoach()+(hlCard()||hlReady()||hpCard()||gdCard())+hero+dlCard()+wzCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -5611,6 +5612,15 @@ function hlCard(){
     '<div class="row"><button onclick="GYM4.hlSet(-1)">'+tr("Too hard","صعب عليّا")+'</button>'+
     '<button onclick="GYM4.hlSet(0)">'+tr("Just right","مناسب")+'</button>'+
     '<button onclick="GYM4.hlSet(1)">'+tr("Easy","سهل")+'</button></div></div>';
+}
+/* four weeks on the lighter one, and still training: ready for the program as it was made?
+   Asked again four weeks after a no (x.ask). Not when the coach made it lighter. */
+function hlReady(){
+  const x=hlNow(), t=gymIso(); if(ACC.mode!=="user"||Store.readonly||!x||+x.v!==-1||x.by==="c") return "";
+  const d=ISO_RE.test(x.ask||"")?x.ask:x.at; if(!ISO_RE.test(d||"")||isoPlus(d,28)>t||progLast()<isoPlus(t,-10)) return "";
+  return '<div class="askc cn hlc"><b>'+tr("Ready to go back to the normal program?","جاهز ترجع للبرنامج العادي؟")+'</b>'+
+    '<div class="row"><button onclick="GYM4.hlSet(0)">'+tr("Yes","آه")+'</button>'+
+    '<button onclick="GYM4.hlStay()">'+tr("Keep it lighter","خليني على الخفيف")+'</button></div></div>';
 }
 /* the coach, for two weeks: he said it is hard */
 function hlCoach(){
@@ -7653,6 +7663,10 @@ function guideOpen(){
       tr("4. At the end tap «Close the day». That's it: everything saves by itself.","4. في الآخر دوس «اقفل اليوم». خلاص كده، كل حاجة بتتحفظ لوحدها."),
       tr("Not sure how an exercise is done? Tap its name and a video shows you.","مش عارف التمرين بيتعمل إزاي؟ دوس على اسمه، يطلعلك فيديو بيوريك.")
     ],"day")+
+    (hlOn()?part("🌿",tr("Health & fitness program","برنامج الصحة واللياقة"),[
+      tr("Your program is easy machines, with a warm-up first and a walk or a bike at the end.","برنامجك أجهزة سهلة، أوله تسخين، وآخره مشي أو عجلة."),
+      tr("Too hard? Settings → «Make the program easier». You can bring it back any time.","صعب عليك؟ الإعدادات ← «سهّل البرنامج». وتقدر ترجّعه في أي وقت.")
+    ],"day"):"")+
     part("⛓",tr("Superset and drop set","السوبر سيت والدروب سيت"),[gdPicSS()].concat(gdSS(),[gdPicDR()],gdDR(),[
       tr("On the training day, the «?» by «Superset» or «Drop» opens this again.","في يوم التمرين، علامة «؟» جنب «سوبر سيت» أو «دروب» بتفتح الشرح ده تاني.")]),"")+
     part("📖",tr("What the words mean","معنى الكلمات"),[
@@ -8722,11 +8736,14 @@ const API={
   },
   wzStart(){
     if(!wzOk()||!WZS.P||WZS.busy) return;
-    const P=wzProg(WZS.P), n=wzName(), a=jcp(WZS.a), rot=WZS.rot;
+    const P=wzProg(WZS.P), n=wzName(), a=jcp(WZS.a), rot=WZS.rot, again=WZS.from===2;
     const go=fr=>{
       if(!wzOk()) return;
+      /* fresh exercises on the same answers: one made lighter (or longer) stays so */
+      const hl=again&&hlV()?jcp(hlNow()):null;
       progKeep(); progPut(P,n,fr);
       store.wiz={a:a,at:gymIso(),rot:rot,t:Date.now()}; delete store.rsW;
+      if(hl&&hlOn()){ hlDo(store.program,+hl.v); store.hl=Object.assign(hl,{p:store.progFrom,ask:gymIso(),t:Date.now()}); }
       /* made by the coach: his phone says so, and he is not asked to make his own */
       if(wzCo()) store.wiz.by="c";
       /* the food's heavy and light days follow the new training days, only while every day has the same number */
@@ -10396,6 +10413,7 @@ const API={
     latCache={}; editOpen=null; confirmId=null; closeAll(); save(); render();
     note(v<0?tr("The program is lighter now. Settings can bring it back.","البرنامج بقى أخف. وتقدر ترجّعه من الإعدادات."):v>0?tr("5 more minutes at the end of every day","زاد 5 دقايق في آخر كل يوم"):card||!was?tr("Good, keep going","تمام، كمّل زي ما انت"):tr("The program is back as it was made","البرنامج رجع زي الأول"));
   },
+  hlStay(){ if(!hlReady()) return; store.hl.ask=gymIso(); save(); render(); note(tr("It stays lighter","تمام، هيفضل خفيف")); },
   hlSheet(){
     if(!hlOn()) return; closeAll(); const v=hlV();
     const o=(x,t,s)=>'<button type="button" class="hlo'+(x===v?" on":"")+'" aria-pressed="'+(x===v)+'" onclick="GYM4.hlSet('+x+')"><b>'+t+'</b><small>'+s+'</small></button>';
