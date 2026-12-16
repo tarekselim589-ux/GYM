@@ -553,6 +553,9 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4wiz .wztag.fo{background:rgba(76,220,214,.16);color:#4CDCD6}
   #g4wiz .wztag.nw{background:rgba(236,176,83,.16);color:#ECB053}
   #g4wiz .wzwhy{display:block;color:#A9C1CD;font-size:11.5px;margin-top:3px}
+  #g4wiz .wzbig .wzen{font-size:17px} #g4wiz .wzbig .wzdh b{font-size:17.5px} #g4wiz .wzbig .wzdh span{font-size:14.5px}
+  #g4wiz .wzbig .wznums{font-size:15.5px} #g4wiz .wzbig .wzwhy{font-size:15px;line-height:1.6;color:#C3D6DF}
+  #g4wiz .wzbig .wznote,#g4wiz .wzbig .wzwarn,#g4wiz .wzbig .wzvol.wzvol{font-size:15px}
   #g4wiz .wzvol{margin:14px 0 0;font-size:12px;color:#A9C1CD;line-height:1.8;text-align:center}
   #g4wiz .wzsh{position:fixed;inset:0;z-index:3;background:rgba(5,15,20,.86);display:flex;align-items:flex-end;justify-content:center;padding:16px}
   #g4wiz .wzshb{background:#1D3B4C;border:1px solid #386E88;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-sizing:border-box}
@@ -1661,7 +1664,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.15-1";
+const APP_V="2026.12.16-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4121,6 +4124,70 @@ const NOPE={
  back:["Romanian Deadlift","Dumbbell RDL","Barbell Row","T-Bar Row","Back Squat","Front Squat","Deadlift","One-Arm Dumbbell Row","Barbell Overhead Press","Goblet Squat"],
  shoulder:["Barbell Overhead Press","Seated Dumbbell Press","Smith Shoulder Press","Machine Shoulder Press","Arnold Press","Pull-up","Wide Grip Pull-up / Lat Pulldown","Upright Row","Dips (Machine)","Dips (Chest)","Flat Bench Press","Incline Bench Press","Skull Crusher","Close Grip Bench Press"]};
 const INSTEAD={squat:"legPress",lunge:"glute",quadIso:"hamCurl",hinge:"hamCurl",ohPress:"rearDelt"};
+/* 50 and over, "health & fitness" (A.hp "h"): machines and cables only, easy to set up, no free weights */
+const HS={
+ hLeg:{m:"quads",c:1,b:["Leg Press"]},
+ hQuad:{m:"quads",c:0,b:["Leg Extension"]},
+ hHam:{m:"hams",c:0,b:["Leg Curl"]},
+ hGlute:{m:"glutes",c:0,b:["Hip Abduction"],x:["Cable Hip Abduction"]},
+ hChest:{m:"chest",c:1,b:["Machine Chest Press","Incline Chest Press"]},
+ hFly:{m:"chest",c:0,b:["Pec Deck Fly"]},
+ hPull:{m:"back",c:1,b:["Neutral Grip Lat Pulldown","Assisted Pull-up"]},
+ hRow:{m:"back",c:1,b:["Seated Cable Row","Chest-Supported Row"]},
+ hPress:{m:"delts",c:1,b:["Machine Shoulder Press"]},
+ hSide:{m:"delts",c:0,b:["Machine Lateral Raise","Cable Lateral Raise"]},
+ hRear:{m:"delts",c:0,b:["Rear Delt Fly","Cable Face Pull"]},
+ hBi:{m:"biceps",c:0,b:["Cable Curl","Preacher Curl"]},
+ hTri:{m:"triceps",c:0,b:["Triceps Cable Pushdown"]},
+ hCalf:{m:"calves",c:0,b:["Seated Calf Raise"]},
+ hCore:{m:"abs",c:0,b:["Abdominal Machine"],x:["Pallof Press"]}
+};
+const HINSTEAD={hQuad:"hHam",hPress:"hSide",hPull:"hRow"};
+/* five a day; the slots past the fifth only step in when an injury takes one out */
+const HDAYS={
+ HA:[()=>dtr("Full Body A","الجسم كله أ"),["hLeg","hChest","hPull","hHam","hCore","hSide","hBi"]],
+ HB:[()=>dtr("Full Body B","الجسم كله ب"),["hLeg","hRow","hPress","hGlute","hCore","hRear","hTri"]],
+ HC:[()=>dtr("Full Body C","الجسم كله ج"),["hLeg","hChest","hRow","hHam","hRear","hSide","hCore"]],
+ HU1:[()=>dtr("Upper A","الجزء العلوي أ"),["hChest","hPull","hRow","hSide","hTri","hBi"]],
+ HL1:[()=>dtr("Lower A","الجزء السفلي أ"),["hLeg","hHam","hQuad","hGlute","hCore","hCalf"]],
+ HU2:[()=>dtr("Upper B","الجزء العلوي ب"),["hPress","hRow","hFly","hRear","hBi","hTri"]],
+ HL2:[()=>dtr("Lower B","الجزء السفلي ب"),["hLeg","hHam","hGlute","hCalf","hCore","hQuad"]]
+};
+const HSPLITS={HFB2:["Full Body",["HA","HB"]],HFB3:["Full Body",["HA","HB","HC"]],HUL4:["Upper / Lower",["HU1","HL1","HU2","HL2"]]};
+const health=()=>A.hp==="h"&&AGE>=50;
+function hbuild(){
+  const no=new Set([].concat(...A.inj.map(k=>NOPE[k]||[]))), key=splitKey(), ids=HSPLITS[key][1], used={}, W=wkSort(A.wd);
+  const pick=(slot,seen)=>{
+    let k=slot;
+    for(let hop=0;hop<3;hop++){
+      let c=HS[k].b.filter(n=>!no.has(n)&&!seen.has(n));
+      if(c.length&&ROT){ const r=ROT%c.length; c=c.slice(r).concat(c.slice(0,r)); }
+      if(c.length){ c.sort((x,y)=>(used[x]||0)-(used[y]||0)); return {k:k,n:c[0]}; }
+      k=HINSTEAD[k]; if(!k) return null;
+    }
+    return null;
+  };
+  const days=ids.map((id,di)=>{
+    const D=HDAYS[id], seen=new Set(), ex=[];
+    for(const s of D[1]){ if(ex.length>=5) break; const g=pick(s,seen); if(!g) continue;
+      seen.add(g.n); used[g.n]=(used[g.n]||0)+1; const x=HS[g.k];
+      ex.push({k:g.k,n:g.n,m:x.m,c:x.c,s:x.c?3:2,r:"12-15",rest:x.c?90:60,why:dtr("Stop while you could still do 3 more","وقّف وانت لسه قادر تعمل 3 كمان")}); }
+    /* abs at the end of the day */
+    ex.sort((a,b)=>(a.m==="abs")-(b.m==="abs"));
+    ex.forEach(e=>{ const ni=NOTE_INJ[e.n]; if(ni) A.inj.forEach(k=>{ if(ni[k]) e.why+=" · "+ni[k](); }); });
+    if(ex[0]) ex[0].why=dtr("First set light, to warm up · ","أول ست بوزن خفيف للتسخين · ")+ex[0].why;
+    /* a knee or a back that hurts: no incline, the bike with a back rest takes the long part */
+    const bike=A.inj.indexOf("knee")>=0||A.inj.indexOf("back")>=0;
+    ex.unshift({n:bike?"Stationary Bike":"Recumbent Bike",m:"cardio",c:0,cardio:5,why:dtr("Warm-up: an easy pace","تسخين: سرعة هادية")});
+    ex.push({n:bike?"Recumbent Bike":"Incline Treadmill Walk",m:"cardio",c:0,cardio:GOAL==="lose"?20:15,why:dtr("At the end, at a pace you can still talk at","في الآخر، سرعة تقدر تتكلم فيها")});
+    return {id:id,label:D[0](),wd:W[di],ex:ex};
+  });
+  /* the same big muscle on two days in a row: said on the program page */
+  const nb=(a,b)=>(a+1)%7===b, near=[];
+  const mu=d=>{ const o={}; d.ex.forEach(e=>{ if(e.c) o[e.m]=1; }); return o; };
+  W.forEach((w,i)=>W.forEach((x,j)=>{ if(i<j&&(nb(w,x)||nb(x,w))){ const a=mu(days[i]), b=mu(days[j]), ms=Object.keys(a).filter(k=>b[k]); if(ms.length) near.push([days[i].wd,days[j].wd,ms]); } }));
+  return {days:days,lv:"b",int:"l",near:near,hp:1};
+}
 const NOTE_INJ={"Leg Press":{knee:()=>dtr("Short range: keep the knee above 90 degrees.","مدى محدود: متنزلش بالركبة تحت 90 درجة.")},"Incline Chest Press":{shoulder:()=>dtr("Low angle, and keep the elbows in.","زاوية واطية، ومتفتحش الكوع أوي.")},"Neutral Grip Lat Pulldown":{shoulder:()=>dtr("The neutral grip is easier on the shoulder.","قبضة متوازية بتريّح الكتف.")}};
 
 /* ===== the days: slot, priority ===== */
@@ -4160,6 +4227,7 @@ const SPLITS={
  PPL6:["Push / Pull / Legs ×2",["PU","PL","LE","PU2","PL2","LE2"]], UL6:["Upper / Lower ×3",["UA","LA","UB","LB","UC","LC"]], ARN:["Arnold Split",["CB","SA","LE","CB2","SA2","LE2"]]};
 function splitOpts(){
   const n=nDays(), lvE=minor()?"b":A.lvl, adv=lvE==="a";
+  if(health()) return n<=2?["HFB2"]:n===3?["HFB3"]:["HUL4"];
   if(n===2) return ["FB2"];
   if(n===3) return ["FB3","ULF3","PPL3"];
   if(n===4) return adv?["PPLU","UL4","FB4"]:["UL4","PPLU","FB4"];
@@ -4169,6 +4237,7 @@ function splitOpts(){
 }
 const splitKey=()=>{ const o=splitOpts(); return o.indexOf(A.split)>=0?A.split:o[0]; };
 function split(){ return SPLITS[splitKey()][1]; }
+const SPL=Object.assign({},SPLITS,HSPLITS);
 /* the week starts on Saturday */
 const wkSort=L=>L.slice().sort((a,b)=>((a+1)%7)-((b+1)%7));
 const FOCUS_OF={chest:["chest"],back:["back"],delts:["delts"],arms:["biceps","triceps"],legs:["quads","hams"],glutes:["glutes"],abs:["abs"]};
@@ -4176,6 +4245,7 @@ const MAIN_OF={chest:["inclinePress"],back:["hRow"],delts:["lateral"],arms:["bic
 const SEXW={f:{quads:3,hams:3,glutes:4,abs:2,delts:0,chest:-3,biceps:-3,triceps:-3,back:0,calves:0},m:{chest:1,back:1,delts:1,biceps:1,triceps:1}};
 
 function build(){
+  if(health()) return hbuild();
   const L=A.lvl, lv=minor()?"b":L, int=minor()&&A.int==="h"?"m":A.int;
   const no=new Set([].concat(...A.inj.map(k=>NOPE[k]||[])));
   const FO=A.focus.filter(f=>FOCUS_OF[f]), fm=new Set([].concat(...FO.map(f=>FOCUS_OF[f])));
@@ -4294,7 +4364,7 @@ function build(){
 
 
 const set=(a,age,goal,rot)=>{ A=a; AGE=+age||25; GOAL=goal||"hold"; ROT=+rot||0; };
-return {S:S,SPLITS:SPLITS,DAYS:DAYS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort,
+return {S:S,SPLITS:SPL,DAYS:DAYS,HS:HS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort,
   build:(a,age,goal,rot)=>{ set(a,age,goal,rot); return build(); },
   opts:(a,age)=>{ set(a,age); return splitOpts(); }};
 })();
@@ -4322,6 +4392,9 @@ const wzY=(you,coach)=>wzCo()?coach:you;
 const wzEstAge=()=>{ const a=+(((store.diet||{}).est||{}).age); return a>=12&&a<=80?a:0; };
 const wzAge=()=>wzEstAge()||(+WZS.age>=12&&+WZS.age<=80?+WZS.age:0);
 const wzMinor=()=>wzAge()<18;
+/* 50 and over, and picked "health & fitness" */
+const wzHp=()=>!!WZS.a&&WZS.a.hp==="h"&&wzAge()>=50;
+const wzHpS=()=>wzKey()==="HUL4"?dtr("Upper / Lower","علوي / سفلي"):dtr("Full Body","الجسم كله");
 const wzGoal=()=>{ const g=(store.diet||{}).goal; return ["lose","hold","gain","recomp"].indexOf(g)>=0?g:"hold"; };
 /* every client goes through it once, the ones already here too, logged or not:
    after the language and the food questions, and no way round it until a
@@ -4351,13 +4424,16 @@ const wzAnd=L=>L.length>1?L.slice(0,-1).join(dtr(", ","، "))+dtr(" and "," و")
 /* the questions in order: no sex when he just answered it for the food, no age when the food answers have it */
 function wzQs(){
   const A=WZS.a;
-  return (WZS.from===1?[]:["sex"]).concat(wzEstAge()?[]:["age"],["wdays","lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
+  const hp=wzAge()>=50;
+  if(hp&&A.hp==="h") return (WZS.from===1?[]:["sex"]).concat(wzEstAge()?[]:["age"],["hp","wdays","inj","sum","prev"]);
+  return (WZS.from===1?[]:["sex"]).concat(wzEstAge()?[]:["age"],hp?["hp"]:[],["wdays","lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
 }
 function wzBad(k){
   const A=WZS.a, n=A.wd.length;
   if(k==="sex") return A.sex==="m"||A.sex==="f"?"":"x";
   if(k==="age"){ const a=+WZS.age; return a>=12&&a<=80?"":dtr("Check your age","اتأكد من السن"); }
-  if(k==="wdays") return n>=2&&n<=6?"":"x";
+  if(k==="hp") return A.hp==="h"||A.hp==="m"?"":"x";
+  if(k==="wdays") return n>=2&&n<=(wzHp()?4:6)?"":"x";
   if(k==="lvl") return A.lvl?"":"x";
   if(k==="split") return A.split&&WZ.opts(jcp(A),wzAge()).indexOf(A.split)>=0?"":"x";
   if(k==="focus") return A.focus.length?"":"x";
@@ -4386,10 +4462,13 @@ function wzPage(k){
   if(k==="age") return head(wzY(dtr("How old are you?","عندك كام سنة؟"),dtr("How old are they?","سن المشترك كام؟")))+
     '<div class="dsf dsone"><input id="g4wzin" value="'+esc(WZS.age||"")+'" placeholder="--" inputmode="numeric" enterkeyhint="next" oninput="GYM4.wzIn(this.value)" onkeydown="if(event.key===\'Enter\')GYM4.wzNext()"><span>'+dtr("years","سنة")+'</span></div>'+
     miss(String(WZS.age||"").trim()?wzBad(k):"")+go();
-  if(k==="wdays"){ const n=A.wd.length;
-    return head(dtr("Training days","أيام التمرين"),wzY(dtr("Pick the days you will go to the gym.","اختار الأيام اللي هتروح فيها الجيم."),dtr("The days they will go to the gym.","الأيام اللي المشترك هيروح فيها الجيم.")))+
+  if(k==="hp") return head(wzY(dtr("What do you train for?","عايز التمرين لإيه؟"),dtr("What do they train for?","المشترك عايز التمرين لإيه؟")))+'<div class="dsseg two">'+
+    o("hp","h",dtr("Health & fitness","صحة ولياقة")+'<small>'+dtr("Easy machines and walking, nothing complicated · suggested","أجهزة سهلة ومشي، من غير تعقيد · مقترح")+'</small>',"full")+
+    o("hp","m",dtr("Muscle & shape","عضلات وشكل")+'<small>'+dtr("The usual program, with all its choices","البرنامج العادي بكل اختياراته")+'</small>',"full")+'</div>';
+  if(k==="wdays"){ const n=A.wd.length, hp=wzHp();
+    return head(dtr("Training days","أيام التمرين"),hp?wzY(dtr("2 to 4 days. A rest day between two is best, like Sat, Mon and Wed.","من يومين لـ 4. الأحسن يوم راحة بين كل يوم والتاني، زي سبت واتنين وأربع."),dtr("2 to 4 days, a rest day between two is best.","من يومين لـ 4، والأحسن يوم راحة بين كل يوم والتاني.")):wzY(dtr("Pick the days you will go to the gym.","اختار الأيام اللي هتروح فيها الجيم."),dtr("The days they will go to the gym.","الأيام اللي المشترك هيروح فيها الجيم.")))+
       '<div class="dsseg two">'+[6,0,1,2,3,4,5].map(d=>o("wd",d,wzDay(d),d===5?"full":"")).join("")+'</div>'+
-      miss(n===7?dtr("Keep one rest day a week at least.","لازم يوم راحة على الأقل في الأسبوع."):n===1?dtr("Pick 2 days at least.","اختار يومين على الأقل."):n?dtr(AN(n)+" days a week",AN(n)+" أيام في الأسبوع"):"")+go(); }
+      miss(hp&&n>4?dtr("4 days at most for health. More is not better here.","للصحة 4 أيام بالكتير، الزيادة هنا مش أحسن."):n===7?dtr("Keep one rest day a week at least.","لازم يوم راحة على الأقل في الأسبوع."):n===1?dtr("Pick 2 days at least.","اختار يومين على الأقل."):n?dtr(AN(n)+" days a week",AN(n)+" أيام في الأسبوع"):"")+go(); }
   if(k==="lvl") return head(dtr("Experience","الخبرة"),wzY("",dtr("Their experience with weights.","خبرة المشترك في الحديد.")))+'<div class="dsseg two">'+
     o("lvl","b",dtr("Beginner","مبتدئ")+'<small>'+dtr("Under 6 months","أقل من 6 شهور")+'</small>')+
     o("lvl","i",dtr("Intermediate","متوسط")+'<small>'+dtr("6 months to 2 years","من 6 شهور لسنتين")+'</small>')+
@@ -4407,6 +4486,16 @@ function wzPage(k){
       miss(lock?(wzMinor()?dtr("High is not open under 18.","العالية مش متاحة تحت 18 سنة."):wzY(dtr("High opens once you are intermediate. Learn the form first.","العالية بتتفتح لما تبقى متوسط. الأول اتعلّم الأداء صح."),dtr("High opens once they are intermediate.","العالية بتتفتح لما المشترك يبقى متوسط."))):""); }
   if(k==="inj") return head(dtr("Injuries","الإصابات"),wzY(dtr("Pick all that apply.","اختار كل اللي ينطبق."),dtr("Their injuries. Pick all that apply.","إصابات المشترك، اختار كل اللي ينطبق.")))+
     '<div class="dsseg two">'+wzInj().map(x=>o("inj",x[0],x[1])).join("")+o("inj","none",dtr("None","لا يوجد"))+'</div>'+go();
+  if(k==="sum"&&wzHp()){
+    const j=A.inj[0]==="none"?dtr("None","لا يوجد"):wzAnd(A.inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
+    const r=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
+    return head(dtr("Summary","الملخص"),wzY("",dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'))+'<div class="wzsum">'+
+      r(dtr("You are","النوع"),A.sex==="f"?"Woman":"Man")+r(dtr("Goal","الهدف"),dtr("Health & fitness","صحة ولياقة"))+
+      r(dtr("Training days","أيام التمرين"),WZ.wkSort(A.wd).map(wzDay).join(dtr(", ","، ")))+
+      r(dtr("Split","التقسيم"),wzHpS())+r(dtr("Injuries","الإصابات"),j)+'</div>'+
+      '<button type="button" class="dsgo" onclick="GYM4.wzNext()">'+wzY(dtr("See your program","شوف برنامجك"),dtr("See the program","شوف البرنامج"))+'</button>'+
+      '<button type="button" class="dsback" onclick="GYM4.wzAgain()">'+dtr("Start over","ابدأ من جديد")+'</button>';
+  }
   if(k==="sum"){
     const f=A.focus[0]==="bal"?dtr("Balanced","متوازن"):wzAnd(A.focus.map(x=>(wzMus().find(m=>m[0]===x)||[0,x])[1]));
     const j=A.inj[0]==="none"?dtr("None","لا يوجد"):wzAnd(A.inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
@@ -4421,7 +4510,7 @@ function wzPage(k){
   }
   /* the program, before it starts */
   const P=wzBuild();
-  let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
+  let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),P.hp?dtr("Health & fitness","صحة ولياقة")+' · '+wzHpS():'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
   const inj=A.inj.filter(x=>x!=="none");
   if(inj.length){ const L=wzAnd(inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
     h+='<div class="wzwarn">'+wzY(dtr("We took out the exercises that load your "+L.toLowerCase()+" and put others in. If the pain goes on, see your coach or a doctor.",
@@ -4456,7 +4545,7 @@ function wzPage(k){
     '<button type="button" class="dsgo" onclick="GYM4.wzStart()">'+wzY(dtr("Start this program","ابدأ البرنامج"),dtr("Send to ","ابعته لـ ")+'<bdi>'+esc(wzWho())+'</bdi>')+'</button>'+
     (WZS.from===2?'<button type="button" class="dsback" onclick="GYM4.wzLater()">'+dtr("Not now","مش دلوقتي")+'</button>'
       :'<button type="button" class="dsback" onclick="GYM4.wzBack()">'+dtr("Back","رجوع")+'</button>');
-  return h;
+  return P.hp?'<div class="wzbig">'+h+'</div>':h;
 }
 /* dir: 1 forward, -1 back, 0 the same question again; the same slide as the food questions */
 function wzDraw(dir){
@@ -4511,8 +4600,11 @@ function wzShow(){
 }
 /* an exercise of the program: its clip, and what can take its place */
 function wzAlts(d,e){
-  if(e.m==="cardio") return ["Incline Treadmill Walk","Stationary Bike","Elliptical","Stair Climber"].filter(n=>!d.ex.some(x=>x.n===n));
+  if(e.m==="cardio") return (WZS.P&&WZS.P.hp?["Incline Treadmill Walk","Recumbent Bike","Stationary Bike","Elliptical"].filter(n=>n!=="Incline Treadmill Walk"||!["knee","back"].some(k=>WZS.a.inj.indexOf(k)>=0)):["Incline Treadmill Walk","Stationary Bike","Elliptical","Stair Climber"]).filter(n=>!d.ex.some(x=>x.n===n));
   const lv=WZS.P.lv, no=new Set([].concat(...WZS.a.inj.map(k=>WZ.NOPE[k]||[]))), here=new Set(d.ex.map(x=>x.n));
+  if(WZS.P.hp){ const H=[]; Object.keys(WZ.HS).forEach(k=>{ const s=WZ.HS[k]; if(s.m===e.m) s.b.concat(s.x||[]).forEach(n=>{ if(H.indexOf(n)<0&&!no.has(n)&&!here.has(n)) H.push(n); }); });
+    /* nothing but machines and cables, even when that leaves no swap */
+    return H; }
   const from=lvl=>{ const L=[]; Object.keys(WZ.S).forEach(k=>{ const s=WZ.S[k]; if(s.m===e.m&&s.c===e.c) (lvl?s[lvl]:s.b.concat(s.i,s.a)).forEach(n=>{ if(L.indexOf(n)<0) L.push(n); }); }); return L; };
   let L=from(lv).filter(n=>!no.has(n)&&!here.has(n));
   if(L.length<2) L=from(null).filter(n=>!no.has(n)&&!here.has(n));
@@ -4536,7 +4628,7 @@ function wzProg(PR){
       if(z) ["step","cap","rungs"].forEach(k=>{ if(z[k]!==undefined) x[k]=z[k]; });
       return x; })}));
 }
-const wzName=()=>wzY(dtr("My program · ","برنامجي · "),dtr("Coach program · ","برنامج الكوتش · "))+WZ.SPLITS[wzKey()][0];
+const wzName=()=>wzY(dtr("My program · ","برنامجي · "),dtr("Coach program · ","برنامج الكوتش · "))+(wzHp()?dtr("Health & fitness","صحة ولياقة"):WZ.SPLITS[wzKey()][0]);
 /* home: after 10 weeks on his own program, fresh exercises on the same answers */
 function wzCard(){
   /* his own program only: one from the coach is the coach's to change */
@@ -5109,7 +5201,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+gdCard()+hero+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+(hpCard()||gdCard())+hero+dlCard()+wzCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -7426,6 +7518,14 @@ function sheet(html){
    or to the owner. Keep it in step with the app when a feature changes. */
 /* The Home card shows until the subscriber opens the guide or closes the card,
    once per account (store.gdSeen). Never for the coach looking in, never read only. */
+function hpCard(){
+  const w=store&&store.wiz;
+  if(!wzOk()||ACC.mode!=="user"||store.hpSeen||wzByC()||wzFromC()||wzNeed()||!w||!w.a||w.a.hp||wzEstAge()<50) return "";
+  return '<div class="gdcard"><span class="gdci">🌿</span><span class="gdct"><b>'+tr("New: a health & fitness program","جديد: برنامج للصحة واللياقة")+'</b>'+
+    tr("Easy machines and walking, nothing complicated.","أجهزة سهلة ومشي، من غير تعقيد.")+'</span>'+
+    '<button class="gdco" onclick="GYM4.hpOpen()">'+tr("See it","شوفه")+'</button>'+
+    '<button class="gdcx" onclick="GYM4.hpHide()" aria-label="'+tr("Close","اقفل")+'">×</button></div>';
+}
 function gdCard(){
   if(ACC.mode!=="user"||Store.readonly||store.gdSeen) return "";
   return '<div class="gdcard"><span class="gdci">📖</span><span class="gdct"><b>'+tr("First time here?","أول مرة؟")+'</b>'+
@@ -8475,6 +8575,7 @@ const API={
     const sx=store.sex||(((store.diet||{}).est||{}).sex);
     if((sx==="m"||sx==="f")&&(!WZS.a.sex||+from===1)) WZS.a.sex=sx;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
+    if(wzEstAge()&&wzEstAge()<50) delete WZS.a.hp;
     WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0;
     wzShow();
   },
@@ -8499,6 +8600,7 @@ const API={
       else{ if(k==="focus"&&L.length>=2) L.shift(); L.push(v); }
       A[k]=L; wzDraw(0); return;
     }
+    if(k==="hp"){ if(v!=="h"&&v!=="m") return; A.hp=v; wzDraw(0); wzAuto(); return; }
     if(["sex","lvl","split","int"].indexOf(k)<0) return;
     if(k==="int"&&v==="h"&&(A.lvl==="b"||wzMinor())) return;
     A[k]=v;
@@ -8509,6 +8611,7 @@ const API={
   wzIn(v){
     WZS.age=String(v||"").replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/\D/g,"").slice(0,3);
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
+    if(wzAge()&&wzAge()<50) delete WZS.a.hp;
     const b=$("g4wzgo"); if(b) b.disabled=!!wzBad("age");
     const m=$("g4wzmiss"); if(m) m.textContent="";
   },
@@ -8534,7 +8637,7 @@ const API={
     w.innerHTML='<div class="wzshb"><b class="wzst">'+esc(exName(e.n))+'</b>'+(exName(e.n)!==e.n?'<small class="wzso">'+esc(e.n)+'</small>':'')+
       '<div class="wzclip" id="g4wzclip"></div>'+
       (L.length?'<p class="wzshl">'+dtr("Swap it for:","بدّله بـ:")+'</p>'+L.map((n,j)=>'<button type="button" class="wzex" onclick="GYM4.wzSwap('+j+')"><span class="wzen">'+esc(exName(n))+'</span></button>').join("")
-        :'<p class="wzshl">'+dtr("Nothing else in the library fits your injury.","مفيش بديل مناسب لإصابتك في المكتبة.")+'</p>')+
+        :'<p class="wzshl">'+(P.hp?dtr("No other easy machine does the same job. Keep this one.","مفيش جهاز سهل تاني بيعمل نفس الشغل، خليك على ده."):dtr("Nothing else in the library fits your injury.","مفيش بديل مناسب لإصابتك في المكتبة."))+'</p>')+
       '<button type="button" class="dsback" onclick="GYM4.wzShX()">'+dtr("Cancel","إلغاء")+'</button></div>';
     el.appendChild(w);
     clipLoad({n:e.n},$("g4wzclip"));
@@ -10215,6 +10318,9 @@ const API={
 
   guide(){ gdSeen(); guideOpen(); },
   gdHide(){ gdSeen(); },
+  hpHide(){ if(ACC.mode!=="user"||Store.readonly||store.hpSeen) return; store.hpSeen=1; save(); render(); },
+  /* straight to the question; the program he is on stays until he starts the new one */
+  hpOpen(){ if(!hpCard()) return; WZS.a=null; API.wzOpen(0); const i=wzQs().indexOf("hp"); if(i>0&&$("g4wiz")){ WZS.i=i; wzDraw(0); } },
   helpOne(k){ gdOne(k); },
   guideGo(k){
     closeAll();
