@@ -152,7 +152,11 @@
     <div id="flwTop" hidden></div>
     <div id="list"><p class="empty">Loading…</p></div>
     <div id="coaches"></div>
-    <div id="gone"></div>
+    <!-- old subscriptions: ended (after the grace days) and deleted, closed until asked for -->
+    <div id="oldWrap" hidden>
+      <button class="ghost" id="oldBtn" aria-expanded="false" style="width:100%;margin:12px 0 0;color:var(--muted)">Old subscriptions <span id="oldN"></span></button>
+      <div id="oldBox" hidden><div id="oldList"></div><div id="gone"></div></div>
+    </div>
   </main>
 
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
@@ -197,6 +201,9 @@ function status(u){
   const txt=d<=0?"Ends today":d===1?"Ends tomorrow":d+" days left";
   return {cls:d<7?"soon":"ok",chip:d<7?"soon":"ok",label:txt,rank:until};
 }
+
+/* a subscription that ended, grace days over; switched off or not */
+const isOld=u=>!isCoach(u)&&!u.p.free&&Date.now()>=ms(u.p.until)+GRACE;
 
 /* ---------- sign in ---------- */
 onAuthStateChanged(auth,u=>{
@@ -255,9 +262,11 @@ function paint(){
   fs.value=Array.from(fs.options).some(o=>o.value===keep)?keep:"all";
   const all=USERS.map(u=>Object.assign(u,{st:status(u)})).sort((a,b)=>a.st.rank-b.st.rank);
   const subs=all.filter(u=>!isCoach(u)).filter(u=>fs.value==="all"||(fs.value==="me"&&!u.p.coach)||fs.value==="c:"+(u.p.coach||""));
-  const vis=subs.filter(hit);
-  $("count").textContent="("+all.filter(u=>!isCoach(u)).length+")";
-  $("list").innerHTML=vis.length?vis.map(card).join(""):'<p class="empty">'+(subs.length?"No match.":"No subscribers here yet.")+'</p>';
+  /* old ones wait at the bottom of the page; a search still finds them here */
+  const old=subs.filter(isOld), vis=subs.filter(u=>hit(u)&&(q||!isOld(u)));
+  $("count").textContent="("+all.filter(u=>!isCoach(u)&&!isOld(u)).length+")";
+  OLDN=q?0:old.length; $("oldList").innerHTML=q?"":old.sort((a,b)=>b.st.rank-a.st.rank).map(card).join(""); oldPaint();
+  $("list").innerHTML=vis.length?vis.map(card).join(""):'<p class="empty">'+(q&&subs.length?"No match.":"No subscribers here yet.")+'</p>';
   const cs=all.filter(isCoach).filter(hit);
   $("coaches").innerHTML=COACHES().length?'<div class="card"><h2>Coaches <span style="color:var(--muted);font-weight:500">('+COACHES().length+')</span></h2>'+
     (cs.length?cs.map(card).join(""):'<p class="msg">No match.</p>')+'</div>':'';
@@ -340,6 +349,10 @@ function card(u){
 /* one handler for every button on every card */
 $("coaches").addEventListener("click",e=>onCard(e));
 $("list").addEventListener("click",e=>onCard(e));
+$("oldList").addEventListener("click",e=>onCard(e));
+let OLDN=0;
+function oldPaint(){ const n=OLDN+GONE.length; $("oldWrap").hidden=!n; $("oldN").textContent="("+n+") "+($("oldBox").hidden?"▾":"▴"); }
+$("oldBtn").onclick=()=>{ const b=$("oldBox"); b.hidden=!b.hidden; $("oldBtn").setAttribute("aria-expanded",String(!b.hidden)); oldPaint(); };
 async function onCard(e){
   const b=e.target.closest("button[data-act]"); if(!b) return;
   const box=b.closest(".user"), uid=box.getAttribute("data-uid");
@@ -360,7 +373,7 @@ async function onCard(e){
 /* ---------- deleted subscribers: only their payment log is left ---------- */
 let GONE=[];
 function paintGone(){
-  const g=$("gone");
+  const g=$("gone"); oldPaint();
   if(!GONE.length){ g.innerHTML=""; return; }
   g.innerHTML='<div class="card"><h2>Deleted subscribers <span style="color:var(--muted);font-weight:500">('+GONE.length+')</span></h2>'+
     '<p class="msg" style="margin-top:0">Kept only for their payment log.</p>'+
@@ -744,7 +757,7 @@ $("addForm").addEventListener("submit",async e=>{
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
   /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
-  var AR2={"+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
+  var AR2={"Old subscriptions":"اشتراكات قديمة","+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل.",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept. Their subscribers move to you, and their ready programs are removed.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل. مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح."};
   for(var k2 in AR2) if(AR[k2]===undefined) AR[k2]=AR2[k2];
