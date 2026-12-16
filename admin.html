@@ -205,6 +205,10 @@ function status(u){
 /* a subscription that ended, grace days over; switched off or not */
 const isOld=u=>!isCoach(u)&&!u.p.free&&Date.now()>=ms(u.p.until)+GRACE;
 
+/* taken off this page by you (admin/{uid}.hidden): nothing is deleted. It holds the last
+   day it was about, so a renewal brings them back, and a search always finds them. */
+const isHid=u=>isOld(u)&&u.hidden>0&&u.hidden===ms(u.p.until);
+
 /* ---------- sign in ---------- */
 onAuthStateChanged(auth,u=>{
   $("boot").hidden=true;
@@ -238,7 +242,7 @@ async function load(){
       get("users/"+uid+"/meta/seen").catch(()=>null),
       list("users/"+uid+"/hold").catch(()=>[]),
       get("admin/"+uid).catch(()=>null)]);
-    return {uid:uid,p:r.data||{},lock:lock,seen:seen?ms(seen.t):0,hold:hold.length,notes:(note&&note.notes)||""};
+    return {uid:uid,p:r.data||{},lock:lock,seen:seen?ms(seen.t):0,hold:hold.length,notes:(note&&note.notes)||"",hidden:+(note&&note.hidden)||0};
   }));
   paint();
   if(window.FLW) FLW.run(USERS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),async uid=>{
@@ -246,7 +250,7 @@ async function load(){
     try{ CHK[uid]=w.data&&w.data.s?goalCheck(JSON.parse(w.data.s)):[]; }catch(x){ delete CHK[uid]; }
     chkPaint(); return w;
   });
-  try{ GONE=(await list("admin")).filter(x=>x.data&&x.data.deleted===true); }catch(e){ GONE=[]; }
+  try{ GONE=(await list("admin")).filter(x=>x.data&&x.data.deleted===true&&!(x.data.hidden&&x.data.hidden===x.data.deletedAt)); }catch(e){ GONE=[]; }
   paintGone();
 }
 const COACHES=()=>USERS.filter(isCoach);
@@ -263,7 +267,7 @@ function paint(){
   const all=USERS.map(u=>Object.assign(u,{st:status(u)})).sort((a,b)=>a.st.rank-b.st.rank);
   const subs=all.filter(u=>!isCoach(u)).filter(u=>fs.value==="all"||(fs.value==="me"&&!u.p.coach)||fs.value==="c:"+(u.p.coach||""));
   /* old ones wait at the bottom of the page; a search still finds them here */
-  const old=subs.filter(isOld), vis=subs.filter(u=>hit(u)&&(q||!isOld(u)));
+  const old=subs.filter(u=>isOld(u)&&!isHid(u)), vis=subs.filter(u=>hit(u)&&(q||!isOld(u)));
   $("count").textContent="("+all.filter(u=>!isCoach(u)&&!isOld(u)).length+")";
   OLDN=q?0:old.length; $("oldList").innerHTML=q?"":old.sort((a,b)=>b.st.rank-a.st.rank).map(card).join(""); oldPaint();
   $("list").innerHTML=vis.length?vis.map(card).join(""):'<p class="empty">'+(q&&subs.length?"No match.":"No subscribers here yet.")+'</p>';
@@ -342,6 +346,7 @@ function card(u){
       (co?'':'<button data-act="pays">Payments</button>')+
       (trains?'<button data-act="export">Export</button>':'')+
       (trains?'<button class="warnb" data-act="reset">Reset device</button>':'')+
+      (isOld(u)&&!isHid(u)?'<button data-act="hide">Remove from this page</button>':'')+
       '<button class="danger" data-act="del">Delete '+(co?'coach':'user')+'</button>'+
     '</div><div class="panel" hidden></div></div>';
 }
@@ -361,6 +366,7 @@ async function onCard(e){
   const act=b.getAttribute("data-act");
   if(act==="export") return exportUser(u,b);
   if(act==="reset") return resetDevice(u,b);
+  if(act==="hide") return hideIt(b,uid,ms(u.p.until),()=>{ u.hidden=ms(u.p.until); paint(); });
   if(OPEN[uid]===act&&!pn.hidden){ pn.hidden=true; OPEN[uid]=null; return; }
   OPEN[uid]=act; pn.hidden=false;
   if(act==="edit") editPanel(u,pn);
@@ -380,9 +386,13 @@ function paintGone(){
     GONE.sort((a,b)=>(b.data.deletedAt||0)-(a.data.deletedAt||0)).map(x=>
       '<div class="user st-off" data-gone="'+esc(x.id)+'" style="margin:8px 0"><div class="uhead"><div class="uname"><b>'+esc(x.data.name||"(no name)")+'</b>'+
       '<small>'+esc(x.data.email||"")+' · deleted '+nice(x.data.deletedAt||0)+'</small></div>'+
-      '<button data-gpay="1" style="flex:0 0 auto">Payments</button></div><div class="panel" hidden></div></div>').join("")+'</div>';
+      '<button data-gpay="1" style="flex:0 0 auto">Payments</button></div>'+
+      '<div class="acts"><button data-ghide="1">Remove from this page</button></div><div class="panel" hidden></div></div>').join("")+'</div>';
 }
 $("gone").addEventListener("click",e=>{
+  const hb=e.target.closest("button[data-ghide]");
+  if(hb){ const id=hb.closest("[data-gone]").getAttribute("data-gone"), x=GONE.find(g=>g.id===id);
+    if(x) hideIt(hb,id,x.data.deletedAt,()=>{ GONE=GONE.filter(g=>g!==x); paintGone(); }); return; }
   const b=e.target.closest("button[data-gpay]"); if(!b) return;
   const box=b.closest("[data-gone]"), pn=box.querySelector(".panel");
   if(!pn.hidden){ pn.hidden=true; return; }
@@ -395,6 +405,14 @@ function armed(b,txt){
   const t=b.textContent; b.setAttribute("data-arm","1"); b.textContent=txt||"Sure? Tap again";
   setTimeout(()=>{ b.removeAttribute("data-arm"); if(!b.disabled) b.textContent=t; },3500);
   return false;
+}
+
+/* two taps, then off the page; their data and payment log stay as they are */
+async function hideIt(b,uid,mark,done){
+  if(b.disabled||!armed(b)) return;
+  b.disabled=true; b.textContent="…";
+  try{ await setDoc(D("admin/"+uid),{hidden:+mark||1},{merge:true}); done(); }
+  catch(x){ b.textContent="Failed"; setTimeout(()=>{ b.removeAttribute("data-arm"); b.disabled=false; b.textContent="Remove from this page"; },2500); }
 }
 
 /* ---------- edit ---------- */
@@ -757,7 +775,7 @@ $("addForm").addEventListener("submit",async e=>{
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
   /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
-  var AR2={"Old subscriptions":"اشتراكات قديمة","+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
+  var AR2={"Remove from this page":"شيله من الصفحة","Old subscriptions":"اشتراكات قديمة","+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل.",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept. Their subscribers move to you, and their ready programs are removed.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل. مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح."};
   for(var k2 in AR2) if(AR[k2]===undefined) AR[k2]=AR2[k2];
