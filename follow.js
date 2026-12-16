@@ -71,6 +71,8 @@
     if(o.ago===null) w.push(t("has not trained yet","لسه مبدأش تمرين"));
     else if(o.ago>=7) w.push(t("no training for "+o.ago+" days","مش بيتمرن من "+o.ago+" يوم"));
     else if(o.plan>=2&&o.days<o.plan/2&&first<from) w.push(t("trained "+o.days+" of "+o.plan+" days","اتمرن "+o.days+" من "+o.plan+" أيام"));
+    /* the 50+ health program: he said it is hard, in the last two weeks (store.hl in index.html) */
+    var hl=S.hl; if(hl&&typeof hl==="object"&&+hl.v===-1&&hl.by!=="c"&&hl.p===S.progFrom&&isDay(hl.at)&&hl.at>=back(14)) w.push(t("said the program is hard","قال إن البرنامج صعب عليه"));
     if(o.dkg!==null&&o.wAgo<=14){
       if(o.goal==="lose"&&o.dkg>=0.5) w.push(t("weight going up while cutting","وزنه بيزيد وهو بينشف"));
       else if(o.goal==="gain"&&o.dkg<=-0.3) w.push(t("weight going down while building","وزنه بينزل وهو بيضخم"));

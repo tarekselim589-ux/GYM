@@ -632,6 +632,10 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .askc .row button.yes{background:var(--amber);border-color:var(--amber);color:#3B2A07}
   #g4 .askc.cn{border-color:rgba(76,220,214,.5);background:rgba(76,220,214,.08)}
   #g4 .askc.cn>b{color:#86E8E2}
+  #g4 .askc.hlc>b{font-size:18px} #g4 .askc.hlc .row button{font-size:16px;padding:14px 6px}
+  #g4 .hlo{display:block;width:100%;text-align:start;margin:10px 0 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;cursor:pointer}
+  #g4 .hlo b{display:block;font-size:17px} #g4 .hlo small{display:block;font-size:14.5px;line-height:1.6;margin-top:3px;opacity:.85}
+  #g4 .hlo.on{border-color:var(--aqua);background:rgba(76,220,214,.12)}
   #g4 .askc.cn .row button.yes{background:var(--aqua);border-color:var(--aqua);color:#0A3B39}
   #g4 .askc .cnt{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
   #g4 .askc textarea{width:100%;box-sizing:border-box;margin-top:9px;min-height:74px;resize:vertical;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:16px;padding:10px;unicode-bidi:plaintext}
@@ -1664,7 +1668,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.16-1";
+const APP_V="2026.12.16-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4617,7 +4621,7 @@ function wzProg(PR){
   const all=(store.program||[]).concat(store.archive||[]).reduce((a,p)=>a.concat(p&&p.ex||[],p&&p.bench||[]),[]);
   const ids={}, nid=()=>{ let x=uid(); while(ids[x]) x=uid(); ids[x]=1; return x; };
   const dropFrom=isoPlus(progDay1(),28);
-  return PR.days.map(d=>({id:nid(),day:WEEK[d.wd],short:WEEK[d.wd].slice(0,3),label:d.label,wd:d.wd,
+  return PR.days.map(d=>({id:nid(),day:WEEK[d.wd],short:WEEK[d.wd].slice(0,3),label:d.label,wd:d.wd,...(PR.hp?{hp:1}:{}),
     ex:d.ex.map(e=>{
       const L=EXLIB.find(x=>exKey(x[0])===exKey(e.n))||[e.n,e.m==="cardio"?"cardio":"other","general"];
       const x={id:nid(),n:L[0],s:e.s,r:e.r,rest:e.rest,why:e.why||"",m:L[1],h:L[2]};
@@ -5201,7 +5205,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+(hpCard()||gdCard())+hero+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hlCoach()+(hlCard()||hpCard()||gdCard())+hero+dlCard()+wzCard()+
     '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
@@ -5552,13 +5556,77 @@ function progLogs(g,dayId,id){
   const P=g?progPer(g).slice():[]; if(!g||progSig(g.program)===progSig(store.program)) P.push([progOn(),"9"]);
   return (((store.days||{})[dayId]||{}).sessions||[]).filter(s=>s&&((s.ex||{})[id]||[]).some(filled)&&P.some(x=>s.date>=x[0]&&s.date<=x[1])).sort((a,b)=>a.date<b.date?1:-1);
 }
-/* the program he is on, into the history; the same one twice only moves its end date */
+/* ---- the 50+ health program made lighter, or a little longer ----
+   store.hl {p: the program it is about (progFrom), v: -1 lighter, 0 as made, 1 longer, at, by}.
+   What changed is written on the exercise itself (e.hl), so it goes back exactly:
+   {s,z} sets before and after, {tr,z} minutes before and after, {i} its place in
+   the day for the one waiting on the bench. Nothing logged is touched. */
+const hlOn=()=>!!store&&Array.isArray(store.program)&&!!store.progFrom&&(store.program.some(p=>p&&p.hp)||
+  !!(store.wiz&&store.wiz.a&&store.wiz.a.hp==="h"&&store.wiz.at===store.progFrom));
+const hlNow=()=>{ const x=store&&store.hl; return x&&hlOn()&&x.p===store.progFrom?x:null; };
+const hlV=()=>{ const x=hlNow(); return x?+x.v||0:0; };
+/* back to the program as it was made; a number he changed himself since stays his */
+function hlUn(e){ const x=e&&e.hl; if(!x) return;
+  if(x.s!==undefined&&+e.s===+x.z) e.s=x.s;
+  if(x.tr!==undefined&&String(e.tr)===String(x.z)) e.tr=x.tr;
+  delete e.hl; }
+function hlBack(P){
+  P.forEach(p=>{ if(!p) return;
+    const B=Array.isArray(p.bench)?p.bench:[], out=B.filter(e=>e&&e.hl&&e.hl.i!==undefined);
+    (p.ex||[]).concat(B.filter(e=>out.indexOf(e)<0)).forEach(hlUn);
+    out.forEach(e=>{ const i=+e.hl.i; B.splice(B.indexOf(e),1); delete e.hl; if(p.ex.some(x=>x.id===e.id)) return;
+      p.ex.splice(i>=0?Math.min(i,p.ex.length):p.ex.length,0,e); });
+    if(out.length) ssClean(p);
+  });
+  return P;
+}
+/* one exercise takes another's place: the one leaving gets its own numbers back, the
+   one coming in is as light, and goes back with the rest */
+function hlSwap(out,inc){
+  const x=out.hl; delete inc.hl; if(!x) return; hlUn(out);
+  if(x.s!==undefined&&unitK(inc)!=="cardio"&&+inc.s>=2){ inc.hl={s:Math.max(+x.s,+inc.s),z:2}; inc.s=2; }
+  else if(x.tr!==undefined&&unitK(inc)==="cardio"){ inc.hl={tr:x.tr,z:x.z}; inc.tr=x.z; }
+}
+/* lighter: two sets each, one small exercise less a day, 10 minutes at the end.
+   longer: five more minutes at the end. The weights are never touched. */
+function hlDo(P,v){
+  const big=new Set(); Object.keys(WZ.HS).forEach(k=>{ if(WZ.HS[k].c) WZ.HS[k].b.forEach(n=>big.add(exKey(n))); });
+  P.forEach(p=>{ if(!p||!Array.isArray(p.ex)) return;
+    const z=p.ex[p.ex.length-1], end=z&&p.ex.length>1&&unitK(z)==="cardio"&&/^\d+$/.test(String(z.tr||""))?z:null;
+    if(end){ const n=v<0?Math.min(10,+end.tr):+end.tr+5; if(n!==+end.tr){ end.hl={tr:end.tr,z:String(n)}; end.tr=String(n); } }
+    if(v>0) return;
+    const W=p.ex.filter(e=>unitK(e)!=="cardio");
+    if(W.length>=5){
+      const free=W.filter(e=>!e.ss&&e.m!=="abs"&&!(p.ex[p.ex.indexOf(e)-1]||{}).ss), L=free.filter(e=>!big.has(exKey(e.n))), e=(L.length?L:free).pop();
+      if(e){ const i=p.ex.indexOf(e); p.ex.splice(i,1); e.hl={i:i}; benchOf(p).push(e); ssClean(p); }
+    }
+    p.ex.forEach(e=>{ if(unitK(e)!=="cardio"&&+e.s>2){ e.hl={s:e.s,z:2}; e.s=2; } });
+  });
+  return P;
+}
+/* asked once, a week into the program, after at least one day trained on it */
+function hlCard(){
+  if(ACC.mode!=="user"||Store.readonly||!hlOn()||hlNow()||!ISO_RE.test(store.progFrom||"")||isoPlus(store.progFrom,7)>gymIso()||progLast()<progOn()) return "";
+  return '<div class="askc cn hlc"><b>'+tr("How is the program going?","التمرين عامل معاك إيه؟")+'</b>'+
+    '<div class="row"><button onclick="GYM4.hlSet(-1)">'+tr("Too hard","صعب عليّا")+'</button>'+
+    '<button onclick="GYM4.hlSet(0)">'+tr("Just right","مناسب")+'</button>'+
+    '<button onclick="GYM4.hlSet(1)">'+tr("Easy","سهل")+'</button></div></div>';
+}
+/* the coach, for two weeks: he said it is hard */
+function hlCoach(){
+  const x=hlNow(); if(!wzCo()||!x||+x.v!==-1||x.by==="c"||isoPlus(x.at,14)<gymIso()) return "";
+  return '<div class="askc cn"><b>📞 '+tr("The program is hard for ","البرنامج صعب على ")+'<bdi>'+esc(wzWho())+'</bdi></b>'+
+    '<p class="cnt">'+tr("It was made lighter on ","اتخفف لوحده يوم ")+fmt(x.at)+tr(". Ask what is hard about it.","، كلّمه واعرف إيه اللي متعبه.")+'</p></div>';
+}
+/* the program he is on, into the history; the same one twice only moves its end date.
+   One made lighter goes in as it was made. */
 function progKeep(){
-  const L=store.progs=progsOf(), sig=progSig(store.program), had=L.find(g=>progSig(g.program)===sig);
+  const now=store.program.some(p=>p&&(p.ex||[]).concat(p.bench||[]).some(e=>e&&e.hl))?hlBack(jcp(store.program)):store.program;
+  const L=store.progs=progsOf(), sig=progSig(now), had=L.find(g=>progSig(g.program)===sig);
   const a=progOn(), l=progLast(), b=l>=a?l:isoPlus(a,-1);
   if(had){ const P=progPer(had), x=P.find(q=>q[0]===a); if(x) x[1]=b; else P.push([a,b]); had.per=P; had.to=gymIso(); return had; }
   const g={id:uid(),n:progFree(store.progName||progMonth(gymIso())),from:progSince(),to:gymIso(),per:[[a,b]],
-    program:store.program.map(p=>{ const c=jcp(p); delete c.bench; (c.ex||[]).forEach(e=>{ delete e.st; delete e.fr; }); return c; })};
+    program:now.map(p=>{ const c=jcp(p); delete c.bench; (c.ex||[]).forEach(e=>{ delete e.st; delete e.fr; }); return c; })};
   L.push(g); return g;
 }
 /* ---- carry on from the old weights, or start afresh ---- */
@@ -5682,6 +5750,7 @@ let pgA=null;                 /* the change he is being asked about */
 /* P takes the place of the program. Nothing logged is touched. fr: the ones that
    start afresh, by "day/exercise"; every other one carries on. */
 function progPut(P,name,fr){
+  if(hlOn()) hlBack(store.program);
   const cur=store.program||[], arch=Array.isArray(store.archive)?store.archive:[], at=progDay1();
   P=jcp(P);
   P.forEach((p,d)=>p.ex.forEach((e,i)=>{ delete e.fr; if(fr&&fr[d+"/"+i]) e.fr=frDay(p.id,e); }));
@@ -9238,7 +9307,7 @@ const API={
     if(+out.rt>0) fresh.rt=out.rt;
     if(out.rton) fresh.rton=1;
     if(out.ss) fresh.ss=1;
-    delete out.ss;
+    delete out.ss; hlSwap(out,fresh);
     p.ex.splice(i,1,fresh);
     benchOf(p).push(out);
     latCache={}; closeAll(); openId=null; save();
@@ -9253,7 +9322,7 @@ const API={
     const incoming=B.splice(j,1)[0];
     /* the one coming in takes the outgoing one's place in a superset too */
     if(out.ss) incoming.ss=1; else delete incoming.ss;
-    delete out.ss;
+    delete out.ss; hlSwap(out,incoming);
     p.ex.splice(i,1,incoming);
     B.push(out);
     closeAll(); openId=null; save(); render();
@@ -9265,7 +9334,7 @@ const API={
       rest:60,why:"",m:out.m||"other",h:out.h||"general"};
     trSeed(fresh,out);
     if(out.ss) fresh.ss=1;
-    delete out.ss;
+    delete out.ss; hlSwap(out,fresh);
     p.ex.splice(i,1,fresh);
     benchOf(p).push(out);
     closeAll(); openId=null; save(); editName(fresh.id);
@@ -10318,6 +10387,23 @@ const API={
 
   guide(){ gdSeen(); guideOpen(); },
   gdHide(){ gdSeen(); },
+  /* the health program: lighter (-1), as made (0), a little longer (1) */
+  hlSet(v){
+    v=+v; if([-1,0,1].indexOf(v)<0||!hlOn()||Store.readonly||!(ACC.mode==="user"||wzCo())) return;
+    const was=hlV(), card=!hlNow();
+    if(v!==was){ hlBack(store.program); if(v) hlDo(store.program,v); }
+    store.hl={p:store.progFrom,v:v,at:gymIso(),t:Date.now()}; if(wzCo()) store.hl.by="c";
+    latCache={}; editOpen=null; confirmId=null; closeAll(); save(); render();
+    note(v<0?tr("The program is lighter now. Settings can bring it back.","البرنامج بقى أخف. وتقدر ترجّعه من الإعدادات."):v>0?tr("5 more minutes at the end of every day","زاد 5 دقايق في آخر كل يوم"):card||!was?tr("Good, keep going","تمام، كمّل زي ما انت"):tr("The program is back as it was made","البرنامج رجع زي الأول"));
+  },
+  hlSheet(){
+    if(!hlOn()) return; closeAll(); const v=hlV();
+    const o=(x,t,s)=>'<button type="button" class="hlo'+(x===v?" on":"")+'" aria-pressed="'+(x===v)+'" onclick="GYM4.hlSet('+x+')"><b>'+t+'</b><small>'+s+'</small></button>';
+    fsheet(tr("Make the program easier","سهّل البرنامج"),tr("The weights you logged stay as they are.","الأوزان المتسجلة بتفضل زي ما هي."),'',
+      o(-1,tr("Lighter","أخف"),tr("2 sets each, one exercise less a day, and 10 minutes at the end.","ستين لكل تمرين، وتمرين أقل في اليوم، و10 دقايق في الآخر."))+
+      o(0,tr("As made","العادي"),tr("The program as it was made.","البرنامج زي ما اتعمل الأول."))+
+      o(1,tr("Longer","أطول شوية"),tr("5 more minutes at the end of the day.","5 دقايق زيادة في آخر اليوم.")));
+  },
   hpHide(){ if(ACC.mode!=="user"||Store.readonly||store.hpSeen) return; store.hpSeen=1; save(); render(); },
   /* straight to the question; the program he is on stays until he starts the new one */
   hpOpen(){ if(!hpCard()) return; WZS.a=null; API.wzOpen(0); const i=wzQs().indexOf("hp"); if(i>0&&$("g4wiz")){ WZS.i=i; wzDraw(0); } },
@@ -10369,6 +10455,7 @@ const API={
        storage, backups and restoring are for the owner, on his own log or
        while he has a client's log open */
     const client=ACC.mode==="user";
+    const hlRow=()=>hlOn()?row(I.moon,tr("Make the program easier","سهّل البرنامج"),[tr("Lighter","أخف"),tr("As made","العادي"),tr("Longer","أطول شوية")][hlV()+1],"GYM4.hlSheet()"):'';
     const dl=dlNow();
     const body=
       '<div class="sgp"><span class="sga">'+(esc(navMark())||LOGO)+'</span><span class="sgn"><b>'+esc(who)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></div>'+
@@ -10376,10 +10463,10 @@ const API={
       /* the clips, to look through: the owner only */
       (ACC.mode==="owner"?grp(tr("Exercises","التمارين"),row(I.play,tr("Exercise library","مكتبة التمارين"),CLIPS.size+" \u25b6","GYM4.libBrowse()")+
         row(I.clock,tr("Program history","سجل البرامج"),nextWaits()?tr("New one ready","فيه جديد جاهز"):progsOf().length||"","GYM4.progSheet()")):'')+
-      (client&&!Store.readonly&&!wzByC()?grp(tr("Training","التمرين"),row(I.spark,tr("Make me a program","اعمللي برنامج"),"","GYM4.wzOpen()")):'')+
+      (client&&!Store.readonly?grp(tr("Training","التمرين"),(wzByC()?'':row(I.spark,tr("Make me a program","اعمللي برنامج"),"","GYM4.wzOpen()"))+hlRow()):'')+
       /* the coach with a subscriber open: make the program, and who makes it from now on */
       (wzCo()&&!Store.readonly?grp(tr("Training","التمرين"),row(I.spark,tr("Make a program for ","اعمل برنامج لـ ")+esc(wzWho()),"","GYM4.wzOpen()")+
-        row(I.spark,tr("Who makes the program","مين بيعمل البرنامج"),wzByC()?tr("The coach","الكوتش"):tr("They do","هو بنفسه"),"GYM4.wzBySet()")):'')+
+        row(I.spark,tr("Who makes the program","مين بيعمل البرنامج"),wzByC()?tr("The coach","الكوتش"):tr("They do","هو بنفسه"),"GYM4.wzBySet()")+hlRow()):'')+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()"))+
