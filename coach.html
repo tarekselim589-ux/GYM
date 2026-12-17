@@ -90,6 +90,11 @@
       <input id="search" type="search" placeholder="Search by name" autocomplete="off" style="margin-top:10px">
       <div id="flwTop" hidden></div>
       <div id="list"><p class="empty">Loading…</p></div>
+      <!-- ended, grace days over: closed until asked for; a search still finds them -->
+      <div id="oldWrap" hidden>
+        <button class="ghost" id="oldBtn" aria-expanded="false" style="width:100%;margin:12px 0 0;color:var(--muted)">Old subscriptions <span id="oldN"></span></button>
+        <div id="oldBox" hidden><div id="oldList"></div></div>
+      </div>
     </div>
 
     <div class="card">
@@ -187,18 +192,24 @@ async function load(){
   if(window.FLW) FLW.run(SUBS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),whereIs);
   await loadTpls();
 }
-function paint(){
-  const q=$("search").value.trim().toLowerCase();
-  const all=SUBS.slice().sort((a,b)=>a.st.rank-b.st.rank);
-  const vis=all.filter(u=>!q||String(u.p.name||"").toLowerCase().indexOf(q)>=0);
-  $("count").textContent="("+SUBS.length+")";
-  $("list").innerHTML=vis.length?vis.map(u=>
+/* a subscription that ended, grace days over; switched off or not */
+const isOld=u=>!u.p.free&&Date.now()>=ms(u.p.until)+GRACE;
+function oldPaint(n){ $("oldWrap").hidden=!n; $("oldN").textContent="("+n+") "+($("oldBox").hidden?"▾":"▴"); }
+$("oldBtn").onclick=()=>{ const b=$("oldBox"); b.hidden=!b.hidden; $("oldBtn").setAttribute("aria-expanded",String(!b.hidden)); paint(); };
+const subCard=u=>
     '<div class="user st-'+u.st.cls+'"><div class="uhead"><div class="uname"><b>'+esc(u.p.name||"(no name)")+'</b>'+
     '<small>'+(u.p.free?"Free":"Last day: "+nice(ms(u.p.until)))+' · Last opened: '+ago(u.seen)+'</small></div>'+
     '<span class="chip '+u.st.chip+'">'+esc(u.st.label)+'</span></div>'+(follows(u)?FLW.box(u.uid):'')+
     '<div class="acts"><a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a>'+
-    '<a class="btn" href="index.html?as='+encodeURIComponent(u.uid)+'&wz=1">Make a program</a></div></div>').join("")
-    :'<p class="empty">'+(SUBS.length?"No match.":"No subscribers yet. Tarek adds them for you.")+'</p>';
+    '<a class="btn" href="index.html?as='+encodeURIComponent(u.uid)+'&wz=1">Make a program</a></div></div>';
+function paint(){
+  const q=$("search").value.trim().toLowerCase();
+  const all=SUBS.slice().sort((a,b)=>a.st.rank-b.st.rank), old=all.filter(isOld);
+  const vis=all.filter(u=>(!q||String(u.p.name||"").toLowerCase().indexOf(q)>=0)&&(q||!isOld(u)));
+  $("count").textContent="("+all.filter(u=>!isOld(u)).length+")";
+  $("oldList").innerHTML=q?"":old.slice().reverse().map(subCard).join(""); oldPaint(q?0:old.length);
+  $("list").innerHTML=vis.length?vis.map(subCard).join("")
+    :'<p class="empty">'+(q&&SUBS.length?"No match.":"No subscribers yet. Tarek adds them for you.")+'</p>';
   paintSrc();
   if(window.FLW) FLW.paint();
 }
@@ -385,7 +396,7 @@ async function applyTpl(uid,t){
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
   /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
-  var AR2={"+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
+  var AR2={"Old subscriptions":"اشتراكات قديمة","+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل.",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept. Their subscribers move to you, and their ready programs are removed.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل. مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح."};
   for(var k2 in AR2) if(AR[k2]===undefined) AR[k2]=AR2[k2];
