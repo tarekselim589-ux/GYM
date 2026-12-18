@@ -1669,7 +1669,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.19-1";
+const APP_V="2026.12.19-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -7630,21 +7630,39 @@ function clipLoad(e,box){
   if(!src||!CLIPS.has(CLIP_SAME[s]||s)){ box.remove(); return; }
   const msg=t=>{ box.innerHTML='<div class="clipmsg">'+t+'</div>'; box.classList.add("on"); };
   msg(tr("Loading the clip…","بيحمّل الفيديو…"));
+  /* cur: the video on screen now; one that was replaced has no say any more */
+  let cur=null, tried=false;
+  const show=u=>{
+    const v=document.createElement("video"); cur=v;
+    v.autoplay=true; v.loop=true; v.muted=true; v.defaultMuted=true;
+    v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("aria-hidden","true");
+    v.addEventListener("error",()=>{ if(cur===v) direct(); });
+    v.src=u;
+    box.innerHTML=""; box.appendChild(v); box.classList.add("on");
+    /* a phone that will not start it on its own (an iPhone on Low Power Mode): a play button */
+    v.play().catch(()=>{ if(cur!==v) return; v.controls=true; v.removeAttribute("aria-hidden"); });
+    return v;
+  };
+  /* some iPhones will not play the copy in memory: the file straight from the site
+     instead. &d=1 is not in the offline store, so the phone gets the parts of the
+     file it asks for (a stored whole file is refused). Online only. Tried once. */
+  const direct=()=>{
+    if(!box.isConnected) return;
+    if(tried){ cur=null; msg(navigator.onLine===false?tr("The clip needs the internet the first time","الفيديو محتاج نت أول مرة")
+      :tr("The clip would not play. Try again later","الفيديو مش راضي يشتغل، جرّب تاني بعد شوية")); return; }
+    tried=true; show(src+"&d=1");
+  };
   fetch(src).then(r=>{ if(!r.ok) throw "gone"; return r.blob(); }).then(b=>{
     if(!box.isConnected) return;
     if(clipURL) URL.revokeObjectURL(clipURL);
     clipURL=URL.createObjectURL(b);
-    const v=document.createElement("video");
-    v.autoplay=true; v.loop=true; v.muted=true; v.defaultMuted=true;
-    v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("aria-hidden","true");
-    v.src=clipURL;
-    box.innerHTML=""; box.appendChild(v); box.classList.add("on");
-    /* a phone that will not start it on its own (an iPhone on Low Power Mode): a play button */
-    v.play().catch(()=>{ v.controls=true; v.removeAttribute("aria-hidden"); });
+    const v=show(clipURL);
+    /* in memory it is ready at once; nothing after 3 seconds: from the site */
+    setTimeout(()=>{ if(cur===v&&!tried&&box.isConnected&&v.readyState<2) direct(); },3000);
   }).catch(x=>{
     if(!box.isConnected) return;
-    /* the file is not there: nothing to show. No internet: say so */
-    if(x==="gone") box.remove(); else msg(tr("The clip needs the internet the first time","الفيديو محتاج نت أول مرة"));
+    /* the file is not there: nothing to show. Otherwise: straight from the site */
+    if(x==="gone") box.remove(); else direct();
   });
 }
 function sheet(html){
