@@ -1669,7 +1669,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.19-2";
+const APP_V="2026.12.19-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5303,7 +5303,8 @@ function liveBits(p,s){
 function miniView(e,ei,s,tag){
   const open='onclick="GYM4.openOne(\''+e.id+'\')"';
   /* the name: opens it and shows its clip in one tap */
-  const nm='<span class="nm" onclick="event.stopPropagation();GYM4.openClip(\''+e.id+'\')">'+esc(exName(e.n))+'</span>';
+  const nm='<span class="nm" role="button" tabindex="0" onclick="event.stopPropagation();GYM4.openClip(\''+e.id+'\')" '+
+    'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();this.click();}">'+esc(exName(e.n))+'</span>';
   if(isSkipped(s,e))
     return '<section class="ex sk" style="--mc:'+mcol(e)+'" '+open+'>'+
       '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">—</span>')+nm+
@@ -7665,6 +7666,21 @@ function clipLoad(e,box){
     if(x==="gone") box.remove(); else direct();
   });
 }
+/* The offline store of sw.js ("gym-v1") keeps every file it was ever handed, for
+   good. Once the app is open, what is no use any more goes: clips of an older
+   CLIPV (and ones from before it), and Open Food Facts answers, which would
+   otherwise keep a product's first numbers even after the database fixed them.
+   Only this app's own store ("gym-"); the other apps on the site keep theirs. */
+function cacheTidy(){
+  if(!("caches" in window)) return Promise.resolve();
+  return caches.keys().then(ks=>Promise.all(ks.filter(k=>/^gym-/.test(k)).map(k=>caches.open(k).then(c=>c.keys().then(rs=>Promise.all(rs.map(r=>{
+    let u; try{ u=new URL(r.url); }catch(e){ return null; }
+    const clip=/\/ex\/[^/]+\.mp4$/.test(u.pathname);
+    const old=clip&&(u.searchParams.get("v")!==String(CLIPV)||u.searchParams.has("d"));
+    return old||u.hostname==="world.openfoodfacts.org"?c.delete(r):null;
+  }))))))).catch(()=>{});
+}
+addEventListener("load",()=>setTimeout(cacheTidy,8000));
 function sheet(html){
   const w=document.createElement("div");
   w.className="sheet";
@@ -7895,8 +7911,9 @@ function cleanStore(){
 }
 
 /* How full the account copy is. One Firestore document holds at most 1 MiB and the
-   whole log is one document (restore points too), so past that saving to the
-   account stops. Measured in UTF-8 bytes, cached until the next save. */
+   whole log is one document (each daily restore point is a document of its own,
+   snap_<day>, a copy of it), so past that saving to the account stops. Measured
+   in UTF-8 bytes, cached until the next save. */
 const DOC_MAX=1048576-1024;
 let sizeAt=null, sizeB=0;
 function dataBytes(){
@@ -10680,8 +10697,13 @@ const API={
     if(!Store.cloud||!window.FB||!window.FB.snapList){
       const m0=$("g4smsg"); if(m0) m0.textContent="Restore points need you to be signed in."; return;
     }
+    /* the days are kept in the log (snapIdx), so the list needs no copy downloaded;
+       a copy is read only when Add or Replace is tapped. An old log without the
+       list reads them from the account once, as before. */
     let l=[];
-    try{ l=await window.FB.snapList(); }catch(e){}
+    const idx=Array.isArray(store.snapIdx)?store.snapIdx.filter(d=>ISO_RE.test(String(d))):[];
+    if(idx.length) l=idx.filter((d,i)=>idx.indexOf(d)===i).sort((a,b)=>a<b?1:-1).slice(0,SNAP_KEEP).map(d=>({d:d}));
+    else try{ l=await window.FB.snapList(); }catch(e){}
     const m=$("g4smsg"), box=$("g4slist");
     if(!box) return;
     if(!l.length){
@@ -10692,7 +10714,7 @@ const API={
       '<b>Replace</b> puts your data back exactly as it was that day and drops anything logged after it.';
     box.innerHTML=l.map(function(x){
       return '<div class="snaprow"><span class="d">'+fmt(x.d)+'</span>'+
-        '<span class="kb">'+Math.max(1,Math.round(x.n/1024))+' KB</span>'+
+        (x.n?'<span class="kb">'+Math.max(1,Math.round(x.n/1024))+' KB</span>':'')+
         '<button onclick="GYM4.snapAdd(\''+x.d+'\',this)">Add</button>'+
         '<button class="rep" onclick="GYM4.snapReplace(\''+x.d+'\',this)">Replace</button></div>';
     }).join("");
