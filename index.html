@@ -1671,7 +1671,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.19-4";
+const APP_V="2026.12.19-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3346,17 +3346,20 @@ function nextLadder(ps,range,wantSets,L,slow){
     fitted=true; return {w:w,r:inR(can(x,w))};
   };
   const FAR=3;
+  /* the heaviest pin still under the top set's weight, climbing from w */
+  const below=w=>{ let v=w; for(let i=0;i<60;i++){ const u=latUp(L,v); if(!(u>v&&u<top.w)) break; v=u; } return v; };
+  let held=false;
   const more=(x,cap)=>{
     if(x.r<=lo-FAR) return fit(x);
     if(x.r>hi&&x.w<top.w){                        /* a light set far over the range is not work */
-      const w=Math.min(cap||top.w,Math.max(latUp(L,x.w),latSnap(L,E(x)/(1+mid/30))));
+      /* not up to the top set's weight before the whole ladder steps: two sets on one
+         weight, the earlier one asked for fewer reps, makes no sense */
+      const w=Math.min(cap||below(x.w),Math.max(latUp(L,x.w),latSnap(L,E(x)/(1+mid/30))));
       if(w>x.w) return {w:w,r:inR(can(x,w))};
     }
-    /* a lighter set already at the top: its own next pin, when the reps are there */
-    if(x.r>=hi&&x.w<top.w&&!cap){
-      const w=Math.min(top.w,latUp(L,x.w));
-      if(w>x.w&&can(x,w)>=lo-1) return {w:w,r:inR(can(x,w))};
-    }
+    /* a lighter set already at the top waits there: the lighter sets go up together
+       once the heaviest set reaches the top too */
+    if(x.r>=hi&&x.w<top.w&&!cap) held=true;
     return {w:x.w,r:Math.min(hi,x.r+1)};
   };
 
@@ -3386,6 +3389,7 @@ function nextLadder(ps,range,wantSets,L,slow){
   /* 3. otherwise: same weights, one more rep on every set */
   const o=out("bump",x=>more(x));
   if(fitted) o.mode="fitted";
+  else if(held) o.mode="wait";
   return o;
 }
 function failureFlags(series,curSets,e){
@@ -5948,6 +5952,7 @@ function logView(e,ei,pv,s,tag){
         :L.mode==="eased"?'<span class="nb">'+tr('a little lighter, so every set lands inside '+esc(e.r),'أخف شوية، عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
         :L.mode==="fitted"?'<span class="nb">'+tr('the set that fell short got lighter, the rest stay','الست اللي وقعت خفّت شوية، والباقي زي ما هو')+'</span>'
         :L.mode==="slow"?'<span class="nb">'+tr('the weight goes up once every set reaches '+repMax(e.r),'الوزن هيزيد لما كل المجاميع توصل '+repMax(e.r))+'</span>'
+        :L.mode==="wait"?'<span class="nb">'+tr('the lighter sets go up together once the heaviest reaches '+repMax(e.r),'المجاميع الأخف هتزيد وزن مع بعض لما الأتقل توصل '+repMax(e.r))+'</span>'
         :L.mode==="hleased"?'<span class="nb">'+tr('a little lighter, the program was made easier','أخف شوية، عشان البرنامج اتسهّل')+'</span>'
         :L.mode==="stepped"?'<span class="nb">'+tr('new weight — fewer reps is normal, build them back up','وزن جديد — طبيعي العدّات تقل، وزوّدها واحدة واحدة')+'</span>'
         :L.mode==="fill"?'<span class="nb">'+tr('the next weight is a big jump — bring every set up first','الوزن اللي بعده فرقه كبير — زوّد عدّات كل الستات الأول')+'</span>'
