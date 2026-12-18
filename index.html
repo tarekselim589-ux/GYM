@@ -231,6 +231,8 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .ex-name{text-align:left;flex:1;font-size:16px;font-weight:650;line-height:1.28;letter-spacing:-.1px;
     background:none;border:none;color:var(--chalk);font-family:inherit;padding:0;cursor:pointer}
   #g4 .ex-name .chev{color:var(--muted);font-size:11px;margin-left:6px;vertical-align:2px}
+  #g4 .exvid{flex:0 0 auto;background:rgba(76,220,214,.12);border:1px solid rgba(76,220,214,.45);color:var(--aqua);
+    border-radius:999px;padding:3px 10px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.4;cursor:pointer;white-space:nowrap;margin-top:1px}
   #g4 .target{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:3px}
   #g4 .why{color:var(--muted);font-size:12px;margin:3px 0 9px}
 
@@ -1669,7 +1671,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.19-3";
+const APP_V="2026.12.19-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5302,9 +5304,8 @@ function liveBits(p,s){
 /* ---------- an exercise that is finished, or not reached yet ---------- */
 function miniView(e,ei,s,tag){
   const open='onclick="GYM4.openOne(\''+e.id+'\')"';
-  /* the name: opens it and shows its clip in one tap */
-  const nm='<span class="nm" role="button" tabindex="0" onclick="event.stopPropagation();GYM4.openClip(\''+e.id+'\')" '+
-    'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();this.click();}">'+esc(exName(e.n))+'</span>';
+  /* a tap anywhere on it, the name too, only opens it: the clip has its own button once open */
+  const nm='<span class="nm">'+esc(exName(e.n))+'</span>';
   if(isSkipped(s,e))
     return '<section class="ex sk" style="--mc:'+mcol(e)+'" '+open+'>'+
       '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">—</span>')+nm+
@@ -5992,6 +5993,8 @@ function logView(e,ei,pv,s,tag){
     '<div class="ex-head">'+(tag?'<span class="sslab">'+tag+'</span>':'')+(dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+
     (dropTag(e)?'<span class="drb">'+tr("DROP","دروب")+'</span><button class="gdq" onclick="GYM4.helpOne(\'dr\')" aria-label="'+tr("What is a drop set?","يعني إيه دروب سيت؟")+'">'+tr("?","؟")+'</button>':'')+
     '<button class="ex-name" onclick="GYM4.history('+ei+')">'+esc(exName(e.n))+'<span class="chev">▾</span></button>'+
+    /* its clip, where it has one: the same page as the name, said plainly */
+    (clipHas(e.clip||e.n)?'<button class="exvid" onclick="GYM4.history('+ei+')" aria-label="'+tr("Watch the clip","شوف الفيديو")+'">▶ '+tr("Clip","فيديو")+'</button>':'')+
     '<span class="target'+tgL(e)+'">'+tgTxt(e,dlSets(e))+dropTag(e)+'</span></div>'+
     (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+startTxt(e)+
     '<div class="last">'+chips+'</div>'+other+cue+
@@ -8869,12 +8872,6 @@ const API={
     const b=$("g4rt-"+id); if(b) b.classList.remove("over");
     rtReady();
     rtShow();
-  },
-  /* a closed exercise's name: open it, and its history with the clip on top */
-  openClip(id){
-    if(openId!==id) API.openOne(id);
-    const i=(plan().ex||[]).findIndex(x=>x.id===id);
-    if(i>=0) API.history(i);
   },
   openOne(id){
     openId=(openId===id)?null:id;
