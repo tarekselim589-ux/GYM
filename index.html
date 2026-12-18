@@ -1668,7 +1668,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.16-3";
+const APP_V="2026.12.18-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3315,7 +3315,9 @@ function nextKind(k,ps,range,L){
   const best=Math.max.apply(null,done.map(x=>x.r));
   return {mode:hi&&best>=hi?"bwtop":"bump",items:done.map(x=>({w:x.w,r:x.r+1}))};
 }
-function nextLadder(ps,range,wantSets,L){
+/* slow (a light program, e.sl): the weight goes up only once every set the program
+   asks for reached the top of the range, and then by one pin */
+function nextLadder(ps,range,wantSets,L,slow){
   const done=(ps||[]).filter(filled).map(x=>({w:+x[0],r:+x[1]}))
     .filter(x=>isFinite(x.w)&&isFinite(x.r)&&x.w>0&&x.r>0);
   if(!done.length) return null;
@@ -3365,7 +3367,9 @@ function nextLadder(ps,range,wantSets,L){
   if(top.r>=hi){
     /* the stack has no heavier pin: reps are the only way up */
     if(atCap(L,top.w)) return out("capped",x=>({w:x.w,r:x.r+1}));
-    const nw=Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0);
+    if(slow&&!(done.length>=n&&done.slice(0,n).every(x=>x.r>=hi)))
+      return out("slow",x=>x.r>=hi?{w:x.w,r:hi}:more(x));
+    const nw=slow?latUp(L,top.w):Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0);
     const left=can(top,nw), all=done.every(x=>x.r>=hi);
     if(!(left>=lo-1||(all&&left>=lo-2)))
       return all?out("bridge",x=>({w:x.w,r:x.r+1})):out("fill",x=>x.w===top.w?{w:x.w,r:x.r<=lo-FAR?lo:Math.min(hi,x.r+1)}:more(x));
@@ -3577,10 +3581,19 @@ function dlW(L,w,p){
   const v=latSnap(L,t);
   return v<w?v:Math.max(0,latRound(L,t));
 }
-/* Next: during a deload, last time's sets lighter; otherwise the usual ladder */
-function nextFor(e,ps,L){
+/* Next: during a deload, last time's sets lighter; otherwise the usual ladder.
+   d: the date of last time */
+function nextFor(e,ps,L,d){
   const p=dlFor(e.id), k=exKind(e,day);
   if(k==="cardio") return null;
+  /* the 50+ program just made lighter: the first time after, last time's weights
+     a little lighter, as many sets as the program asks for */
+  const h=e.hl;
+  if(!p&&ps&&k==="load"&&h&&h.w&&ISO_RE.test(h.d||"")&&ISO_RE.test(d||"")&&d<h.d&&hlV()<0){
+    const items=ps.filter(filled).map(x=>({w:dlW(L,+x[0],10),r:+x[1]})).filter(x=>isFinite(x.w)&&x.w>0&&isFinite(x.r)&&x.r>0);
+    while(items.length&&items.length<(+e.s||0)) items.push(Object.assign({},items[items.length-1]));
+    if(items.length) return {mode:"hleased",items:items};
+  }
   if(p&&ps){
     const m=dlMode(), B=curKg()||75;
     /* lighter = more help on an assisted machine, fewer reps where the bar is empty */
@@ -3595,7 +3608,7 @@ function nextFor(e,ps,L){
   }
   /* body weight with plates on every set climbs like any other weight */
   if(k==="assist"||k==="hold"||(k==="bw"&&(ps||[]).some(x=>filled(x)&&+x[0]===0))) return nextKind(k,ps,e.r,L);
-  return nextLadder(ps,e.r,e.s,L);
+  return nextLadder(ps,e.r,e.s,L,!!e.sl);
 }
 /* every exercise in the program whose last three real sessions did not move */
 function stallList(){
@@ -4175,7 +4188,7 @@ function hbuild(){
     const D=HDAYS[id], seen=new Set(), ex=[];
     for(const s of D[1]){ if(ex.length>=5) break; const g=pick(s,seen); if(!g) continue;
       seen.add(g.n); used[g.n]=(used[g.n]||0)+1; const x=HS[g.k];
-      ex.push({k:g.k,n:g.n,m:x.m,c:x.c,s:x.c?3:2,r:"12-15",rest:x.c?90:60,why:dtr("Stop while you could still do 3 more","وقّف وانت لسه قادر تعمل 3 كمان")}); }
+      ex.push({k:g.k,n:g.n,m:x.m,c:x.c,s:3,r:"12-15",rest:x.c?90:60,why:dtr("Stop while you could still do 3 more","وقّف وانت لسه قادر تعمل 3 كمان")}); }
     /* abs at the end of the day */
     ex.sort((a,b)=>(a.m==="abs")-(b.m==="abs"));
     ex.forEach(e=>{ const ni=NOTE_INJ[e.n]; if(ni) A.inj.forEach(k=>{ if(ni[k]) e.why+=" · "+ni[k](); }); });
@@ -4320,9 +4333,10 @@ function build(){
   days.forEach(d=>d.ex.forEach(e=>{
     let s=e.c?base.c:base.i;
     if(int==="l") s-=1; if(int==="h"&&!e.c) s+=1;
-    s=Math.max(2,Math.min(4,s)); if(e.lead) s+=1;
+    /* never under 3 sets, whatever the intensity: light is lighter in its reps and weights */
+    s=Math.max(3,Math.min(4,s)); if(e.lead) s+=1;
     e.s=s;
-    e.r=e.m==="abs"?"12-15":e.c?(lv==="b"?"10-12":"8-12"):"10-15";
+    e.r=int==="l"||e.m==="abs"?"12-15":e.c?(lv==="b"?"10-12":"8-12"):"10-15";
     e.rest=int==="l"?(e.c?90:60):(e.c?150:90);
     e.why=int==="l"?dtr("Stop 3 reps before failure","وقّف قبل الفشل بـ 3 تكرارات"):int==="m"?dtr("Stop 2 reps before failure","وقّف قبل الفشل بتكرارين"):e.c?dtr("Stop 1 rep before failure","وقّف قبل الفشل بتكرار"):dtr("Last set to failure","آخر ست للفشل");
     const ni=NOTE_INJ[e.n]; if(ni) A.inj.forEach(k=>{ if(ni[k]) e.why+=" · "+ni[k](); });
@@ -4530,7 +4544,7 @@ function wzPage(k){
   }
   h+='<div class="wznote">'+wzY(dtr("First week: pick a weight you can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: اختار وزن تقدر تكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترح عليك الوزن الجاي."),
     dtr("First week: they pick a weight they can finish the reps with in good form. After that the app suggests the next weight.","أول أسبوع: المشترك يختار وزن يقدر يكمّل بيه التكرارات بأداء نضيف. بعد كده التطبيق هيقترحله الوزن الجاي."))+'</div>';
-  if(P.hp&&WZS.from===2&&hlV()<0) h+='<div class="wznote">'+dtr("It starts lighter, like the one you are on: 2 sets each, one exercise less a day, and 10 minutes at the end.","هينزل خفيف زي برنامجك دلوقتي: ستين لكل تمرين، وتمرين أقل في اليوم، و10 دقايق في الآخر.")+'</div>';
+  if(P.hp&&WZS.from===2&&hlV()<0) h+='<div class="wznote">'+dtr("It starts lighter, like the one you are on: one exercise less a day, and 10 minutes at the end.","هينزل خفيف زي برنامجك دلوقتي: تمرين أقل في اليوم، و10 دقايق في الآخر.")+'</div>';
   const vol={};
   P.days.forEach((d,di)=>{
     h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(d.label)+'</bdi></b><span>'+wzDay(d.wd)+'</span></div>';
@@ -4627,6 +4641,8 @@ function wzProg(PR){
       const L=EXLIB.find(x=>exKey(x[0])===exKey(e.n))||[e.n,e.m==="cardio"?"cardio":"other","general"];
       const x={id:nid(),n:L[0],s:e.s,r:e.r,rest:e.rest,why:e.why||"",m:L[1],h:L[2]};
       if(L[1]==="cardio"){ x.s=1; x.r="8-13"; x.tr=String(e.cardio||15); }
+      /* light (and the 50+ program): the weight goes up slowly, see nextLadder */
+      else if(PR.int==="l") x.sl=1;
       if(e.ss) x.ss=1;
       if(e.drop) x.drop={on:1,n:1,p:25,from:dropFrom};
       const z=all.find(q=>q&&exKey(q.n)===exKey(L[0]));
@@ -5560,8 +5576,10 @@ function progLogs(g,dayId,id){
 /* ---- the 50+ health program made lighter, or a little longer ----
    store.hl {p: the program it is about (progFrom), v: -1 lighter, 0 as made, 1 longer, at, by}.
    What changed is written on the exercise itself (e.hl), so it goes back exactly:
-   {s,z} sets before and after, {tr,z} minutes before and after, {i} its place in
-   the day for the one waiting on the bench. Nothing logged is touched. */
+   {w,d} lighter weights the first time after d (the sets stay, never under 3),
+   {tr,z} minutes before and after, {i} its place in the day for the one waiting
+   on the bench. {s,z} sets before and after is from before 18 Dec 2026 (set3
+   turns it into {w,d}). Nothing logged is touched. */
 const hlOn=()=>!!store&&Array.isArray(store.program)&&!!store.progFrom&&(store.program.some(p=>p&&p.hp)||
   !!(store.wiz&&store.wiz.a&&store.wiz.a.hp==="h"&&store.wiz.at===store.progFrom));
 const hlNow=()=>{ const x=store&&store.hl; return x&&hlOn()&&x.p===store.progFrom?x:null; };
@@ -5584,12 +5602,15 @@ function hlBack(P){
 /* one exercise takes another's place: the one leaving gets its own numbers back, the
    one coming in is as light, and goes back with the rest */
 function hlSwap(out,inc){
+  /* the slow climb of a light program goes with the place too */
+  if(out.sl&&unitK(inc)!=="cardio") inc.sl=1;
   const x=out.hl; delete inc.hl; if(!x) return; hlUn(out);
-  if(x.s!==undefined&&unitK(inc)!=="cardio"&&+inc.s>=2){ inc.hl={s:Math.max(+x.s,+inc.s),z:2}; inc.s=2; }
+  if(x.w&&unitK(inc)!=="cardio") inc.hl={w:1,d:x.d};
   else if(x.tr!==undefined&&unitK(inc)==="cardio"){ inc.hl={tr:x.tr,z:x.z}; inc.tr=x.z; }
 }
-/* lighter: two sets each, one small exercise less a day, 10 minutes at the end.
-   longer: five more minutes at the end. The weights are never touched. */
+/* lighter: the same sets, a little lighter the first time (nextFor), one small
+   exercise less a day, 10 minutes at the end.
+   longer: five more minutes at the end. Nothing logged is touched. */
 function hlDo(P,v){
   const big=new Set(); Object.keys(WZ.HS).forEach(k=>{ if(WZ.HS[k].c) WZ.HS[k].b.forEach(n=>big.add(exKey(n))); });
   P.forEach(p=>{ if(!p||!Array.isArray(p.ex)) return;
@@ -5601,7 +5622,8 @@ function hlDo(P,v){
       const free=W.filter(e=>!e.ss&&e.m!=="abs"&&!(p.ex[p.ex.indexOf(e)-1]||{}).ss), L=free.filter(e=>!big.has(exKey(e.n))), e=(L.length?L:free).pop();
       if(e){ const i=p.ex.indexOf(e); p.ex.splice(i,1); e.hl={i:i}; benchOf(p).push(e); ssClean(p); }
     }
-    p.ex.forEach(e=>{ if(unitK(e)!=="cardio"&&+e.s>2){ e.hl={s:e.s,z:2}; e.s=2; } });
+    const t=gymIso();
+    p.ex.forEach(e=>{ if(unitK(e)!=="cardio"&&!e.hl) e.hl={w:1,d:t}; });
   });
   return P;
 }
@@ -5756,6 +5778,33 @@ function tweak1(){
     ()=>{ store.program=was; latCache={}; save(); render(); note(tr("Back as it was","رجع زي ما كان")); });
   else if(miss.length) note(tr("Program changes not made, not found: ","التعديلات متعملتش، مش لاقي: ")+miss.map(exName).join(tr(", ","، ")));
 }
+/* ---- 18 Dec 2026: no exercise under 3 sets, once, on his own phone ----
+   Only a program made with "Make me a program" (by him or the coach), not one
+   written by hand or a ready one from the coach. Under 3 sets -> 3. Light (and
+   the 50+ program): the weight climbs slowly (e.sl), and the usual reps -> 12-15.
+   The 50+ program made lighter with 2 sets ({s,z}) gets its sets back and goes
+   a little lighter the first time instead ({w,d}). Nothing logged is touched. */
+const WZ_NAME=/^(My program|برنامجي|Coach program|برنامج الكوتش) · /;
+function set3(){
+  store.mig=store.mig||{};
+  if(ACC.mode!=="user"||Store.readonly||store.mig.s3||!Array.isArray(store.program)) return;
+  store.mig.s3=1;
+  const w=store.wiz, P=store.program, mine=!!(w&&w.a&&w.at===store.progFrom&&WZ_NAME.test(String(store.progName||"")));
+  if(mine){
+    const lt=w.a.int==="l"||P.some(p=>p&&p.hp), t=gymIso();
+    P.forEach(p=>{ if(!p) return;
+      (p.ex||[]).concat(Array.isArray(p.bench)?p.bench:[]).forEach(e=>{
+        if(!e||typeof e!=="object"||unitK(e)==="cardio") return;
+        const x=e.hl;
+        if(x&&x.s!==undefined){ if(+e.s===+x.z) e.s=+x.s; e.hl={w:1,d:t}; }
+        if(+e.s>0&&+e.s<3) e.s=3;
+        if(lt){ e.sl=1; if(unitK(e)==="reps"&&/^(8-12|10-12|10-15)$/.test(String(e.r||""))) e.r="12-15"; }
+      });
+    });
+    latCache={};
+  }
+  save(); if(mine) render();
+}
 let pgA=null;                 /* the change he is being asked about */
 /* P takes the place of the program. Nothing logged is touched. fr: the ones that
    start afresh, by "day/exercise"; every other one carries on. */
@@ -5886,13 +5935,15 @@ function logView(e,ei,pv,s,tag){
   const past=frCut(e,allS).filter(p=>p.date<sessIso());
   let cue="";
   const LT=latOf(e,day);
-  const L=ps?nextFor(e,ps,LT):null;
+  const L=ps?nextFor(e,ps,LT,pr.date):null;
   if(L){
     cue+='<div class="next"><span class="lbl">'+tr("Next","المرة دي")+'</span>'+
       L.items.map(function(x){ return '<span class="chip'+(KD==="assist"?' ltr':'')+'">'+esc(setTxt(e,x.w,x.r))+'</span>'; }).join("")+
       (L.mode==="deload"?''
         :L.mode==="eased"?'<span class="nb">'+tr('a little lighter, so every set lands inside '+esc(e.r),'أخف شوية، عشان كل ست يبقى جوه '+esc(e.r))+'</span>'
         :L.mode==="fitted"?'<span class="nb">'+tr('the set that fell short got lighter, the rest stay','الست اللي وقعت خفّت شوية، والباقي زي ما هو')+'</span>'
+        :L.mode==="slow"?'<span class="nb">'+tr('the weight goes up once every set reaches '+repMax(e.r),'الوزن هيزيد لما كل المجاميع توصل '+repMax(e.r))+'</span>'
+        :L.mode==="hleased"?'<span class="nb">'+tr('a little lighter, the program was made easier','أخف شوية، عشان البرنامج اتسهّل')+'</span>'
         :L.mode==="stepped"?'<span class="nb">'+tr('new weight — fewer reps is normal, build them back up','وزن جديد — طبيعي العدّات تقل، وزوّدها واحدة واحدة')+'</span>'
         :L.mode==="fill"?'<span class="nb">'+tr('the next weight is a big jump — bring every set up first','الوزن اللي بعده فرقه كبير — زوّد عدّات كل الستات الأول')+'</span>'
         :L.mode==="bridge"?'<span class="nb">'+tr('the next weight is a big jump — add reps until it is in reach','الوزن اللي بعده فرقه كبير — زوّد عدّات لحد ما تقدر عليه')+'</span>'
@@ -8873,7 +8924,7 @@ const API={
   fillNext(ei){
     const p=plan(), e=p.ex[ei];
     const pr=prevFor(e.id); if(!pr) return;
-    const L=nextFor(e,pr.sets,latOf(e,day));
+    const L=nextFor(e,pr.sets,latOf(e,day),pr.date);
     if(!L||!L.items||!L.items.length) return;
     const s=todaySess();
     const arr=s.ex[e.id]=s.ex[e.id]||[];
@@ -10418,7 +10469,7 @@ const API={
     if(!hlOn()) return; closeAll(); const v=hlV();
     const o=(x,t,s)=>'<button type="button" class="hlo'+(x===v?" on":"")+'" aria-pressed="'+(x===v)+'" onclick="GYM4.hlSet('+x+')"><b>'+t+'</b><small>'+s+'</small></button>';
     fsheet(tr("Make the program easier","سهّل البرنامج"),tr("The weights you logged stay as they are.","الأوزان المتسجلة بتفضل زي ما هي."),'',
-      o(-1,tr("Lighter","أخف"),tr("2 sets each, one exercise less a day, and 10 minutes at the end.","ستين لكل تمرين، وتمرين أقل في اليوم، و10 دقايق في الآخر."))+
+      o(-1,tr("Lighter","أخف"),tr("A little lighter weights, one exercise less a day, and 10 minutes at the end.","وزن أخف شوية، وتمرين أقل في اليوم، و10 دقايق في الآخر."))+
       o(0,tr("As made","العادي"),tr("The program as it was made.","البرنامج زي ما اتعمل الأول."))+
       o(1,tr("Longer","أطول شوية"),tr("5 more minutes at the end of the day.","5 دقايق زيادة في آخر اليوم.")));
   },
@@ -11982,7 +12033,7 @@ async function openLog(o){
   }else if(Store.seen) SY.at=Date.now();
   liveOn();
   /* his own program changes, once the account was seen */
-  if(!o.ro&&!o.view&&SY.at) tweak1();
+  if(!o.ro&&!o.view&&SY.at){ tweak1(); set3(); }
   /* the account was just read: everything from the start again shows now, not at the first tap */
   if(!o.ro&&!o.view&&SY.at&&ACC.mode==="user"&&(+store.rsN||0)<RS_N) render();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */
