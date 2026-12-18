@@ -311,6 +311,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .exclip{display:none;margin:8px 0 12px;border-radius:12px;overflow:hidden;background:#000}
   #g4 .exclip.on{display:block}
   #g4 .exclip video{width:100%;display:block;max-height:46vh;object-fit:contain}
+  #g4 .exclip .clipmsg,#g4wiz .wzclip .clipmsg{padding:22px 12px;text-align:center;color:#9FB3BF;font-size:14px}
   /* the library: ▶ beside a row that has a clip, and the clip under it */
   #g4 .xlrow{display:flex;gap:6px;align-items:stretch}
   #g4 .xlrow .benchrow{flex:1;min-width:0}
@@ -1668,7 +1669,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.18-1";
+const APP_V="2026.12.19-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5301,20 +5302,22 @@ function liveBits(p,s){
 /* ---------- an exercise that is finished, or not reached yet ---------- */
 function miniView(e,ei,s,tag){
   const open='onclick="GYM4.openOne(\''+e.id+'\')"';
+  /* the name: opens it and shows its clip in one tap */
+  const nm='<span class="nm" onclick="event.stopPropagation();GYM4.openClip(\''+e.id+'\')">'+esc(exName(e.n))+'</span>';
   if(isSkipped(s,e))
     return '<section class="ex sk" style="--mc:'+mcol(e)+'" '+open+'>'+
-      '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">—</span>')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
+      '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">—</span>')+nm+
       '<span class="tg">'+tr("skipped","اتخطّى")+'</span></div></section>';
   if(exDone(s,e)){
     const a=(s.ex[e.id]||[]).filter(filled);
     const res=setsRes(e,a);
     return '<section class="ex cmp" style="--mc:'+mcol(e)+'" '+open+'>'+
-      '<div class="done"><span class="dn">✓</span>'+(tag?'<span class="sslab">'+tag+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
+      '<div class="done"><span class="dn">✓</span>'+(tag?'<span class="sslab">'+tag+'</span>':'')+nm+
       (isPRex(s,e.id)?'<span class="prb">'+tr("PR","رقم قياسي")+'</span>':'')+
       '<span class="res">'+res+(dropAll(s,e.id).length?' <span class="drt ltr">+'+dropAll(s,e.id).length+'\u2193</span>':'')+'</span></div></section>';
   }
   return '<section class="ex pend" style="--mc:'+mcol(e)+'" '+open+'>'+
-    '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">'+(ei+1)+'</span>')+'<span class="nm">'+esc(exName(e.n))+'</span>'+
+    '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">'+(ei+1)+'</span>')+nm+
     (dlFor(e.id)?'<span class="dlb">'+tr("DELOAD","خفيف")+'</span>':'')+'<span class="tg'+tgL(e)+'">'+tgTxt(e,dlSets(e))+(dropOf(e)&&!dlFor(e.id)?' <span class="drt">\u2193</span>':'')+'</span></div></section>';
 }
 
@@ -7622,9 +7625,12 @@ const clipHas=n=>{ const s=clipSlug(n); return CLIPS.has(CLIP_SAME[s]||s); };
 let clipURL="";
 function clipLoad(e,box){
   if(!box) return;
-  const src=clipSrc(e);
-  if(!src){ box.remove(); return; }
-  fetch(src).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{
+  const src=clipSrc(e), s=clipSlug(e&&e.clip?e.clip:e&&e.n);
+  /* a name with no clip (one written by hand): nothing to wait for */
+  if(!src||!CLIPS.has(CLIP_SAME[s]||s)){ box.remove(); return; }
+  const msg=t=>{ box.innerHTML='<div class="clipmsg">'+t+'</div>'; box.classList.add("on"); };
+  msg(tr("Loading the clip…","بيحمّل الفيديو…"));
+  fetch(src).then(r=>{ if(!r.ok) throw "gone"; return r.blob(); }).then(b=>{
     if(!box.isConnected) return;
     if(clipURL) URL.revokeObjectURL(clipURL);
     clipURL=URL.createObjectURL(b);
@@ -7632,8 +7638,14 @@ function clipLoad(e,box){
     v.autoplay=true; v.loop=true; v.muted=true; v.defaultMuted=true;
     v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("aria-hidden","true");
     v.src=clipURL;
-    box.appendChild(v); box.classList.add("on"); v.play().catch(()=>{});
-  }).catch(()=>{ box.remove(); });
+    box.innerHTML=""; box.appendChild(v); box.classList.add("on");
+    /* a phone that will not start it on its own (an iPhone on Low Power Mode): a play button */
+    v.play().catch(()=>{ v.controls=true; v.removeAttribute("aria-hidden"); });
+  }).catch(x=>{
+    if(!box.isConnected) return;
+    /* the file is not there: nothing to show. No internet: say so */
+    if(x==="gone") box.remove(); else msg(tr("The clip needs the internet the first time","الفيديو محتاج نت أول مرة"));
+  });
 }
 function sheet(html){
   const w=document.createElement("div");
@@ -8822,6 +8834,12 @@ const API={
     const b=$("g4rt-"+id); if(b) b.classList.remove("over");
     rtReady();
     rtShow();
+  },
+  /* a closed exercise's name: open it, and its history with the clip on top */
+  openClip(id){
+    if(openId!==id) API.openOne(id);
+    const i=(plan().ex||[]).findIndex(x=>x.id===id);
+    if(i>=0) API.history(i);
   },
   openOne(id){
     openId=(openId===id)?null:id;
