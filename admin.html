@@ -309,7 +309,9 @@ function goalCheck(S){
   if(cuts&&age>0&&age<18) out.push(GT("Is "+age+" and on "+N(k)+" kcal to lose weight. Under 18 that needs a doctor or close follow-up.","عمره "+age+" وماشي على "+N(k)+" سعر عشان ينشف. تحت 18 ده محتاج دكتور أو متابعة قريبة."));
   if(cuts&&thin&&kg&&kg<thin) out.push(GT("Weighs "+kg+" kg, already low for the height (healthy from "+min+" kg), and is losing.","وزنه "+kg+" كيلو، قليل على طوله (الصحي من "+min+" كيلو)، وبينشف."));
   else if(goal==="lose"&&thin&&tgt>0&&tgt<thin) out.push(GT("Wants to reach "+tgt+" kg, too low for the height (healthy from "+min+" kg).","عايز يوصل "+tgt+" كيلو، وده قليل على طوله (الصحي من "+min+" كيلو)."));
-  if(k<1200) out.push(GT("The target is "+N(k)+" kcal, under the safe 1,200.","هدفه "+N(k)+" سعر، أقل من 1,200 الآمنين."));
+  /* the floor as in index.html: 1500 for a man, 1200 for a woman or unknown */
+  const sx=S.sex||((g.est||{}).sex), FL=sx==="m"?1500:1200, FLt=FL===1500?"1,500":"1,200";
+  if(k<FL) out.push(GT("The target is "+N(k)+" kcal, under the safe "+FLt+(FL===1500?" for a man":"")+".","هدفه "+N(k)+" سعر، أقل من "+FLt+" الآمنين"+(FL===1500?" للراجل":"")+"."));
   return out;
 }
 function chkPaint(){

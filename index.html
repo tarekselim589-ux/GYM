@@ -1671,7 +1671,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.20-1";
+const APP_V="2026.12.20-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2785,6 +2785,13 @@ function arWeeks(n){ n=+n;
   return AN(n)+" "+(n>=3&&n<=10?"\u0623\u0633\u0627\u0628\u064a\u0639":"\u0623\u0633\u0628\u0648\u0639"); }
 const ARDAY=["\u0623\u062d\u062f","\u0627\u062a\u0646\u064a\u0646","\u062a\u0644\u0627\u062a","\u0623\u0631\u0628\u0639","\u062e\u0645\u064a\u0633","\u062c\u0645\u0639\u0629","\u0633\u0628\u062a"];
 const PPKS=[1.8,2.0,2.2,2.4];
+/* The usual protein for a goal (Dec 2026): 2.2 g/kg while eating under the burn, where
+   muscle is at risk; 2.0 when holding or building, which leaves more for carbs.
+   One he picked himself (diet.ppkSet) stays. */
+const ppkDef=g=>g==="gain"||g==="hold"?2.0:2.2;
+/* The least a day should come to: 1500 for a man, 1200 for a woman (NIH). Unknown: 1200. */
+const kFloor=sx=>sx==="m"?1500:1200;
+const myFloor=()=>kFloor(store.sex||(((store.diet||{}).est||{}).sex));
 function planPpk(){
   const v=+((store.diet||{}).ppk);
   return (isFinite(v)&&v>=1&&v<=4)?v:2.2;
@@ -2835,9 +2842,10 @@ function planCalc(){
   out.risk=goal==="lose"||rc?loseRisk(kg):"";
   /* shown with the reason, but the client himself cannot take it as his target;
      the coach still can */
-  out.no=out.kcal<1200||(!!out.risk&&ACC.mode==="user");
+  out.floorK=myFloor();
+  out.no=out.kcal<out.floorK||(!!out.risk&&ACC.mode==="user");
   /* a plan he cannot run is not a plan */
-  if(out.kcal<1200) out.warn="floor";
+  if(out.kcal<out.floorK) out.warn="floor";
   else if(out.b<80){
     out.warn="carb";
     /* the fastest rate that still leaves him something to train on */
@@ -2986,6 +2994,13 @@ function tgTxt(e,n){
 }
 /* a new one, alone or in the place of another: a time to start from, and no
    reps or sets carried over from the other sort */
+/* Rest for an exercise added by hand (Dec 2026): 150 s for a big lift, 90 for the rest,
+   as "Make me a program" gives (a big lift = a compound slot in its library). */
+function restFor(n){
+  const k=String(n||"").toLowerCase().replace(/\s+/g," ").trim(); let c=false;
+  [WZ.S,WZ.HS].forEach(S=>Object.keys(S).forEach(s=>{ const x=S[s]; if(x.c) ["b","i","a"].forEach(l=>(x[l]||[]).forEach(m=>{ if(String(m).toLowerCase()===k) c=true; })); }));
+  return c?150:90;
+}
 function trSeed(e,out){
   const k=unitK(e), o=out?unitK(out):"";
   if(k==="cardio"&&o!==k) e.s=1;
@@ -3977,10 +3992,13 @@ function dietAsk(){
   if(!DS.sex&&(sx==="m"||sx==="f")) DS.sex=sx;
   if(!DS.age&&+est.age) DS.age=String(+est.age);
   if(!DS.act&&DACT.some(a=>a[0]===+est.act)) DS.act=+est.act;
+  /* experience: what he said here before, or in "Make me a program" */
+  const wl=est.lvl||(store.wiz&&store.wiz.a&&store.wiz.a.lvl);
+  if(!DS.lvl&&(wl==="b"||wl==="i"||wl==="a")) DS.lvl=wl;
   dsDraw();
 }
 /* the questions in order; the weight to reach only for losing or building */
-const dsQs=()=>["sex","age","h","w","act","goal"].concat(DS.goal==="lose"||DS.goal==="gain"?["t"]:[],["res"]);
+const dsQs=()=>["sex","age","h","w","act","goal"].concat(DS.goal==="gain"?["lvl"]:[],DS.goal==="lose"||DS.goal==="gain"?["t"]:[],["res"]);
 /* each answer checked on its own, so the message says which one to fix; "" = fine */
 function dsKeyBad(k){
   const a=+DS.age, h=+DS.h, w=+DS.w, t=String(DS.t||"").trim(), low=thinKg(h);
@@ -3989,6 +4007,7 @@ function dsKeyBad(k){
   if(k==="h") return h>=120&&h<=230?"":dtr("Check your height, in cm","اتأكد من الطول بالسنتيمتر");
   if(k==="w") return w>=30&&w<=250?"":dtr("Check your weight, in kg","اتأكد من الوزن بالكيلو");
   if(k==="act") return DS.act?"":dtr("Pick one","اختار واحد");
+  if(k==="lvl") return DS.lvl==="b"||DS.lvl==="i"||DS.lvl==="a"?"":dtr("Pick one","اختار واحد");
   if(k==="goal"){
     if(!DS.goal) return dtr("Pick one","اختار واحد");
     const cut=DS.goal==="lose"||DS.goal==="recomp";
@@ -4013,14 +4032,18 @@ function dsBad(){
   for(let i=0;i<Q.length;i++){ if(Q[i]==="res") continue; const b=dsKeyBad(Q[i]); if(b) return b; }
   return "";
 }
-/* the same sums as the Plan screen; a pace that leaves under 1200 kcal or under
-   80 g carbs is slowed, and 1200 kcal is the floor */
+/* the same sums as the Plan screen; a pace that leaves under the floor (1500 kcal
+   for a man, 1200 for a woman) or under 80 g carbs is slowed, and the floor is the floor */
+/* Building: muscle comes slower the longer he has trained, and what it cannot use is
+   stored as fat, so the pace follows his experience (kg a week; the second if carbs run short) */
+const GAINR={b:[0.25,0.125],i:[0.175,0.1],a:[0.1,0.05]};
 function dsCalc(){
-  const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal, rc=goal==="recomp";
+  const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal, rc=goal==="recomp", F=kFloor(DS.sex);
   const burn=Math.round((10*w+6.25*h-5*a+(DS.sex==="f"?-161:5))*DS.act/10)*10;
   const dir=goal==="gain"?1:goal==="lose"?-1:0;
-  const rates=goal==="gain"?[0.25,0.125]:goal==="lose"?[0.5,0.25]:[0];
-  const f=Math.round(w*(goal==="lose"?0.8:rc?0.9:1.0)), P0=planPpk();
+  const rates=goal==="gain"?(GAINR[DS.lvl]||GAINR.b):goal==="lose"?[0.5,0.25]:[0];
+  const d0=store.diet||{};
+  const f=Math.round(w*(goal==="lose"?0.8:rc?0.9:1.0)), P0=d0.ppkSet?planPpk():ppkDef(goal);
   /* a gentler pace first; if that still leaves too few carbs, a little less protein.
      Losing fat and building muscle: 250 under the burn, or 10% of it if that is
      less, and protein comes down one step at most */
@@ -4029,18 +4052,18 @@ function dsCalc(){
     ppk=g; p=Math.round(protKg(w,h)*g/5)*5;
     for(const r of rates){
       rate=r; k=rc?Math.round((burn-Math.min(250,burn*0.1))/10)*10:Math.round((burn+dir*r*7700/7)/10)*10;
-      if(k>=1200&&(k-p*4-f*9)/4>=80){ ok=true; break; }
+      if(k>=F&&(k-p*4-f*9)/4>=80){ ok=true; break; }
     }
     if(ok) break;
   }
-  const floor=k<1200;
-  if(floor) k=1200;
+  const floor=k<F;
+  if(floor) k=F;
   const b=Math.max(0,Math.round((k-p*4-f*9)/4));
   const t=+String(DS.t||"").trim().replace(",",".")||0;
   /* at the floor, the pace is whatever is left between it and what he burns */
   const real=floor&&goal==="lose"?Math.max(0,(burn-k)*7/7700):rate;
   const wks=(t&&real>=0.05)?Math.max(1,Math.round(Math.abs(t-w)/real)):0;
-  return {burn:burn,k:k,p:p,f:f,b:b,ppk:ppk,rate:rate,slow:rate!==rates[0]&&!floor,floor:floor&&goal==="lose",none:burn-k<100,t:t,wks:wks};
+  return {burn:burn,k:k,p:p,f:f,b:b,ppk:ppk,rate:rate,slow:rate!==rates[0]&&!floor,floor:floor&&goal==="lose",none:burn-k<100,t:t,wks:wks,F:F};
 }
 /* One question a screen. The next one slides in from the side the language
    reads towards and the last one drifts back; Back slides the other way. A phone
@@ -4067,6 +4090,10 @@ function dsPage(k){
   if(k==="goal") return head(dtr("Your goal","هدفك إيه؟"))+
     '<div class="dsseg two">'+o("lose",dtr("Lose fat","تنشيف"))+o("hold",dtr("Stay","ثبات"))+o("gain",dtr("Build","تضخيم"))+
       o("recomp",dtr("Lose fat &amp; build muscle","تنشيف وبناء عضل"))+'</div>'+miss(DS.goal?bad:"")+go;
+  if(k==="lvl") return head(dtr("Your experience with weights","خبرتك في الحديد"),dtr("Muscle comes slower the longer you have trained, so your pace follows it.","العضل بيزيد أبطأ كل ما تتمرن أكتر، فسرعة الزيادة بتمشي على خبرتك."))+
+    '<div class="dsseg two">'+o("b",dtr("Beginner","مبتدئ")+'<small>'+dtr("Under 6 months","أقل من 6 شهور")+'</small>')+
+      o("i",dtr("Intermediate","متوسط")+'<small>'+dtr("6 months to 2 years","من 6 شهور لسنتين")+'</small>')+
+      o("a",dtr("Advanced","متقدم")+'<small>'+dtr("Over 2 years","أكتر من سنتين")+'</small>')+'</div>'+go;
   if(k==="t") return head(dtr("Weight you want to reach","عايز توصل لكام كيلو؟"),dtr("Optional. Leave it empty if you are not sure.","اختياري. لو مش عارف سيبه فاضي."))+
     num(dtr("kg","كيلو"),"decimal")+miss(typed?bad:"")+go;
   /* the answer */
@@ -4080,8 +4107,8 @@ function dsPage(k){
       '<div class="dswhy">'+dtr('Your body burns about <b>'+AN(c.burn)+'</b> calories a day. To '+g+', eat <b>'+AN(c.k)+'</b>.',
           'جسمك بيحرق حوالي <b>'+AN(c.burn)+'</b> سعر في اليوم. عشان '+g+'، كُل <b>'+AN(c.k)+'</b>.')+
         (c.slow?'<br>'+dtr('A faster pace would leave you too little to train on, so this one is gentler.','التنشيف الأسرع كان هيسيبلك أكل قليل أوي على التمرين، فاخترنالك أهدى.'):'')+
-        (c.floor?'<br><b>'+(c.none?dtr('1200 is the least anyone should eat, and that is about all your body burns. Food alone will not bring the weight down: move more, or pick Stay.','الـ 1200 أقل رقم آمن لأي حد، وده تقريباً كل اللي جسمك بيحرقه. الأكل لوحده مش هينزّل وزنك: زوّد حركتك أو اختار ثبات.')
-          :dtr('1200 is the least anyone should eat, so the weight will come down slowly. Moving more speeds it up.','الـ 1200 أقل رقم آمن لأي حد، فالنزول هيبقى بطيء. زوّد حركتك عشان يسرع.'))+'</b>':'')+
+        (c.floor?'<br><b>'+(c.none?dtr(c.F+' is the least '+(c.F===1500?'a man':'anyone')+' should eat, and that is about all your body burns. Food alone will not bring the weight down: move more, or pick Stay.','الـ '+c.F+' أقل رقم آمن '+(c.F===1500?'للراجل':'لأي حد')+'، وده تقريباً كل اللي جسمك بيحرقه. الأكل لوحده مش هينزّل وزنك: زوّد حركتك أو اختار ثبات.')
+          :dtr(c.F+' is the least '+(c.F===1500?'a man':'anyone')+' should eat, so the weight will come down slowly. Moving more speeds it up.','الـ '+c.F+' أقل رقم آمن '+(c.F===1500?'للراجل':'لأي حد')+'، فالنزول هيبقى بطيء. زوّد حركتك عشان يسرع.'))+'</b>':'')+
         (c.wks?'<br>'+dtr('At this pace you reach <b>'+AN(r1(c.t))+' kg</b> in about <b>'+AN(c.wks)+' weeks</b>.',
           'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.'):'')+
         (DS.goal==="recomp"?'<br>'+dtr('The first 4 weeks the scale may not move, and that is normal. Judge by your waist and your weights in the gym, and train at least 3 times a week.',
@@ -6493,9 +6520,9 @@ function planView(){
         'الرقم الوحيد اللي ليك فيه رأي هو البروتين.</p>';
     if(pc.warn==="floor")
       h+='<p class="plwarn">'+(pc.goal==="recomp"
-        ?dtr('That goes below '+AN(1200)+' kcal, which is not doable. Pick Hold.','كده هينزل تحت '+AN(1200)+' كالوري، وده مبقاش كلام ينفذ. اختار أثبت.')
-        :dtr('That goes below '+AN(1200)+' kcal, which is not doable. Pick a slower pace.',
-        'كده هينزل تحت '+AN(1200)+' كالوري، وده مبقاش كلام ينفذ. اختار سرعة أبطأ.'))+'</p>';
+        ?dtr('That goes below '+AN(pc.floorK)+' kcal, which is not doable. Pick Hold.','كده هينزل تحت '+AN(pc.floorK)+' كالوري، وده مبقاش كلام ينفذ. اختار أثبت.')
+        :dtr('That goes below '+AN(pc.floorK)+' kcal, which is not doable. Pick a slower pace.',
+        'كده هينزل تحت '+AN(pc.floorK)+' كالوري، وده مبقاش كلام ينفذ. اختار سرعة أبطأ.'))+'</p>';
     else if(pc.warn==="carb")
       h+='<p class="plwarn">كده الكارب هيبقى '+AN(pc.b)+' جم بس — مش كفاية تلعب بيها.'+
         (pc.fix?' <button class="pllink" onclick="GYM4.plSet(\'rate\','+pc.fix+')">'+
@@ -8764,7 +8791,7 @@ const API={
     store.diet=Object.assign(seedDiet(),store.diet||{});
     Object.assign(store.diet,{k:c.k,p:c.p,f:c.f,b:c.b,burn:c.burn,ppk:c.ppk,goal:DS.goal,
       rate:DS.goal==="hold"||DS.goal==="recomp"?0.5:c.rate,tgtkg:(DS.goal==="lose"||DS.goal==="gain")&&c.t?r1(c.t):0,
-      est:{sex:DS.sex,age:+DS.age,h:+DS.h,act:DS.act,at:Date.now()}});
+      est:Object.assign({sex:DS.sex,age:+DS.age,h:+DS.h,act:DS.act,at:Date.now()},DS.goal==="gain"&&DS.lvl?{lvl:DS.lvl}:{})});
     /* the same number every day, as he was just told. The starting heavy and light
        days are the owner's own week; if he turns that on later in Plan, his start
        from the days he trains. */
@@ -8791,6 +8818,9 @@ const API={
     if(!WZS.a||+from===1) WZS.a=w&&(!store.rsW||wzCo())?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
     const sx=store.sex||(((store.diet||{}).est||{}).sex);
     if((sx==="m"||sx==="f")&&(!WZS.a.sex||+from===1)) WZS.a.sex=sx;
+    /* the experience he just gave in the food questions is already in */
+    const el=((store.diet||{}).est||{}).lvl;
+    if(!WZS.a.lvl&&(el==="b"||el==="i"||el==="a")) WZS.a.lvl=el;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
     if(wzEstAge()&&wzEstAge()<50) delete WZS.a.hp;
     WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0;
@@ -9238,7 +9268,7 @@ const API={
       return;
     }
     const keep=r.m==="abs"||r.m==="calves"||(r.m==="delts"&&(r.h==="side"||r.h==="rear"));
-    const ne={id:uid(),n:r.n,s:3,r:keep?"12-15":"8-13",rest:60,why:"",m:r.m,h:r.h};
+    const ne={id:uid(),n:r.n,s:3,r:keep?"12-15":"8-13",rest:restFor(r.n),why:"",m:r.m,h:r.h};
     if(r.tm===0||r.tm===1) ne.tm=r.tm;
     p.ex.push(trSeed(ne));
     editOpen=p.ex[p.ex.length-1].id;
@@ -9250,7 +9280,7 @@ const API={
     const name=(($("g4xq")||{}).value||"").trim()||"New exercise";
     const sw=xlSwap?plan().ex.findIndex(e=>e.id===xlSwap):-1;
     if(sw>=0){ const o=plan().ex[sw]; API.swapPut(sw,{n:name,m:o.m||"other",h:o.h||"general"},1); return; }
-    plan().ex.push(trSeed({id:uid(),n:name,s:3,r:"8-13",rest:60,why:"",m:"other",h:"general"}));
+    plan().ex.push(trSeed({id:uid(),n:name,s:3,r:"8-13",rest:restFor(name),why:"",m:"other",h:"general"}));
     closeAll(); save(); editName(plan().ex[plan().ex.length-1].id);
     note(tr("Pick its muscle so the stats count it","حدد عضلته عشان الإحصائيات تحسبه"));
   },
@@ -9452,7 +9482,7 @@ const API={
     if(p.ex.some(e=>exKey(e.n)===exKey(r.n))){ note(tr("Already in this day","موجود في اليوم أصلاً")); xlSwap=out.id; return; }
     const b=benchOf(p).find(x=>x&&exKey(x.n)===exKey(r.n));
     if(b){ API.swapTo(i,b.id); note(tr("Brought back with its history","رجع بكل تاريخه")); return; }
-    const fresh={id:uid(),n:r.n,s:out.s||3,r:out.r||"8-13",rest:out.rest||60,why:"",m:r.m,h:r.h};
+    const fresh={id:uid(),n:r.n,s:out.s||3,r:out.r||"8-13",rest:out.rest||restFor(r.n),why:"",m:r.m,h:r.h};
     if(r.tm===0||r.tm===1) fresh.tm=r.tm;
     trSeed(fresh,out);
     if(+out.rt>0) fresh.rt=out.rt;
@@ -9482,7 +9512,7 @@ const API={
     const p=plan(), out=p.ex[i];
     if(!out) return;
     const fresh={id:uid(),n:"New exercise",s:out.s||3,r:out.r||"8-12",
-      rest:60,why:"",m:out.m||"other",h:out.h||"general"};
+      rest:+out.rest||90,why:"",m:out.m||"other",h:out.h||"general"};
     trSeed(fresh,out);
     if(out.ss) fresh.ss=1;
     delete out.ss; hlSwap(out,fresh);
@@ -9777,13 +9807,13 @@ const API={
   },
   ssAddNew(){
     const ex=plan().ex;
-    ex.push({id:uid(),n:"Exercise A",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general",ss:1},
-            {id:uid(),n:"Exercise B",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general"});
+    ex.push({id:uid(),n:"Exercise A",s:3,r:"8-12",rest:90,why:"",m:"other",h:"general",ss:1},
+            {id:uid(),n:"Exercise B",s:3,r:"8-12",rest:90,why:"",m:"other",h:"general"});
     closeAll(); save(); editName(ex[ex.length-2].id);
   },
   add(){
     closeAll();
-    plan().ex.push({id:uid(),n:"New exercise",s:3,r:"8-12",rest:60,why:"",m:"other",h:"general"});
+    plan().ex.push({id:uid(),n:"New exercise",s:3,r:"8-12",rest:90,why:"",m:"other",h:"general"});
     save(); editName(plan().ex[plan().ex.length-1].id);
   },
 
@@ -10246,6 +10276,8 @@ const API={
       const RS=planRates();
       if(store.diet.goal!=="recomp"&&RS.indexOf(+store.diet.rate)<0) store.diet.rate=RS[RS.length-1];
       if(store.diet.goal==="hold") store.diet.rate=0;
+      /* the protein follows the goal, unless he picked his own */
+      if(!store.diet.ppkSet) store.diet.ppk=ppkDef(store.diet.goal);
     }
     else if(key==="rate"){
       const s=String(val).trim(), v=Math.round((parseFloat(s)||0)*1000)/1000, M=planRateMax();
@@ -10256,6 +10288,7 @@ const API={
     else if(key==="ppk"){
       const v=parseFloat(val);
       store.diet.ppk=(isFinite(v)&&v>=1&&v<=4)?v:2.2;
+      store.diet.ppkSet=1;
     }
     else if(key==="burn"){
       const v=Math.max(0,Math.round(parseFloat(val)||0));
@@ -12169,8 +12202,9 @@ $("lgForm").addEventListener("submit",async function(e){
   btn.disabled=false; btn.textContent="Sign in";
 });
 /* shared helpers for "complete my day" (portions, targets, the usual amounts) */
-const MPL_FLOOR=1200;
+/* the floor follows the man/woman one (1500 / 1200) */
 function mplGoal(T){
+  const MPL_FLOOR=myFloor();
   const o={k:+T.k||0,p:+T.p||0,f:+T.f||0,b:+T.b||0,raw:+T.k||0,floor:false};
   if(o.k<MPL_FLOOR){ o.k=MPL_FLOOR; o.b=Math.max(0,(MPL_FLOOR-o.p*4-o.f*9)/4); o.floor=true; }
   return o;
