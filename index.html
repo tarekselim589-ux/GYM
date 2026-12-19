@@ -1671,7 +1671,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.19-5";
+const APP_V="2026.12.20-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3333,11 +3333,21 @@ function nextLadder(ps,range,wantSets,L,slow){
   let top=done[0];
   done.forEach(x=>{ if(x.w>top.w||(x.w===top.w&&x.r>top.r)) top=x; });
   /* as many sets as the program asks for: one he left out repeats the last */
-  const out=(mode,f)=>{
+  const out=(mode,f,post)=>{
     const a=done.slice(0,n).map(f);
+    if(post) post(a);
+    /* a weight he already lifted last time is never asked for fewer reps than he got on it
+       (counting only this set and the later, more tired ones), up to the top of the range.
+       Not a set marked tired (ft): the set before it is now heavier than it was then. */
+    a.forEach((y,i)=>{ if(y.ft) return; let b=0; for(let j=i;j<done.length;j++) if(done[j].w===y.w&&done[j].r>b) b=done[j].r;
+      if(b) y.r=Math.max(y.r,Math.min(hi,b)); });
     while(a.length<n){ const z=a[a.length-1]; a.push({w:z.w,r:Math.max(lo,Math.min(hi,z.r-1))}); }
-    return {mode:mode,items:a};
+    return {mode:mode,items:a.map(y=>({w:y.w,r:y.r}))};
   };
+  /* the biggest jump in one go: two pins, or 10% if that is more (ACSM: 2–10%).
+     The reps-to-weight maths is only a guess past the range, so a very easy set climbs over a few sessions */
+  const capOf=w0=>{ let v=w0; for(let i=0;i<60;i++){ const u=latUp(L,v); if(!(u>v)||u>w0*1.1+1e-9) break; v=u; }
+    return Math.max(v,latUp(L,latUp(L,w0))); };
   /* lighter, enough to land inside the range */
   let fitted=false;
   const fit=x=>{
@@ -3354,7 +3364,7 @@ function nextLadder(ps,range,wantSets,L,slow){
     if(x.r>hi&&x.w<top.w){                        /* a light set far over the range is not work */
       /* not up to the top set's weight before the whole ladder steps: two sets on one
          weight, the earlier one asked for fewer reps, makes no sense */
-      const w=Math.min(cap||below(x.w),Math.max(latUp(L,x.w),latSnap(L,E(x)/(1+mid/30))));
+      const w=Math.min(cap||below(x.w),capOf(x.w),Math.max(latUp(L,x.w),latSnap(L,E(x)/(1+mid/30))));
       if(w>x.w) return {w:w,r:inR(can(x,w))};
     }
     /* a lighter set already at the top waits there: the lighter sets go up together
@@ -3375,15 +3385,33 @@ function nextLadder(ps,range,wantSets,L,slow){
     if(atCap(L,top.w)) return out("capped",x=>({w:x.w,r:x.r+1}));
     if(slow&&!(done.length>=n&&done.slice(0,n).every(x=>x.r>=hi)))
       return out("slow",x=>x.r>=hi?{w:x.w,r:hi}:more(x));
-    const nw=slow?latUp(L,top.w):Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0);
+    const nw=slow?latUp(L,top.w):Math.min(capOf(top.w),Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0));
     const left=can(top,nw), all=done.every(x=>x.r>=hi);
     if(!(left>=lo-1||(all&&left>=lo-2)))
       return all?out("bridge",x=>({w:x.w,r:x.r+1})):out("fill",x=>x.w===top.w?{w:x.w,r:x.r<=lo-FAR?lo:Math.min(hi,x.r+1)}:more(x));
     const f=nw/top.w;
-    return out("stepped",x=>{
+    /* a set that reached the top only shows a floor of what he has: the strongest set from
+       here on (a later one is more tired, so it can only under-say) tells more */
+    const Eb=i=>{ let b=0; for(let j=i;j<done.length;j++) b=Math.max(b,E(done[j])); return b; };
+    const canAt=(x,i,w)=>x.r>=hi?Math.max(can(x,w),Math.floor((Eb(i)/w-1)*30+1e-6)):can(x,w);
+    return out("stepped",(x,i)=>{
       if(x.r<lo) return more(x,nw);              /* a tired set has not earned the step */
-      const w=Math.max(x.w,latSnap(L,x.w*f));
-      return can(x,w)<lo-2?more(x,nw):{w:w,r:inR(can(x,w))};
+      const w=Math.max(x.w,latSnap(L,x.w*f)), c=canAt(x,i,w);
+      return c<lo-2?more(x,nw):{w:w,r:inR(c)};
+    },a=>{
+      /* two sets landed on one weight, and he already did the next pin for the top of the
+         range on this set or a later one: the second goes up to it (never past the set after).
+         Those easy early sets were far from failure, so they had more in them. */
+      for(let i=1;i<a.length-1;i++){
+        const y=a[i];
+        if(y.w!==a[i-1].w||done[i].r<hi) continue;
+        const u=latUp(L,y.w); if(!(u>y.w)||u>a[i+1].w) continue;
+        let ok=false; for(let j=i;j<done.length;j++) if(done[j].w>=u&&done[j].r>=hi) ok=true;
+        if(!ok) continue;
+        y.w=u; y.r=inR(canAt(done[i],i,u)); y.up=1;
+      }
+      /* the set right after one that went up to its weight is more tired: two reps fewer */
+      for(let i=1;i<a.length;i++) if(a[i-1].up&&a[i].w===a[i-1].w){ a[i].r=Math.max(lo,a[i].r-2); a[i].ft=1; }
     });
   }
   /* 3. otherwise: same weights, one more rep on every set */
