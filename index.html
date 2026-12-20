@@ -581,6 +581,9 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .ecol .ect em{font-style:normal;color:var(--muted);font-size:12px}
   #g4 .ecol .ecv{color:var(--aqua);font-size:15px;padding:0 2px}
   #g4 .eclose{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--aqua);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  /* a subscriber's panel: the coach's line, and the folded machine fields */
+  #g4 .colk{margin:0 2px 10px;color:var(--muted);font-size:12.5px}
+  #g4 .eadv{display:block;margin:2px 0 10px;padding:4px 2px;border:0;background:transparent;color:var(--aqua);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
   #g4 .vlogo{width:100%;height:100%;display:block;border-radius:inherit}
   #g4 .rtbtn.on{border:1px solid rgba(76,220,214,.6);color:var(--aqua);
     background:linear-gradient(90deg,rgba(76,220,214,.2) var(--p,0%),transparent var(--p,0%))}
@@ -1671,7 +1674,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.20-2";
+const APP_V="2026.12.20-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3675,7 +3678,7 @@ function dlBar(){
   const m=d.mode||"weight";
   return '<div class="dlbar">\ud83c\udf19 <span><b>'+tr("Deload week","أسبوع خفيف")+'</b> · '+(m==="weight"?'<span class="ltr">−'+(+d.pct||10)+'%</span>':dlName(m))+
     (Array.isArray(d.only)?' · '+d.only.length+tr(' exercise'+(d.only.length===1?"":"s"),' تمرين'):'')+tr(' · until ',' · لحد ')+dlEnds(d)+'</span>'+
-    '<button onclick="GYM4.dlEnd()">'+tr("End it","وقّفه")+'</button></div>';
+    (coLock()?'':'<button onclick="GYM4.dlEnd()">'+tr("End it","وقّفه")+'</button>')+'</div>';
 }
 /* home: the running week, or an offer when exercises have stalled. Not for
    three weeks after a deload, and not while he said not now. */
@@ -3685,6 +3688,9 @@ function dlCard(){
   if(d&&d.to&&isoPlus(d.to,21)>=t) return "";
   if(store.dlSnooze&&store.dlSnooze>=t) return "";
   const L=stallList(); if(!L.length) return "";
+  /* his coach makes the program: the same news, and the lighter week is the coach's */
+  if(coLock()) return '<div class="dlcard"><span class="dli">🌙</span>'+
+    '<span class="dlt"><b>'+tr(L.length+' exercise'+(L.length===1?"":"s")+' stalled',L.length+(L.length===1?' تمرين واقف':' تمارين واقفة'))+'</b><br>'+tr("Tell your coach: a lighter week usually gets them moving again.","قول للكوتش: أسبوع أخف غالباً بيحرّكهم تاني.")+'</span></div>';
   return '<button class="dlcard" onclick="GYM4.dlSheet()"><span class="dli">\ud83c\udf19</span>'+
     '<span class="dlt"><b>'+tr(L.length+' exercise'+(L.length===1?"":"s")+' stalled',L.length+(L.length===1?' تمرين واقف':' تمارين واقفة'))+'</b><br>'+tr("A lighter week usually gets them moving again.","أسبوع أخف غالباً بيحرّكهم تاني.")+'</span>'+
     '<span class="dlgo">'+tr("Deload?","أسبوع خفيف؟")+'</span></button>';
@@ -4462,6 +4468,12 @@ const wzCo=()=>ACC.mode==="view"&&!ACC.tpl;
 /* who makes his program (store.wzBy, set when the account is made or in his Settings
    by the coach): "c" his coach, anything else himself */
 const wzByC=()=>!!store&&store.wzBy==="c";
+/* a subscriber whose coach makes his program: his phone shows the workout, the
+   swap and the machine, not how the program is built (sets, reps, rest, deload);
+   the coach changes those from admin, and nothing saved is touched */
+const coLock=()=>ACC.mode==="user"&&wzByC();
+/* the equipment fields (step, machine max, plate numbers) folded for a subscriber */
+const eAdv=new Set();
 /* a program from the coach: through these questions, or a ready program */
 const wzFromC=()=>!!(store&&store.wiz&&store.wiz.by==="c");
 /* his own phone, making his own program, and none made yet (or asked again) */
@@ -6022,7 +6034,8 @@ function logView(e,ei,pv,s,tag){
       '</div>';
   }
   if(!dlFor(e.id)&&stalled(past.filter(x=>!x.dl))) cue+='<div class="cue hold"><div class="hl">'+tr("Stalled — 3 sessions","واقف — 3 مرات")+'</div>'+
-    '<div class="ex2">'+tr("Same weight is not moving. Deload this week or swap the exercise.","نفس الوزن مش بيتحرك. اعمل أسبوع خفيف أو بدّل التمرين.")+'</div></div>';
+    '<div class="ex2">'+(coLock()?tr("Same weight is not moving. Tell your coach, or swap the exercise.","نفس الوزن مش بيتحرك. قول للكوتش، أو بدّل التمرين.")
+      :tr("Same weight is not moving. Deload this week or swap the exercise.","نفس الوزن مش بيتحرك. اعمل أسبوع خفيف أو بدّل التمرين."))+'</div></div>';
   const flags=failureFlags(past,cur,e);
   if(flags.length) cue+='<div class="cue hold"><div class="hl">'+tr("Stopping short?","بتقف بدري؟")+'</div>'+
     '<div class="ex2">'+flags.slice(0,2).map(esc).join('<br>')+'</div></div>';
@@ -6165,7 +6178,7 @@ function editView(e,i,total,tag){
   }
   const opts=Object.keys(MUSCLES).map(k=>
     '<option value="'+k+'"'+((e.m||"other")===k?" selected":"")+'>'+musName(k)+'</option>').join("");
-  const uk=unitK(e), tm=uk==="hold"?1:0;
+  const uk=unitK(e), tm=uk==="hold"?1:0, lk=coLock(), adv=ACC.mode==="user";
   return '<section class="ex eopen" id="g4e-'+e.id+'">'+
     '<div class="erow">'+
       '<input class="nm" type="text" value="'+esc(e.n)+'" onchange="GYM4.set('+i+',\'n\',this.value)" aria-label="Exercise name">'+
@@ -6175,6 +6188,7 @@ function editView(e,i,total,tag){
       '<button class="ebtn" onclick="GYM4.move('+i+',1)" '+(i===total-1?"disabled":"")+' aria-label="Move down">▼</button>')+
     '</div>'+
     (exName(e.n)!==e.n?'<p class="enar">'+esc(exName(e.n))+'</p>':'')+
+    (lk?'<p class="colk">'+tr("Sets, reps and rest are set by your coach.","الستات والعدّات والراحة الكوتش هو اللي بيظبطها.")+'</p>':
     '<div class="egrid two">'+
       '<div><label>'+tr("Sets","الستات")+'</label><input type="text" inputmode="numeric" min="1" max="10" value="'+e.s+'" onchange="GYM4.set('+i+',\'s\',this.value)"></div>'+
       (uk==="reps"?'<div><label>'+tr("Reps","العدّات")+'</label><input type="text" value="'+esc(e.r)+'" onchange="GYM4.set('+i+',\'r\',this.value)"></div>'
@@ -6192,9 +6206,11 @@ function editView(e,i,total,tag){
       '<div><label>'+tr("Rest timer","عداد الراحة")+(e.rton&&tag&&/1$/.test(tag)?' · '+tr("rest comes after the second","الراحة بعد التاني"):'')+'</label><input type="text" inputmode="numeric" value="'+rtFmt(rtSec(e))+'"'+(e.rton?'':' disabled')+' placeholder="'+tr("e.g. 90 or 1:30","مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
       '<div class="drseg">'+[[0,tr("Off","مقفول")],[1,tr("On","مفتوح")]].map(x=>
         '<button type="button" class="'+(!!e.rton===!!x[0]?"on":"")+'" aria-pressed="'+(!!e.rton===!!x[0])+'" onclick="GYM4.rtSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
-    '</div>')+
+    '</div>'))+
     dropEdit(e,i)+frEdit(e,i)+
-    (uk==="cardio"?'':'<div class="egrid two">'+
+    (uk==="cardio"?'':adv&&!eAdv.has(e.id)?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▾","متقدم ▾")+'</button>':
+    (adv?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▴","متقدم ▴")+'</button>':'')+
+    '<div class="egrid two">'+
       '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
       '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
     '</div>'+
@@ -6424,7 +6440,9 @@ function recompNote(){
       (L?dtr(" "+AN(L)+" exercise"+(L===1?"":"s")+" stalled."," و"+AN(L)+(L===1?" تمرين واقف.":" تمارين واقفة.")):"")+'</p>';
 }
 function planView(){
-  const pc=planCalc(), g=dietBase(), B=pc.burn;
+  /* cl: a subscriber's phone, the plain screen; the burn mode, the protein per kg and
+     a pace of his own are set by the coach from admin (or by the owner on his own) */
+  const pc=planCalc(), g=dietBase(), B=pc.burn, cl=ACC.mode==="user";
   const kg=pc.kg, tgt=+g.tgtkg||0;
   let h=(LANG==="en"?'<div class="plen" dir="ltr">':'<div class="plar" dir="rtl">')+planRealView(pc);
 
@@ -6455,15 +6473,15 @@ function planView(){
   h+='<span class="pllbl">بتحرق كام في اليوم</span>'+
     '<div class="plbig"><input type="text" inputmode="numeric" value="'+
       (B.v?Math.round(B.v):"")+'" placeholder="--" '+
-      (B.src==="own"?'readonly ':'')+'onchange="GYM4.plSet(\'burn\',this.value)">'+
+      (B.src==="own"||(cl&&B.v)?'readonly ':'')+'onchange="GYM4.plSet(\'burn\',this.value)">'+
       '<span class="u">كالوري</span></div>';
   if(B.src==="own")
     h+='<p class="plsrc">محسوب من اللي سجلته ومن اللي الميزان عمله — مش من ساعة. '+
-      '<button class="pllink" onclick="GYM4.plBurnMode(\'typed\')">رجّع رقمي أنا</button></p>';
+      (cl?'':'<button class="pllink" onclick="GYM4.plBurnMode(\'typed\')">رجّع رقمي أنا</button>')+'</p>';
   else
     h+='<p class="plsrc">رقم مبدئي. محدش عارف الرقم ده بالظبط، ولا الساعة بتاعتك. '+
       '<b>هيتبدل</b> برقمك الحقيقي أول ما الميزان يتكلم.'+
-      (B.ready?' <button class="pllink" onclick="GYM4.plBurnMode(\'auto\')">'+
+      (B.ready&&!cl?' <button class="pllink" onclick="GYM4.plBurnMode(\'auto\')">'+
         'استخدم '+AN(Math.round(B.measured))+' المحسوب</button>':'')+'</p>';
 
   h+='<span class="pllbl" style="margin-top:15px">عايز إيه</span><div class="plseg">'+
@@ -6482,7 +6500,8 @@ function planView(){
       }).join("")+'</div>';
     /* any other pace, in his own number; the buttons stay for the usual ones */
     const own=pc.rate>0&&!RS.some(r=>Math.abs(r-pc.rate)<0.001);
-    h+='<div class="plown'+(own?' on':'')+'"><label for="g4pr">'+dtr("Another pace","سرعة تانية")+'</label><div class="plwf">'+
+    if(cl){ if(own) h+='<p class="plsrc">'+dtr("Your pace now: "+AN(pc.rate)+" kg a week.","سرعتك دلوقتي: "+AN(pc.rate)+" كجم في الأسبوع.")+'</p>'; }
+    else h+='<div class="plown'+(own?' on':'')+'"><label for="g4pr">'+dtr("Another pace","سرعة تانية")+'</label><div class="plwf">'+
       '<input type="text" inputmode="decimal" id="g4pr" value="'+(own?pc.rate:"")+'" placeholder="'+dtr("e.g. ","مثلاً ")+(pc.goal==="gain"?0.3:0.6)+'" '+
       'onchange="GYM4.plSet(\'rate\',this.value)"><span class="u">'+dtr("kg a week","كجم في الأسبوع")+'</span></div></div>';
     const pct=kg?pc.rate/kg*100:0, fast=pc.goal==="lose"?pct>1:pct>0.5&&pc.rate>0.25;
@@ -6512,12 +6531,14 @@ function planView(){
         '<div class="p"><b>'+pc.p+'</b><span>بروتين جم</span></div>'+
         '<div class="f"><b>'+pc.f+'</b><span>دهون جم</span></div>'+
         '<div class="c"><b>'+pc.b+'</b><span>كارب جم</span></div></div>'+
+      (cl?'<p class="plnote">'+dtr("Protein "+AN(pc.ppk.toFixed(1))+" g per kg, fat "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" g per kg, and carbs take the rest.",
+          "البروتين "+AN(pc.ppk.toFixed(1))+" جم لكل كيلو، والدهون "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" جم لكل كيلو، والكارب بياخد الباقي.")+'</p>':
       '<div class="plpkl">البروتين لكل كيلو من وزنك</div><div class="plpk">'+
         PPKS.map(v=>'<button aria-pressed="'+(Math.abs(v-pc.ppk)<0.001)+
           '" onclick="GYM4.plSet(\'ppk\','+v+')">'+v.toFixed(1)+'</button>').join("")+'</div>'+
       '<p class="plnote">الدهون ثابتة '+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+
         ' جم لكل كيلو — حد أدنى للهرمونات. والكارب بياخد الباقي. '+
-        'الرقم الوحيد اللي ليك فيه رأي هو البروتين.</p>';
+        'الرقم الوحيد اللي ليك فيه رأي هو البروتين.</p>');
     if(pc.warn==="floor")
       h+='<p class="plwarn">'+(pc.goal==="recomp"
         ?dtr('That goes below '+AN(pc.floorK)+' kcal, which is not doable. Pick Hold.','كده هينزل تحت '+AN(pc.floorK)+' كالوري، وده مبقاش كلام ينفذ. اختار أثبت.')
@@ -6526,7 +6547,7 @@ function planView(){
     else if(pc.warn==="carb")
       h+='<p class="plwarn">كده الكارب هيبقى '+AN(pc.b)+' جم بس — مش كفاية تلعب بيها.'+
         (pc.fix?' <button class="pllink" onclick="GYM4.plSet(\'rate\','+pc.fix+')">'+
-          'جرّب '+AN(pc.fix)+' كجم في الأسبوع</button>':pc.goal==="recomp"?dtr(' Pick less protein.',' اختار بروتين أقل.'):' اختار سرعة أبطأ.')+'</p>';
+          'جرّب '+AN(pc.fix)+' كجم في الأسبوع</button>':pc.goal==="recomp"?(cl?dtr(' Pick Hold.',' اختار أثبت.'):dtr(' Pick less protein.',' اختار بروتين أقل.')):' اختار سرعة أبطأ.')+'</p>';
     const same=Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
                Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b;
     if(pc.risk) h+='<p class="plwarn">'+(pc.risk==="teen"
@@ -7853,11 +7874,13 @@ function guideOpen(){
     ],"day")+
     part("✏️",tr("Edit and swap","التعديل والتبديل"),[
       tr("«Edit» on any day: ▲▼ moves an exercise up or down.","«تعديل» في أي يوم: ▲▼ بيطلّع التمرين أو ينزّله."),
-      tr("✎ on an exercise changes its sets, reps and drop sets.","✎ على التمرين بتغيّر الستات والعدّات والدروب سيت."),
+      coLock()?tr("Your coach sets the sets, reps and rest of each exercise.","الستات والعدّات والراحة بتاعة كل تمرين الكوتش هو اللي بيظبطها.")
+        :tr("✎ on an exercise changes its sets, reps and drop sets.","✎ على التمرين بتغيّر الستات والعدّات والدروب سيت."),
       tr("Machine busy, or not in your gym? «Swap · not at gym?» shows exercises that work the same muscle.","الجهاز مش فاضي أو مش موجود؟ «بدّله · مش في الجيم؟» بيطلعلك تمارين لنفس العضلة."),
       tr("An exercise you take out keeps its numbers. It waits «On the bench» and comes back with them.","التمرين اللي تشيله أرقامه مش بتضيع: بيستنى «على الجنب» ويرجع بيها."),
       tr("«+ Add exercise» adds one exercise or a superset.","«+ ضيف تمرين» بيضيف تمرين واحد أو سوبر سيت."),
-      tr("Tired? «Deload week» in Settings makes the sets fewer for 7 days.","تعبان؟ «أسبوع خفيف» في الإعدادات بيقلل الستات لمدة 7 أيام."),
+      coLock()?tr("Tired? Tell your coach, and they can give you a lighter week.","تعبان؟ قول للكوتش يعملك أسبوع خفيف.")
+        :tr("Tired? «Deload week» in Settings makes the sets fewer for 7 days.","تعبان؟ «أسبوع خفيف» في الإعدادات بيقلل الستات لمدة 7 أيام."),
       wzByC()?tr("Want a new program? Ask your coach.","عايز برنامج جديد؟ اطلبه من الكوتش.")
         :tr("Want a whole new program? Settings → «Make me a program». The old one is kept.","عايز برنامج جديد كله؟ الإعدادات ← «اعمللي برنامج». القديم بيتحفظ.")
     ],"day")+
@@ -8702,6 +8725,8 @@ const API={
     const el=$("g4e-"+id); if(el&&editOpen){ const y=el.getBoundingClientRect(); if(y.top<90||y.bottom>innerHeight) el.scrollIntoView({block:"start"}); }
   },
   toggleEdit(){ editing=!editing; editOpen=null; confirmId=null; render(); ROOT().scrollIntoView({block:"start"}); },
+  /* opens or folds the machine fields of one exercise (a subscriber's panel) */
+  advTog(id){ if(eAdv.has(id)) eAdv.delete(id); else eAdv.add(id); render(); },
 
   /* Open one exercise by hand. Tapping the open one again lets the day go back
      to following whichever exercise is next. */
@@ -10654,7 +10679,8 @@ const API={
         row(I.spark,tr("Who makes the program","مين بيعمل البرنامج"),wzByC()?tr("The coach","الكوتش"):tr("They do","هو بنفسه"),"GYM4.wzBySet()")+hlRow()):'')+
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
-        row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()"))+
+        /* his coach makes the program: the lighter week is the coach's, from admin */
+        (coLock()?'':row(I.moon,tr("Deload week","أسبوع خفيف"),dl?tr("On · until ","شغال · لحد ")+dlEnds(dl):tr("Off","مقفول"),"GYM4.dlSet()")))+
       (client?'':grp(tr("Your data","بياناتك"),
         (Store.cloud?'<div class="sgr plain">'+ic(I.cloud)+'<span class="stl">'+tr("Storage","المساحة")+'</span>'+
           '<span class="sgbar"><i style="width:'+Math.max(2,pct)+'%;background:'+(pct>=90?'#EAAB9F':pct>=70?'#ECB053':'#4CDCD6')+'"></i></span>'+
@@ -10667,7 +10693,6 @@ const API={
       grp(tr("Help","المساعدة"),row(I.help,tr("App guide","دليل التطبيق"),"","GYM4.guide()"))+
       grp(tr("Account","الحساب"),
         (ACC.mode==="user"?row(I.lock,tr("Change password","غيّر الباسورد"),"","GYM4.passSheet()"):'')+
-        (client&&safeN&&!Store.readonly?row(I.save,tr("Copies on this device","نسخ الأمان على الجهاز"),safeN,"GYM4.safeSheet()"):'')+
         (ACC.mode==="user"&&ACC.coachRole?row(I.coach,tr("Coach page","صفحة الكوتش"),"","location.href=\'coach.html\'"):'')+
         /* the original program is the owner's own; a subscriber's or a coach's would be replaced by it */
         (ACC.mode==="owner"?row(I.reset,tr("Reset program to original","رجّع البرنامج الأصلي"),"",lab("reset"),"danger"):'')+
