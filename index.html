@@ -1674,7 +1674,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.20-3";
+const APP_V="2026.12.22-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6188,19 +6188,19 @@ function editView(e,i,total,tag){
       '<button class="ebtn" onclick="GYM4.move('+i+',1)" '+(i===total-1?"disabled":"")+' aria-label="Move down">▼</button>')+
     '</div>'+
     (exName(e.n)!==e.n?'<p class="enar">'+esc(exName(e.n))+'</p>':'')+
-    (lk?'<p class="colk">'+tr("Sets, reps and rest are set by your coach.","الستات والعدّات والراحة الكوتش هو اللي بيظبطها.")+'</p>':
-    '<div class="egrid two">'+
+    /* coach-made program: he still sets his own sets, reps and rest; muscle, head and counted-by stay with the coach */
+    ('<div class="egrid two">'+
       '<div><label>'+tr("Sets","الستات")+'</label><input type="text" inputmode="numeric" min="1" max="10" value="'+e.s+'" onchange="GYM4.set('+i+',\'s\',this.value)"></div>'+
       (uk==="reps"?'<div><label>'+tr("Reps","العدّات")+'</label><input type="text" value="'+esc(e.r)+'" onchange="GYM4.set('+i+',\'r\',this.value)"></div>'
         :'<div><label>'+(uk==="cardio"?tr("Minutes","الدقايق"):tr("Seconds","الثواني"))+'</label><input type="text" value="'+esc(e.tr||"")+'" placeholder="'+tr("e.g. ","مثلاً ")+'&#8294;'+trDef(uk)+'&#8297;" onchange="GYM4.set('+i+',\'tr\',this.value)"></div>')+
     '</div>'+
-    (uk==="cardio"?'':'<div class="egrid two rtrow tmrow"><span class="tml">'+tr("Counted by","بيتحسب بـ")+'</span>'+
+    (uk==="cardio"||lk?'':'<div class="egrid two rtrow tmrow"><span class="tml">'+tr("Counted by","بيتحسب بـ")+'</span>'+
       '<div class="drseg">'+[[0,tr("Reps","عدّات")],[1,tr("Time","وقت")]].map(x=>
         '<button type="button" class="'+(tm===x[0]?"on":"")+'" aria-pressed="'+(tm===x[0])+'" onclick="GYM4.tmSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div></div>')+
-    '<div class="egrid two">'+
+    (lk?'':'<div class="egrid two">'+
       '<div><label>'+tr("Muscle","العضلة")+'</label><select onchange="GYM4.set('+i+',\'m\',this.value)">'+opts+'</select></div>'+
       '<div><label>'+tr("Head / focus","الجزء")+'</label><input type="text" value="'+esc(headName(e.h)||"")+'" placeholder="'+tr("e.g. width","مثلاً عرض")+'" onchange="GYM4.set('+i+',\'h\',this.value)"></div>'+
-    '</div>'+
+    '</div>')+
     /* the time, and the button that opens or closes the timer on this exercise */
     (e.m==="cardio"?'':'<div class="egrid two rtrow">'+
       '<div><label>'+tr("Rest timer","عداد الراحة")+(e.rton&&tag&&/1$/.test(tag)?' · '+tr("rest comes after the second","الراحة بعد التاني"):'')+'</label><input type="text" inputmode="numeric" value="'+rtFmt(rtSec(e))+'"'+(e.rton?'':' disabled')+' placeholder="'+tr("e.g. 90 or 1:30","مثلاً 90 أو 1:30")+'" onchange="GYM4.set('+i+',\'rt\',this.value)"></div>'+
@@ -6208,18 +6208,20 @@ function editView(e,i,total,tag){
         '<button type="button" class="'+(!!e.rton===!!x[0]?"on":"")+'" aria-pressed="'+(!!e.rton===!!x[0])+'" onclick="GYM4.rtSet('+i+','+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
     '</div>'))+
     dropEdit(e,i)+frEdit(e,i)+
-    (uk==="cardio"?'':adv&&!eAdv.has(e.id)?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▾","متقدم ▾")+'</button>':
-    (adv?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▴","متقدم ▴")+'</button>':'')+
-    '<div class="egrid two">'+
-      '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
-      '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
-    '</div>'+
+    /* the plate numbers are always in sight, so the weight advice fits his machine; step and max stay under Advanced */
+    (uk==="cardio"?'':
     '<div class="egrid">'+
       '<div><label>'+tr("Numbers on the plate","الأرقام اللي على الجهاز")+'</label>'+
         '<input type="text" data-nums="list" value="'+esc(e.rungs||"")+'" placeholder="'+tr("e.g. 107 113 120","مثلاً 107 113 120")+'" onchange="GYM4.set('+i+',\'rungs\',this.value)">'+
         rungsHint(e)+
       '</div>'+
-    '</div>')+
+    '</div>'+
+    (adv&&!eAdv.has(e.id)?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▾","متقدم ▾")+'</button>':
+    (adv?'<button type="button" class="eadv" onclick="GYM4.advTog(\''+e.id+'\')">'+tr("Advanced ▴","متقدم ▴")+'</button>':'')+
+    '<div class="egrid two">'+
+      '<div><label>'+tr("Weight step","فرق الوزن")+'</label><select onchange="GYM4.set('+i+',\'step\',this.value)">'+stepOpts(e)+'</select></div>'+
+      '<div><label>'+tr("Machine max","آخر وزن في الجهاز")+'</label><input type="text" inputmode="decimal" step="0.5" min="0" value="'+(e.cap||"")+'" placeholder="'+tr("no limit","مفيش حد")+'" onchange="GYM4.set('+i+',\'cap\',this.value)"></div>'+
+    '</div>'))+
     '<div class="exbtns">'+
       '<button class="swapbtn" onclick="GYM4.swapAsk('+i+')">'+tr("Swap · not at gym?","بدّله · مش في الجيم؟")+'</button>'+
       '<button class="rmbtn" onclick="GYM4.ask('+i+')">'+tr("Take it out","شيله")+'</button>'+
@@ -7874,8 +7876,7 @@ function guideOpen(){
     ],"day")+
     part("✏️",tr("Edit and swap","التعديل والتبديل"),[
       tr("«Edit» on any day: ▲▼ moves an exercise up or down.","«تعديل» في أي يوم: ▲▼ بيطلّع التمرين أو ينزّله."),
-      coLock()?tr("Your coach sets the sets, reps and rest of each exercise.","الستات والعدّات والراحة بتاعة كل تمرين الكوتش هو اللي بيظبطها.")
-        :tr("✎ on an exercise changes its sets, reps and drop sets.","✎ على التمرين بتغيّر الستات والعدّات والدروب سيت."),
+      tr("✎ on an exercise changes its sets, reps and drop sets.","✎ على التمرين بتغيّر الستات والعدّات والدروب سيت."),
       tr("Machine busy, or not in your gym? «Swap · not at gym?» shows exercises that work the same muscle.","الجهاز مش فاضي أو مش موجود؟ «بدّله · مش في الجيم؟» بيطلعلك تمارين لنفس العضلة."),
       tr("An exercise you take out keeps its numbers. It waits «On the bench» and comes back with them.","التمرين اللي تشيله أرقامه مش بتضيع: بيستنى «على الجنب» ويرجع بيها."),
       tr("«+ Add exercise» adds one exercise or a superset.","«+ ضيف تمرين» بيضيف تمرين واحد أو سوبر سيت."),
