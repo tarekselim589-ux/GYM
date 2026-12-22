@@ -794,6 +794,15 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .hero.rest .go{background:none;border:1px solid rgba(76,220,214,.5);color:var(--aqua)}
   #g4 h3.hh{margin:22px 0 10px;font-size:9.5px;text-transform:uppercase;letter-spacing:1.4px;
     color:#A9C1CD;font-weight:800}
+  #g4 h3.hhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #g4 .hhb{background:none;border:1px solid var(--line);color:var(--aqua);border-radius:8px;padding:5px 10px;
+    font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer}
+  #g4 .dyrow{display:flex;gap:8px;align-items:center;margin:10px 0}
+  #g4 .dyrow .ftext{flex:1;min-width:0}
+  #g4 .dyrow .fsel{flex:0 0 38%;min-width:0}
+  #g4 .dyn{flex:none;min-width:46px;color:var(--aqua);font-size:13px;font-weight:700}
+  #g4 .dyhint{color:var(--muted);font-size:12.5px;line-height:1.6;margin:8px 0 6px}
+  #g4 button.fday{display:block;width:100%;background:none;border:0;font-family:inherit;cursor:pointer;padding:0}
   #g4 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
   #g4 .tile{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;
     background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,0) 60%),var(--surface);
@@ -1674,7 +1683,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.22-1";
+const APP_V="2026.12.22-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -1811,11 +1820,15 @@ function applyLang(){
 const WEEK_AR=["الحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 /* a day's name: a weekday he did not rename is said in Arabic too */
 function dayName(p){
+  /* in order: Day 1, Day 2... by its place in the program (a removed day keeps its weekday name) */
+  if(store&&store.dOrd&&p){ const n=(store.program||[]).findIndex(x=>x&&x.id===p.id); if(n>=0) return tr("Day ","يوم ")+(n+1); }
   const d=String((p&&p.day)||"");
   if(!isAR()) return d;
   const i=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].indexOf(d);
   return i>=0?WEEK_AR[i]:d==="Any day"?"أي يوم":d;
 }
+/* the day as the English lines always said it, and Day N when the days go in order */
+const dayLab=p=>store&&store.dOrd?dayName(p):String((p&&p.day)||"");
 const MUSCLES_AR={chest:"صدر",back:"ضهر",delts:"كتف",biceps:"باي",triceps:"تراي",quads:"فخذ أمامي",
   hams:"فخذ خلفي",glutes:"مؤخرة",calves:"سمانة",abs:"بطن",traps:"ترابيس",forearms:"ساعد",cardio:"كارديو",other:"تاني"};
 /* the part of the muscle, as the library and the program write it */
@@ -2300,9 +2313,21 @@ const WEEK=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturda
 /* Today's training day, read from the program itself. Two days on the same
    weekday: the first one wins. No day on today's weekday: null, a rest day. */
 function todayDayId(){
+  if(store.dOrd) return ordNextId();
   const w=gymNow().getDay();
   const p=(store.program||[]).find(x=>x.wd===w);
   return p?p.id:null;
+}
+/* In order (store.dOrd): the day he started today stays his day; otherwise the
+   one after the last day he trained, and after the last day back to Day 1. */
+function ordNextId(){
+  const P=(store.program||[]).filter(Boolean); if(!P.length) return null;
+  const t=gymIso(), S=id=>(((store.days||{})[id]||{}).sessions||[]);
+  const now=P.find(p=>S(p.id).some(s=>s&&s.date===t&&sessAny(s)));
+  if(now) return now.id;
+  let li=-1, ld="";
+  P.forEach((p,i)=>{ const l=lastReal(p.id); if(l&&l.date>=ld){ ld=l.date; li=i; } });
+  return P[(li+1)%P.length].id;
 }
 const logs=id=>(store.days[id]=store.days[id]||{sessions:[]});
 const t0=s=>new Date(s+"T00:00:00").getTime();
@@ -2526,7 +2551,19 @@ const dayLoad=()=>{
 };
 /* the date of the open food day: the day he opened it, even past midnight */
 const foodDay=()=>{ const e=eatNow(); return new Date((e.rows.length&&+e.start||Date.now())-GYMH*36e5); };
-function isHeavy(d){ return !!dayLoad()[(d||foodDay()).getDay()]; }
+/* The open food day only: what he picked, or a workout he logged that day, comes
+   before the weekday. Other dates keep the weekday, so past days do not move. */
+function hiToday(){
+  const k=iso(foodDay()), D=store.hiD, o=D&&typeof D==="object"?D[k]:undefined;
+  if(o===1||o===0) return {v:!!o,w:"o"};
+  if((store.program||[]).some(p=>p&&((((store.days||{})[p.id]||{}).sessions)||[]).some(s=>s&&s.date===k&&sessHas(s)))) return {v:true,w:"t"};
+  return null;
+}
+function isHeavy(d){
+  const x=d||foodDay();
+  if(iso(x)===iso(foodDay())){ const h=hiToday(); if(h) return h.v; }
+  return !!dayLoad()[x.getDay()];
+}
 function loadCount(){
   const L=dayLoad(), hi=L.reduce((a,x)=>a+(x?1:0),0);
   return {hi:hi,lo:7-hi};
@@ -5194,7 +5231,7 @@ function homeView(){
     const s=(((store.days||{})[todayId]||{}).sessions||[]).find(x=>x.date===gymIso());
     const did=s?prog.find(p=>p.id===todayId).ex.filter(e=>exDone(s,e)).length:0;
     const tot=todayPlan.ex.length;
-    k=tr("Today · ","النهارده · ")+esc(dayName(todayPlan));
+    k=(store.dOrd&&!s?tr("Next up · ","اللي عليه الدور · "):tr("Today · ","النهارده · "))+esc(dayName(todayPlan));
     h2=esc(todayPlan.label);
     sub=s&&s.closed ? tr("Closed for today. "+sessVol(s).toLocaleString()+" kg moved.","اليوم اتقفل. شلت "+sessVol(s).toLocaleString()+" كيلو.")
       : did ? tr("<b>"+did+" of "+tot+"</b> exercises done.","خلّصت <b>"+did+" من "+tot+"</b> تمارين.")
@@ -5297,7 +5334,8 @@ function homeView(){
   }
 
   return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+burnAsk()+hlCoach()+(hlCard()||hlReady()||hpCard()||gdCard())+hero+dlCard()+wzCard()+
-    '<h3 class="hh">'+tr("Training","التمرين")+'</h3><div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
+    '<h3 class="hh hhd">'+tr("Training","التمرين")+(Store.readonly?'':'<button type="button" class="hhb" onclick="GYM4.daysOpen()">'+tr("✎ Days","✎ الأيام")+'</button>')+'</h3>'+
+    '<div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
     '<h3 class="hh">'+tr("This week · muscles","عضلات الأسبوع")+'</h3>'+mzCard()+
     '<h3 class="hh">'+tr("Today","النهارده")+'</h3><div class="hgrid">'+food+plan_+supp+stats+body+'</div>'+
@@ -5320,6 +5358,28 @@ function dayArchView(){
         '<button class="bgo" onclick="GYM4.dayBack(\''+p.id+'\')">'+tr("Bring back","رجّعه")+'</button></div>';
     }).join("");
 }
+/* «✎ Days» on Home: by weekday or in order, and every day's name on one page */
+function daysBody(){
+  const P=store.program||[], ord=!!store.dOrd;
+  const opts=p=>'<option value=""'+(p.wd==null?' selected':'')+'>'+tr("No fixed day","مش يوم ثابت")+'</option>'+
+    WEEK.map((w,i)=>'<option value="'+i+'"'+(p.wd===i?' selected':'')+'>'+(isAR()?WEEK_AR[i]:w)+'</option>').join("");
+  return '<p class="clab">'+tr("How the days go","الأيام ماشية إزاي")+'</p>'+
+    '<div class="drseg pgseg">'+[[0,tr("By weekday","بأيام الأسبوع")],[1,tr("In order · Day 1, 2…","بالترتيب · يوم 1، 2…")]].map(x=>
+      '<button type="button" class="'+(ord===!!x[0]?"on":"")+'" aria-pressed="'+(ord===!!x[0])+'" onclick="GYM4.dOrdSet('+x[0]+')">'+x[1]+'</button>').join("")+'</div>'+
+    '<p class="dyhint">'+(ord
+      ?tr("Train on any day. Home shows the day after the last one you trained; after the last day it goes back to Day 1. ▲▼ changes the order.",
+          "اتمرن في أي يوم. الشاشة الرئيسية بتطلعلك اليوم اللي بعد آخر يوم اتمرنته، وبعد آخر يوم بترجع ليوم 1. ▲▼ بيغيّر الترتيب.")
+      :tr("Each day has its weekday, and Home opens it on that weekday.","كل يوم ليه يوم في الأسبوع، والشاشة الرئيسية بتفتحه في اليوم ده."))+'</p>'+
+    P.map((p,i)=>'<div class="dyrow">'+
+      (ord?'<span class="dyn">'+tr("Day ","يوم ")+(i+1)+'</span>':'')+
+      '<input class="ftext" type="text" value="'+esc(p.label||"")+'" onchange="GYM4.daysSet('+i+',\'label\',this.value)" aria-label="'+tr("Day name","اسم اليوم")+'">'+
+      (ord
+        ?'<button class="ebtn" onclick="GYM4.daysMove('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
+         '<button class="ebtn" onclick="GYM4.daysMove('+i+',1)" '+(i===P.length-1?"disabled":"")+' aria-label="Move down">▼</button>'
+        :'<select class="fsel" onchange="GYM4.daysSet('+i+',\'wd\',this.value)" aria-label="'+tr("Day of the week","يوم الأسبوع")+'">'+opts(p)+'</select>')+
+    '</div>').join("");
+}
+function daysPaint(){ const b=document.querySelector("#g4 .fsheet.dys .fsbody"); if(b) b.innerHTML=daysBody(); }
 /* The day's own settings, at the bottom of Edit: its name, its weekday, and
    taking it out. Taking it out is two taps and only moves it to the archive. */
 function dayEditView(p){
@@ -5329,11 +5389,12 @@ function dayEditView(p){
   return '<h3 class="benchsec">'+tr("This day","اليوم ده")+'</h3>'+
     '<p class="clab">'+tr("Name","الاسم")+'</p><input class="ftext" type="text" value="'+esc(p.label)+'" '+
       'onchange="GYM4.daySet(\'label\',this.value)" aria-label="Day name">'+
-    '<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" onchange="GYM4.daySet(\'wd\',this.value)" '+
-      'aria-label="Day of the week">'+opts+'</select>'+
+    /* in order the weekday means nothing, so it is not asked */
+    (store.dOrd?'':'<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" onchange="GYM4.daySet(\'wd\',this.value)" '+
+      'aria-label="Day of the week">'+opts+'</select>')+
     (confirmId==="day:"+p.id
       ? '<section class="ex"><div class="confirm">'+
-        tr('<p>Take <b>'+esc(p.day)+' · '+esc(p.label)+'</b> out of the program? Every session it has '+
+        tr('<p>Take <b>'+esc(dayLab(p))+' · '+esc(p.label)+'</b> out of the program? Every session it has '+
         'is kept, and it waits on the home screen in case you want it back.</p>',
         '<p>تشيل <b>'+esc(dayName(p))+' · '+esc(p.label)+'</b> من البرنامج؟ كل تمارينه هتتحفظ، وهيستناك في الرئيسية لو حبيت ترجّعه.</p>')+
         '<div class="row"><button class="yes" onclick="GYM4.dayRemove()">'+tr("Take it out","شيله")+'</button>'+
@@ -5355,12 +5416,12 @@ function liveBits(p,s){
   let vs="";
   if(pvol>0&&vol===0){
     /* nothing logged yet, so there is nothing to be behind on — give him the target */
-    vs='<div class="vsline"><i>'+tr('Last '+esc(p.day)+' you moved '+pvol.toLocaleString()+' kg','آخر '+esc(dayName(p))+' شلت '+pvol.toLocaleString()+' كيلو')+'</i></div>';
+    vs='<div class="vsline"><i>'+tr('Last '+esc(dayLab(p))+' you moved '+pvol.toLocaleString()+' kg','آخر '+esc(dayName(p))+' شلت '+pvol.toLocaleString()+' كيلو')+'</i></div>';
   }else if(pvol>0){
     const d=vol-pvol;
     vs='<div class="vsline'+(d>=0?' up':'')+'">'+
-      (d>=0?tr('Ahead of last '+esc(p.day)+' by '+Math.abs(d).toLocaleString()+' kg','سابق آخر '+esc(dayName(p))+' بـ '+Math.abs(d).toLocaleString()+' كيلو')
-           :tr(Math.abs(d).toLocaleString()+' kg to go to beat last '+esc(p.day),'فاضلك '+Math.abs(d).toLocaleString()+' كيلو وتعدّي آخر '+esc(dayName(p))))+
+      (d>=0?tr('Ahead of last '+esc(dayLab(p))+' by '+Math.abs(d).toLocaleString()+' kg','سابق آخر '+esc(dayName(p))+' بـ '+Math.abs(d).toLocaleString()+' كيلو')
+           :tr(Math.abs(d).toLocaleString()+' kg to go to beat last '+esc(dayLab(p)),'فاضلك '+Math.abs(d).toLocaleString()+' كيلو وتعدّي آخر '+esc(dayName(p))))+
       ' <i>'+tr(pvol.toLocaleString()+' kg then','كان '+pvol.toLocaleString()+' كيلو')+'</i></div>';
   }
   return '<div class="live">'+
@@ -5421,7 +5482,7 @@ function closedView(p,s){
   }).join("");
   const did=sessSets(s);
   return '<div class="locked'+(did?'':' none')+'"><div class="hl2"><span>'+(did?'✓':'—')+'</span>'+
-    tr(esc(p.day)+' · '+esc(p.label)+' is closed',esc(dayName(p))+' · '+esc(p.label)+' اتقفل')+'</div>'+
+    tr(esc(dayLab(p))+' · '+esc(p.label)+' is closed',esc(dayName(p))+' · '+esc(p.label)+' اتقفل')+'</div>'+
     '<div class="s">'+(did
       ? tr('Logged '+fmt(s.date)+(hh?" at "+hh:"")+(mins?" · "+mins+" minutes":"")+
         '. Nothing here can change by accident any more.',
@@ -6289,11 +6350,14 @@ function foodView(){
      (A?'<span>'+A.n+'-day avg <b>'+Math.round(A.k)+'</b></span>'
        :'<span>'+rows.length+' item'+(rows.length===1?"":"s")+'</span>')+'</div>';
   if(g.heavy!==undefined){
-    const wd=foodDay().getDay();
-    h+='<div class="fday'+(g.heavy?" on":"")+'">'+
+    const wd=foodDay().getDay(), hw=hiToday(), ro=!!Store.readonly, tg=ro?"div":"button";
+    /* a tap switches today between heavy and light: he trains on a day the week did not expect */
+    h+='<'+tg+(ro?'':' type="button" onclick="GYM4.hiTog()"')+' class="fday'+(g.heavy?" on":"")+'">'+
        (g.heavy?"Heavy day \u00b7 carbs up":"Lighter day \u00b7 carbs down")+
        /* DAYWHY is the owner's own week; a subscriber sees just the weekday */
-       '<em>'+DAYNAMES[wd]+(ACC.mode==="owner"?' \u2014 '+DAYWHY[wd]:'')+'</em></div>';
+       '<em>'+(hw&&hw.w==="o"?tr("You changed today","انت غيّرت النهارده"):hw&&hw.w==="t"?tr("You trained today","اتمرنت النهارده")
+         :DAYNAMES[wd]+(ACC.mode==="owner"?' \u2014 '+DAYWHY[wd]:''))+
+       (ro?'':' \u00b7 '+tr("tap to change","دوس عشان تغيّر"))+'</em></'+tg+'>';
   }
   const op=eatNow().start||0;
   if(op) h+='<div class="fopen"><span class="fdot2"></span>'+
@@ -6728,7 +6792,7 @@ function statsView(){
           '<div class="sm">'+tr('best '+setHtml(e,pr.w,pr.r)+' · '+S.length+' session'+(S.length>1?'s':''),'أحسن '+setHtml(e,pr.w,pr.r)+' · '+S.length+' مرة')+'</div></div>'+
         '<div class="sv">'+(nameKind(e)==="load"&&last.w?'<bdi dir="ltr">'+last.w+'×'+last.r+'</bdi>':setHtml(e,last.w,last.r))+'</div>'+tag+'</div>';
     });
-    if(inner) rows+='<h3>'+esc(p.day)+' · '+esc(p.label)+'</h3>'+inner;
+    if(inner) rows+='<h3>'+esc(dayLab(p))+' · '+esc(p.label)+'</h3>'+inner;
   });
 
   if(!any) return '<div class="hint">Nothing logged yet. Once you log a couple of sessions this tab shows your records, weekly volume per muscle, push/pull balance and month-on-month change.</div>';
@@ -7611,7 +7675,7 @@ function finishBody(){
     const big=near?(d>=0?"+":"−")+Math.abs(d).toLocaleString()+"<s>kg</s>"
                  :(pct>=0?"+":"")+pct+"%";
     vs='<div class="vs"><div class="big'+(near?' lvl':'')+'"><span class="ltr">'+big+'</span></div>'+
-      '<div class="tx">'+(near?"Level with last ":d>0?"Heavier than last ":"Lighter than last ")+esc(p.day)+
+      '<div class="tx">'+(near?"Level with last ":d>0?"Heavier than last ":"Lighter than last ")+esc(dayLab(p))+
       ' — <b>'+vol.toLocaleString()+' kg</b> against '+pvol.toLocaleString()+' kg.</div></div>';
   }
 
@@ -9781,9 +9845,9 @@ const API={
     fsheet(tr("New training day","يوم تمرين جديد"),
       tr("It starts empty. Add its exercises from Edit once it opens.","هيبدأ فاضي. ضيف تمارينه من تعديل أول ما يفتح."),'',
       '<p class="clab">Name</p><input class="ftext" type="text" id="g4dn" placeholder="'+tr("e.g. Push, Legs, Upper","مثلاً: دفع، رجل، علوي")+'">'+
-      '<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" id="g4dw">'+
+      (store.dOrd?'':'<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" id="g4dw">'+
         '<option value="">'+tr("No fixed day","من غير يوم ثابت")+'</option>'+
-        WEEK.map((w,i)=>'<option value="'+i+'">'+tr(w,WEEK_AR[i])+'</option>').join("")+'</select>'+
+        WEEK.map((w,i)=>'<option value="'+i+'">'+tr(w,WEEK_AR[i])+'</option>').join("")+'</select>')+
       '<p class="scanmsg" id="g4dmsg" style="text-align:'+(isAR()?'right':'left')+'"></p>'+
       '<button class="fgo" onclick="GYM4.daySaveNew()">'+tr("Add the day","ضيف اليوم")+'</button>');
     const f=$("g4dn"); if(f) f.focus();
@@ -9804,6 +9868,36 @@ const API={
     if(k==="label"){ const s=String(v||"").trim(); if(s) p.label=s; }
     if(k==="wd"){ const wd=v===""?null:+v;
       p.wd=wd; p.day=wd===null?"Any day":WEEK[wd]; p.short=wd===null?"Any":WEEK[wd].slice(0,3); }
+    save(); render();
+  },
+  /* ---- all the days on one page: names, weekday or in order ---- */
+  daysOpen(){
+    closeAll();
+    const w=fsheet(tr("Training days","أيام التمرين"),
+      tr("Rename your days, or train them in order. Your numbers stay with each day.","غيّر أسماء الأيام، أو خليها بالترتيب. أرقامك بتفضل مع كل يوم."),'',daysBody());
+    w.classList.add("dys");
+  },
+  dOrdSet(v){ if(+v) store.dOrd=1; else delete store.dOrd; save(); render(); daysPaint(); },
+  daysSet(i,k,v){
+    const p=(store.program||[])[i]; if(!p) return;
+    if(k==="label"){ const s=String(v||"").trim(); if(!s) return daysPaint(); p.label=s; }
+    if(k==="wd"){ const wd=v===""?null:+v;
+      p.wd=wd; p.day=wd===null?"Any day":WEEK[wd]; p.short=wd===null?"Any":WEEK[wd].slice(0,3); }
+    save(); render();
+    if(k!=="label") daysPaint();    /* a name typed in needs no redraw, and keeps the next tap */
+  },
+  daysMove(i,d){
+    const P=store.program||[], j=i+d; if(j<0||j>=P.length) return;
+    const t=P[i]; P[i]=P[j]; P[j]=t;
+    save(); render(); daysPaint();
+  },
+  /* today's carbs: back to what the day is on its own, or the other way if that changes nothing */
+  hiTog(){
+    const k=iso(foodDay()), was=isHeavy();
+    const D=store.hiD&&typeof store.hiD==="object"&&!Array.isArray(store.hiD)?store.hiD:{};
+    delete D[k]; store.hiD=D;
+    if(isHeavy()===was) D[k]=was?0:1;
+    Object.keys(D).sort().slice(0,-14).forEach(x=>{ delete D[x]; });
     save(); render();
   },
   dayAsk(){ confirmId="day:"+day; render(); },
