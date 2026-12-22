@@ -1683,7 +1683,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.22-2";
+const APP_V="2026.12.22-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -7944,6 +7944,7 @@ function guideOpen(){
       tr("Machine busy, or not in your gym? «Swap · not at gym?» shows exercises that work the same muscle.","الجهاز مش فاضي أو مش موجود؟ «بدّله · مش في الجيم؟» بيطلعلك تمارين لنفس العضلة."),
       tr("An exercise you take out keeps its numbers. It waits «On the bench» and comes back with them.","التمرين اللي تشيله أرقامه مش بتضيع: بيستنى «على الجنب» ويرجع بيها."),
       tr("«+ Add exercise» adds one exercise or a superset.","«+ ضيف تمرين» بيضيف تمرين واحد أو سوبر سيت."),
+      tr("«✎ Days» on Home: rename your days, or train them in order (Day 1, Day 2) if you do not go on fixed weekdays.","«✎ الأيام» في الرئيسية: غيّر أسماء الأيام، أو خليها بالترتيب (يوم 1، يوم 2) لو مش بتنزل في أيام ثابتة."),
       coLock()?tr("Tired? Tell your coach, and they can give you a lighter week.","تعبان؟ قول للكوتش يعملك أسبوع خفيف.")
         :tr("Tired? «Deload week» in Settings makes the sets fewer for 7 days.","تعبان؟ «أسبوع خفيف» في الإعدادات بيقلل الستات لمدة 7 أيام."),
       wzByC()?tr("Want a new program? Ask your coach.","عايز برنامج جديد؟ اطلبه من الكوتش.")
