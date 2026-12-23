@@ -15,7 +15,7 @@ const MK = `window.mk=(o)=>{ o=o||{};
   store.mig=Object.assign(store.mig||{},{tw1:1,s3:1});
   store.wiz={a:{}};                       /* already went through «make me a program» */
   document.querySelectorAll("#g4diet,#g4wiz,#g4lang,.fsheet,.sheet").forEach(x=>x.remove());
-  home=true; editing=false; pastDate=null; waiting=null; confirmId=null; openId=null; day=store.program[0].id;
+  home=true; editing=false; pastDate=null; waiting=null; bhAnim=0; confirmId=null; openId=null; day=store.program[0].id;
   render(); return true; };
 /* a session with numbers in it: dayIndex, date, [[weight,reps],...] for the first exercise */
 window.addSess=(di,date,sets)=>{ const p=store.program[di], e=p.ex[0], L=logs(p.id);
@@ -348,12 +348,31 @@ module.exports = async (a, t) => {
       const out={hand:!!document.querySelector(".bhhand"), btn:!document.querySelector(".bhflip")};
       const s0=bhSide; P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",130); P("pointermove",200); P("pointerup",200);
       out.turned=bhSide!==s0; out.seen=!document.querySelector(".bhhand");
+      bhAnim=0; render();
       const s1=bhSide; P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",120); P("pointerup",120);
       out.short=bhSide===s1;
+      /* half way it is a person from the side, not a thin card: right one way, mirrored the other way */
+      bhAnim=0; bhSide="front"; render();
+      const svg=()=>document.querySelector(".bhstage svg[role=img]"), vis=()=>[...svg().querySelectorAll("g[data-v]")].filter(g=>g.style.display!=="none").map(g=>g.getAttribute("data-v")).join();
+      out.rest=vis()==="f";
+      P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",120); P("pointermove",200);
+      const sg=svg().querySelector('g[data-v="s"]');
+      out.sideR=vis()==="s"&&!sg.getAttribute("transform")&&sg.querySelectorAll("path.bhm").length>15;
+      P("pointermove",0); out.sideL=vis()==="s"&&/scale\\(-1/.test(sg.getAttribute("transform")||"");
+      P("pointermove",100); out.backF=vis()==="f"; P("pointerup",100); out.backFSide=bhSide==="front";
+      bhAnim=0; bhSide="back"; render(); out.restK=vis()==="k";
+      /* the side lights the same muscles as the day */
+      const tod=new Set([...svg().querySelectorAll('g[data-v="s"] path.bhm.tod')].map(p=>p.getAttribute("d")));
+      out.sideLit=tod.size>0&&[...svg().querySelectorAll('g[data-v="s"] path.bhm')].every(p=>p.classList.contains("rdy")||p.classList.contains("tod"));
+      bhSide=null; render();
       return out; })()`);
     t.ok("body: no turn button, a moving hand shows how first", r.hand && r.btn, r);
     t.ok("body: a long swipe turns it, and the hand goes away", r.turned && r.seen, r);
     t.ok("body: a short move does not turn it", r.short, r);
+    t.ok("body: at rest only the front (or back) shows", r.rest && r.restK, r);
+    t.ok("body: half way it shows the side, facing the way it turns", r.sideR && r.sideL, r);
+    t.ok("body: back to the start shows the front again and stays", r.backF && r.backFSide, r);
+    t.ok("body: the side lights the day's muscles too", r.sideLit, r);
   }
   {
     /* the record moment: a heavier set than ever, once per exercise a day */
