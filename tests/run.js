@@ -35,6 +35,15 @@ function syntax() {
     ok("syntax: " + f + " (" + parts.length + " script" + (parts.length === 1 ? "" : "s") + ")", !bad, bad);
   }
 }
+/* What a phone downloads the first time (GitHub sends it gzipped). About 300 KB on
+   2026-12-23; past 400 KB something heavy got in by mistake (a picture, a video, data). */
+const GZ_MAX = 400 * 1024;
+function appSize() {
+  const raw = fs.readFileSync(SRC);
+  const gz = require("zlib").gzipSync(raw).length;
+  ok("download size stays under 400 KB (now " + Math.round(gz / 1024) + " KB)", gz <= GZ_MAX,
+    "index.html is " + Math.round(gz / 1024) + " KB gzipped: look for something heavy that was added");
+}
 /* a changed index.html needs a new APP_V, or open phones never hear of the new copy */
 function appVersion() {
   const v = s => (String(s).match(/const APP_V="([^"]+)"/) || [])[1];
@@ -51,6 +60,7 @@ function appVersion() {
   console.log("GYM tests\n");
   syntax();
   appVersion();
+  appSize();
 
   const base = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, "utf8")) : {};
   const fresh = {};
