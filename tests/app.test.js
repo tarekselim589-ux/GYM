@@ -222,6 +222,46 @@ module.exports = async (a, t) => {
     t.ok("carbs: past days keep their weekday", r.past, r);
   }
 
+  /* ---------- 9. the account log does not grow without end ----------
+     One account document holds at most 1 MiB. The food log keeps 60 days item by
+     item; older days stay as their totals only (store.eatSum). */
+  {
+    const r = await a.T(`(()=>{ mk(); const out={};
+      const day=i=>iso(new Date(Date.UTC(2026,0,1)+i*864e5+12*36e5));
+      const rows=i=>[{n:"a",k:400+i,p:30,f:10,b:50},{n:"b",k:200,p:12.5,f:5,b:20}];
+      store.eatLog=[]; for(let i=0;i<70;i++) store.eatLog.push({d:day(i),start:1,end:2,rows:rows(i)});
+      store.eatSum={"2025-06-01":[2000,150,60,200]};
+      eatTrim();
+      out.cap=store.eatLog.length===60&&store.eatLog[0].d===day(10);
+      const s=store.eatSum[day(0)], s9=store.eatSum[day(9)];
+      out.totals=!!s&&s[0]===600&&s[1]===42.5&&s[2]===15&&s[3]===70&&!!s9&&s9[0]===609&&!store.eatSum[day(10)];
+      out.oldKept=JSON.stringify(store.eatSum["2025-06-01"])==="[2000,150,60,200]";
+      out.safety=("e/"+day(0)) in logKeys(store);          /* old totals count when two copies are compared */
+      /* closing a real food day keeps the cap too */
+      store.eatNow={start:Date.now(),rows:[{n:"c",k:300,p:20,f:8,b:30}]};
+      API.fdClose(); out.close=store.eatLog.length===60&&!!store.eatSum[day(10)];
+      /* and opening the log trims an old long one */
+      for(let i=0;i<15;i++) store.eatLog.unshift({d:day(-20-i),start:1,end:2,rows:rows(0)});
+      normalize(); out.open=store.eatLog.length===60;
+      return out; })()`);
+    t.ok("food log: 60 days kept item by item", r.cap, r);
+    t.ok("food log: older days keep their totals", r.totals, r);
+    t.ok("food log: totals from before are never touched", r.oldKept, r);
+    t.ok("food log: old totals count when two copies are compared", r.safety, r);
+    t.ok("food log: closing a day keeps the 60-day cap", r.close, r);
+    t.ok("food log: opening an old long log trims it", r.open, r);
+  }
+  {
+    const r = await a.T(`(()=>{ mk(); const keep=Store.cloud; Store.cloud=true; const out={};
+      sizeAt=store.ts; sizeB=Math.round(DOC_MAX*0.5); out.calm=sizeBanner()==="";
+      sizeAt=store.ts; sizeB=Math.round(DOC_MAX*0.85); out.warn=sizeBanner().includes("85%");
+      sizeAt=null; out.real=dataBytes()>1000&&dataBytes()<DOC_MAX;
+      Store.cloud=keep; return out; })()`);
+    t.ok("account size: no warning at 50%", r.calm, r);
+    t.ok("account size: a warning on Home at 80% and over", r.warn, r);
+    t.ok("account size: measured from the real log", r.real, r);
+  }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };
