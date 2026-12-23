@@ -351,28 +351,35 @@ module.exports = async (a, t) => {
       bhAnim=0; render();
       const s1=bhSide; P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",120); P("pointerup",120);
       out.short=bhSide===s1;
-      /* half way it is a person from the side, not a thin card: right one way, mirrored the other way */
+      /* only front and back: half way it flips straight to the other side, never a side view */
       bhAnim=0; bhSide="front"; render();
       const svg=()=>document.querySelector(".bhstage svg[role=img]"), vis=()=>[...svg().querySelectorAll("g[data-v]")].filter(g=>g.style.display!=="none").map(g=>g.getAttribute("data-v")).join();
-      out.rest=vis()==="f";
-      P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",120); P("pointermove",200);
-      const sg=svg().querySelector('g[data-v="s"]');
-      out.sideR=vis()==="s"&&!sg.getAttribute("transform")&&sg.querySelectorAll("path.bhm").length>15;
-      P("pointermove",0); out.sideL=vis()==="s"&&/scale\\(-1/.test(sg.getAttribute("transform")||"");
+      out.rest=vis()==="f"; out.noSide=!svg().querySelector('g[data-v="s"]')&&svg().querySelectorAll("g[data-v]").length===2;
+      P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",115); P("pointermove",130);
+      out.early=vis()==="f"&&/scaleX\\(0\\.[0-9]/.test(svg().style.transform);
+      P("pointermove",160); out.flipMid=vis()==="k";
       P("pointermove",100); out.backF=vis()==="f"; P("pointerup",100); out.backFSide=bhSide==="front";
+      bhAnim=0; render();
+      P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",85); P("pointermove",40);
+      out.left=vis()==="k"; P("pointerup",40); out.leftSide=bhSide==="back";
       bhAnim=0; bhSide="back"; render(); out.restK=vis()==="k";
-      /* the side lights the same muscles as the day */
-      const tod=new Set([...svg().querySelectorAll('g[data-v="s"] path.bhm.tod')].map(p=>p.getAttribute("d")));
-      out.sideLit=tod.size>0&&[...svg().querySelectorAll('g[data-v="s"] path.bhm')].every(p=>p.classList.contains("rdy")||p.classList.contains("tod"));
-      bhSide=null; render();
+      /* sculpted, and the day's muscles glow on top */
+      bhSide="front"; render();
+      const g=svg().querySelector('g[data-v="f"]');
+      out.sculpt=!!g.querySelector('g[filter] path.bhm')&&!!svg().querySelector("filter feDiffuseLighting");
+      const nt=g.querySelectorAll("path.bhm.tod").length;
+      out.glow=nt>0&&g.querySelectorAll(".bhgl path").length===nt;
+      const k0=store.program[0].ex[0].m; bhMoved=0; API.bhPick(k0);
+      out.pick=!!document.querySelector('.bhstage g[data-v="f"] path[stroke="#FFFFFF"]')&&!!document.querySelector(".bhpan");
+      bhMoved=0; API.bhPick(k0); bhSide=null; render();
       return out; })()`);
     t.ok("body: no turn button, a moving hand shows how first", r.hand && r.btn, r);
     t.ok("body: a long swipe turns it, and the hand goes away", r.turned && r.seen, r);
     t.ok("body: a short move does not turn it", r.short, r);
-    t.ok("body: at rest only the front (or back) shows", r.rest && r.restK, r);
-    t.ok("body: half way it shows the side, facing the way it turns", r.sideR && r.sideL, r);
+    t.ok("body: at rest only the front (or back) shows, and there is no side view", r.rest && r.restK && r.noSide, r);
+    t.ok("body: half way it flips straight to the back, either way", r.early && r.flipMid && r.left && r.leftSide, r);
     t.ok("body: back to the start shows the front again and stays", r.backF && r.backFSide, r);
-    t.ok("body: the side lights the day's muscles too", r.sideLit, r);
+    t.ok("body: sculpted, the day's muscles glow, a picked muscle is outlined", r.sculpt && r.glow && r.pick, r);
   }
   {
     /* the record moment: a heavier set than ever, once per exercise a day */
