@@ -363,12 +363,12 @@ module.exports = async (a, t) => {
       P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",85); P("pointermove",40);
       out.left=vis()==="k"; P("pointerup",40); out.leftSide=bhSide==="back";
       bhAnim=0; bhSide="back"; render(); out.restK=vis()==="k";
-      /* sculpted, and the day's muscles glow on top */
+      /* the dark drawing (no sculpture), the day's muscles lit and glowing */
       bhSide="front"; render();
       const g=svg().querySelector('g[data-v="f"]');
-      out.sculpt=!!g.querySelector('g[filter] path.bhm')&&!!svg().querySelector("filter feDiffuseLighting");
+      out.sculpt=!svg().querySelector("feDiffuseLighting")&&!g.querySelector("g[filter]")&&getComputedStyle(g.querySelector("path.bhm.tod")).animationName==="g4glow";
       const nt=g.querySelectorAll("path.bhm.tod").length;
-      out.glow=nt>0&&g.querySelectorAll(".bhgl path").length===nt;
+      out.glow=nt>0&&!g.querySelector(".bhgl");
       const k0=store.program[0].ex[0].m; bhMoved=0; API.bhPick(k0);
       out.pick=!!document.querySelector('.bhstage g[data-v="f"] path[stroke="#FFFFFF"]')&&!!document.querySelector(".bhpan");
       bhMoved=0; API.bhPick(k0); bhSide=null; render();
@@ -379,7 +379,7 @@ module.exports = async (a, t) => {
     t.ok("body: at rest only the front (or back) shows, and there is no side view", r.rest && r.restK && r.noSide, r);
     t.ok("body: half way it flips straight to the back, either way", r.early && r.flipMid && r.left && r.leftSide, r);
     t.ok("body: back to the start shows the front again and stays", r.backF && r.backFSide, r);
-    t.ok("body: sculpted, the day's muscles glow, a picked muscle is outlined", r.sculpt && r.glow && r.pick, r);
+    t.ok("body: the dark drawing, the day's muscles glow, a picked muscle is outlined", r.sculpt && r.glow && r.pick, r);
   }
   {
     /* the record moment: a heavier set than ever, once per exercise a day */

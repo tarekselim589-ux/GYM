@@ -1817,9 +1817,9 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4.nlk .bhfloor{position:absolute;left:50%;bottom:30px;width:230px;height:46px;transform:translateX(-50%);border-radius:50%;
     background:radial-gradient(closest-side,rgba(76,220,214,.4),rgba(76,220,214,.08) 60%,transparent)}
   #g4.nlk .bhm{cursor:pointer}
-  #g4.nlk .bhgl{mix-blend-mode:screen;opacity:.55;animation:g4glow 2.4s ease-in-out infinite}
+  #g4.nlk .bhm.tod{animation:g4glow 2.4s ease-in-out infinite}
   #g4.nlk .bhm.rec{filter:drop-shadow(0 0 5px rgba(247,169,59,.55))}
-  @keyframes g4glow{0%,100%{opacity:.35}50%{opacity:.75}}
+  @keyframes g4glow{0%,100%{filter:drop-shadow(0 0 3px rgba(76,220,214,.55))}50%{filter:drop-shadow(0 0 11px rgba(76,220,214,1))}}
   #g4.nlk .bhflipx{position:absolute;top:10px;inset-inline-end:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;
     width:56px;padding:10px 0;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
     color:var(--aqua);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -1861,7 +1861,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4.nlk .bhrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14.5px;margin-top:6px}
   #g4.nlk .bhall{margin-top:10px;background:none;border:none;color:var(--aqua);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:6px 0}
   @media (prefers-reduced-motion: reduce){
-    #g4.nlk .bhgl,#g4.nlk .bh .go,#g4.nlk .ringb,#g4.nlk .bhstage.spin svg[role=img]{animation:none}
+    #g4.nlk .bhm.tod,#g4.nlk .bh .go,#g4.nlk .ringb,#g4.nlk .bhstage.spin svg[role=img]{animation:none}
   }
   #g4.nlk .bhstage{touch-action:pan-y;user-select:none;-webkit-user-select:none}
   #g4.nlk .bhstage.spl svg[role=img]{animation-name:g4spinl}
@@ -1928,7 +1928,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.23-5";
+const APP_V="2026.12.23-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5424,7 +5424,7 @@ const nlIco=(k,c,sz)=>'<svg width="'+(sz||22)+'" height="'+(sz||22)+'" viewBox="
 /* ---------- the body as the hero of home ----------
    tod: trained today or on today's plan · rec: trained in the last two days, still recovering · rdy: ready */
 let bhSel=null, bhSide=null, bhSpin=0, bhDrag=null, bhMoved=0;
-const BH_GR={tod:["#C6FFFB","#16B3AA"],rec:["#FFD995","#C47A22"],rdy:["#9DB6DA","#6482B0"]};
+const BH_GR={tod:["#B4FFFA","#14B2AA"],rec:["#FFD995","#C47A22"],rdy:["#2C4756","#1A2D39"]};
 function bhLast(){
   const last={};
   (store.program||[]).forEach(p=>(((store.days||{})[p.id]||{}).sessions||[]).forEach(s=>{
@@ -5445,10 +5445,12 @@ function bhState(tp){
   });
   return S;
 }
-/* one muscle on the body, lit or resting; the stroke in its own colour closes the gaps a little */
+/* one muscle on the body: lit, picked, or resting */
 function bhMus(k,d,S,id){
-  const c=S[k].c, f='url(#'+id+c+')';
-  return '<path class="bhm '+c+(bhSel===k?' on':'')+'" onclick="GYM4.bhPick(\''+k+'\')" d="'+d+'" fill="'+f+'" stroke="'+f+'" stroke-width="3" stroke-linejoin="round"/>';
+  const c=S[k].c, on=bhSel===k;
+  return '<path class="bhm '+c+(on?' on':'')+'" onclick="GYM4.bhPick(\''+k+'\')" d="'+d+'" fill="url(#'+id+c+')"'+
+    ' stroke="'+(on?"#FFFFFF":"rgba(4,12,16,.7)")+'" stroke-width="'+(on?"2.6":".8")+'" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+    (c!=="rdy"?'<path d="'+d+'" fill="url(#'+id+'shine)" pointer-events="none"/>':'');
 }
 /* front or back at an angle: 0 front, 180 back; a little narrower half way, so it reads as a turn */
 function bhPose(svg,a){
@@ -5469,42 +5471,29 @@ function bhRun(svg,from,to,done){
   };
   requestAnimationFrame(step);
 }
-/* the body as a sculpture in the mannequin's blue: every part lit from the top left, soft grooves between them */
 function bhFig(side,w,S){
   const front=side==="front", id="bh"+(front?"f":"k");
-  const gr=(n,c)=>'<linearGradient id="'+id+n+'" x1=".1" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient>';
   let h='<svg viewBox="0 0 724 1448" width="'+w+'" height="'+(w*2)+'" role="img" aria-label="'+
     tr(front?"Your body, front":"Your body, back",front?"جسمك من قدام":"جسمك من ورا")+'"><defs>';
-  Object.keys(BH_GR).forEach(c=>h+=gr(c,BH_GR[c]));
-  h+=gr("skin",["#97AFD3","#5F7DA9"])+
-    '<filter id="'+id+'sc" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">'+
-      '<feGaussianBlur in="SourceAlpha" stdDeviation="9" result="h"/>'+
-      '<feDiffuseLighting in="h" surfaceScale="7" diffuseConstant="1.2" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>'+
-      '<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.1" k2="0" k3="0" k4="0" result="c"/>'+
-      '<feSpecularLighting in="h" surfaceScale="7" specularConstant=".35" specularExponent="11" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>'+
-      '<feComposite in="c" in2="s" operator="arithmetic" k2="1" k3=".55" result="cs"/>'+
-      '<feComposite in="cs" in2="SourceAlpha" operator="in"/></filter>'+
-    '<filter id="'+id+'gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter></defs>';
+  Object.keys(BH_GR).forEach(c=>{
+    h+='<linearGradient id="'+id+c+'" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="'+BH_GR[c][0]+'"/><stop offset="1" stop-color="'+BH_GR[c][1]+'"/></linearGradient>';
+  });
+  h+='<linearGradient id="'+id+'skin" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#1E3440"/><stop offset="1" stop-color="#101E27"/></linearGradient>'+
+    '<linearGradient id="'+id+'body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18303C"/><stop offset="1" stop-color="#0C1820"/></linearGradient>'+
+    '<linearGradient id="'+id+'shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
   /* front and back are both here; one shows at a time (the back is drawn 724 to the right, so it moves back) */
   ["front","back"].forEach(v=>{
     h+='<g data-v="'+(v==="front"?"f":"k")+'"'+(v==="back"?' transform="translate(-724 0)"':'')+(v===side?'':' style="display:none"')+'>'+
-      '<path d="'+BODYMAP.outline[v==="front"?0:1]+'" fill="#4C6894"/>';
-    let parts='', glow='', top='';
+      '<path d="'+BODYMAP.outline[v==="front"?0:1]+'" fill="url(#'+id+'body)" stroke="rgba(120,210,225,.22)" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
+    let top='';
     BODYMAP[v].forEach(part=>{
       const k=MZ_OF[part[0]];
       part[1].forEach(d=>{
-        if(k){
-          parts+=bhMus(k,d,S,id);
-          if(S[k].c==="tod") glow+='<path d="'+d+'"/>';
-          if(bhSel===k) top+='<path d="'+d+'" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>';
-        }else{
-          const f=part[0]==="hair"?"#6C88B3":"url(#"+id+"skin)";
-          parts+='<path d="'+d+'" fill="'+f+'" stroke="'+f+'" stroke-width="3" stroke-linejoin="round"/>';
-        }
+        if(k){ const p=bhMus(k,d,S,id); if(bhSel===k) top+=p; else h+=p; }
+        else h+='<path d="'+d+'" fill="'+(part[0]==="hair"?"#081218":"url(#"+id+"skin)")+'" stroke="rgba(4,12,16,.6)" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
       });
     });
-    h+='<g filter="url(#'+id+'sc)">'+parts+'</g>'+
-      (glow?'<g class="bhgl" filter="url(#'+id+'gl)" fill="#4CDCD6" pointer-events="none">'+glow+'</g>':'')+top+'</g>';
+    h+=top+'</g>';
   });
   return h+'</svg>';
 }
