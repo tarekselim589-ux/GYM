@@ -414,6 +414,38 @@ module.exports = async (a, t) => {
     t.ok("new look: home with a 2-year log draws in under 400 ms (" + r.ms + " ms)", r.ms < 400, r);
   }
 
+  {
+    /* complete my day with picks: the meals are his picks only, a pick can come back in
+       several meals, and what they cannot reach is a card of its own from his usual foods */
+    const r = await a.T(`(()=>{ mk(); const out={};
+      store.diet=Object.assign(store.diet||{},{k:3000,p:180,f:80,b:400});
+      /* by name: the ids differ from one account to another */
+      const ID=n=>foodsAll().find(x=>x&&x.n===n).id, RICE=ID("رز أبيض"), CH=ID("صدور فراخ"), BAN=ID("موزة");
+      const N=id=>foodById(id), row=(id,q)=>{ const x=N(id), m=x.u==="pc"?q:q/100; return {n:x.n,u:x.u,q:q,k:x.k*m,p:x.p*m,f:x.f*m,b:x.b*m}; };
+      /* his usual foods: eaten on a few days */
+      store.eatLog=[0,1,2].map(i=>({start:Date.now()-(i+2)*864e5,end:Date.now()-(i+2)*864e5+36e5,rows:[row(ID("بطاطس مسلوقة أو مشوية"),200),row(ID("تونة مصفاة"),150),row(ID("تفاحة"),1),row(ID("مكرونة"),250)]}));
+      store.eatNow={start:Date.now(),rows:[]};
+      const go=ids=>{ fillOut=[]; fillCnt=0; fillMl=null; fillPick={day:gymIso(),ids:ids}; return fillPlan(); };
+      const PK=[RICE,CH,BAN]; let P=go(PK); const its=P.M.ms.flatMap(m=>m.items);
+      out.onlyPicks=its.length>0&&its.every(i=>PK.includes(i.v.id)&&i.v.own===true);
+      out.repeat=P.M.ms.filter(m=>m.items.some(i=>i.v.id===RICE)).length>=3;
+      out.allUsed=PK.every(id=>its.some(i=>i.v.id===id));
+      out.main100=its.filter(i=>i.v.id===CH).every(i=>i.q>=100);
+      out.close=P.M.ok&&!P.top;
+      /* one banana cannot make a day: the meals stay bananas, the rest is apart */
+      P=go([BAN]); const b=P.M.ms.flatMap(m=>m.items);
+      out.topApart=b.every(i=>i.v.id===BAN)&&!!P.top&&P.top.ms.length>0&&P.top.ms.every(m=>m.items.every(i=>i.v.id!==BAN));
+      out.topCloser=!!P.top&&fillE(P.top.total,P.G)<fillE(P.M.total,P.G);
+      fillShow(); const sh=document.querySelector(".fillsh");
+      out.card=!!sh&&!!sh.querySelector(".filltop")&&!sh.querySelector(".mplw.x")&&/اللي اخترته بيوصلك|What you picked brings you/.test(sh.textContent);
+      closeAll(); fillPick={day:"",ids:[]}; return out; })()`);
+    t.ok("complete my day: with picks, the meals are made of the picks only", r.onlyPicks, r);
+    t.ok("complete my day: a pick can come back in more than two meals", r.repeat, r);
+    t.ok("complete my day: every pick is used, and chicken is never under 100 g", r.allUsed && r.main100, r);
+    t.ok("complete my day: picks that reach the target need no extra card", r.close, r);
+    t.ok("complete my day: what picks cannot reach is a card of its own, from other foods", r.topApart && r.topCloser && r.card, r);
+  }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };
