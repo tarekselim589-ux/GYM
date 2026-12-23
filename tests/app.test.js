@@ -1,0 +1,227 @@
+/* The app's tests. Each one runs inside the test copy (see browser.js) through
+   T(code), which runs code in the app's own scope.
+   t.ok(name, passed, detail)  checks one thing.
+   t.same(name, value)         compares with tests/baseline.json: a change there is
+                               only fine when it was meant (then: node tests/run.js --update). */
+const fs = require("fs"), path = require("path");
+
+/* A clean test log, like a new subscriber who already went through the first questions. */
+const MK = `window.mk=(o)=>{ o=o||{};
+  ACC=Object.assign({mode:"user",uid:"t",name:"Test",free:true},o.acc||{});
+  Store.readonly=false; store={}; normalize();
+  store.lang=o.lang||"ar"; LANG=store.lang; delete store.askLang;
+  store.rsN=1; store.dietSet=1; store.ds2=1; store.gdSeen=1;
+  store.diet=Object.assign(seedDiet(),{goal:"hold",est:{sex:"m",age:30}});
+  store.mig=Object.assign(store.mig||{},{tw1:1,s3:1});
+  store.wiz={a:{}};                       /* already went through «make me a program» */
+  document.querySelectorAll("#g4diet,#g4wiz,#g4lang,.fsheet,.sheet").forEach(x=>x.remove());
+  home=true; editing=false; pastDate=null; confirmId=null; openId=null; day=store.program[0].id;
+  render(); return true; };
+/* a session with numbers in it: dayIndex, date, [[weight,reps],...] for the first exercise */
+window.addSess=(di,date,sets)=>{ const p=store.program[di], e=p.ex[0], L=logs(p.id);
+  L.sessions=L.sessions.filter(s=>s.date!==date);
+  L.sessions.push({date:date,ex:{[e.id]:sets.map(x=>[String(x[0]),String(x[1]),""])}});
+  L.sessions.sort((a,b)=>a.date<b.date?-1:1); return e.id; };
+window.isoAgo=n=>iso(new Date(gymNow().getTime()-n*864e5));
+true;`;
+
+module.exports = async (a, t) => {
+  await a.open();
+  await a.T(MK);
+  await a.errors();
+  t.ok("the test subscriber starts with nothing open over the screen",
+    await a.T('mk(); !syHands()&&!wzNeed()&&!$("g4wiz")&&!$("g4diet")&&!$("g4lang")'));
+
+  /* ---------- 1. every button points at something that exists ---------- */
+  {
+    const html = fs.readFileSync(a.src || path.join(__dirname, "..", "index.html"), "utf8");
+    const used = [...new Set([...html.matchAll(/GYM4\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]))];
+    const have = await a.ev("Object.keys(GYM4)");
+    const missing = used.filter(n => !have.includes(n));
+    t.ok("every GYM4.x the page calls exists (" + used.length + ")", !missing.length, missing);
+  }
+
+  /* ---------- 2. every screen opens without an error ---------- */
+  const screens = [
+    ["home", "API.home()"],
+    ["a training day", "API.go(store.program[0].id)"],
+    ["edit a day", "API.go(store.program[0].id); editing=false; API.toggleEdit()"],
+    ["an open exercise in edit", "API.go(store.program[0].id); editing=true; render(); API.editOne(store.program[0].ex[0].id)"],
+    ["food", "editing=false; API.go('fd')"],
+    ["plan", "API.go('pl')"],
+    ["stats", "API.go('st')"],
+    ["body", "API.go('bd')"],
+    ["supplements", "API.go('sp')"],
+    ["settings", "API.settings()"],
+    ["app guide", "API.guide()"],
+    ["training days page", "API.home(); API.daysOpen()"],
+    ["new training day", "API.dayNew()"],
+    ["exercise library", "API.go(store.program[0].id); editing=true; render(); API.libOpen()"],
+  ];
+  for (const [who, setup] of [["subscriber (Arabic)", "mk()"], ["owner (English)", 'mk({acc:{mode:"owner"},lang:"en"})']]) {
+    for (const [name, code] of screens) {
+      let err = null;
+      try { await a.T(setup + "; closeAll(); " + code + "; true"); await a.sleep(60); } catch (e) { err = e.message; }
+      const errs = await a.errors();
+      const shown = await a.T('($("g4main").innerText||"").trim().length>0||!!document.querySelector(".fsheet,.sheet")');
+      t.ok(who + ": " + name + " opens", !err && !errs.length && shown, err || errs);
+    }
+  }
+  await a.T("closeAll(); mk()");
+
+  /* ---------- 3. the numbers the owner chose (change only on purpose) ---------- */
+  t.ok("calorie floor: 1500 men, 1200 women and unknown",
+    await a.T('kFloor("m")===1500&&kFloor("f")===1200&&kFloor(undefined)===1200'));
+  t.ok("protein: 2.0 gain and hold, 2.2 lose and recomp",
+    await a.T('ppkDef("gain")===2.0&&ppkDef("hold")===2.0&&ppkDef("lose")===2.2&&ppkDef("recomp")===2.2'));
+  /* each level: its pace, then a gentler one if the first leaves too few carbs */
+  t.ok("gain pace by experience: 0.25 / 0.175 / 0.1",
+    await a.T('GAINR.b[0]===0.25&&GAINR.i[0]===0.175&&GAINR.a[0]===0.1'));
+
+  /* ---------- 4. the calculations, against the baseline ---------- */
+  t.same("next-weight suggestions (6000 cases)", await a.T(`(()=>{ let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const ranges=["8-12","6-10","10-15","12-15","5-8"], Ls=[null,{step:2},{step:2.5},{step:5},{step:10}], res=[];
+    for(let i=0;i<6000;i++){
+      const r=ranges[i%5], L=Ls[Math.floor(rnd()*5)], n=3+Math.floor(rnd()*3), base=10+Math.floor(rnd()*30)*2;
+      const sets=[]; let w=base; for(let k=0;k<n;k++){ if(rnd()<0.5) w+=2*(1+Math.floor(rnd()*2)); sets.push([String(w),String(4+Math.floor(rnd()*14)),""]); }
+      const o=nextLadder(sets,r,n,L,rnd()<0.2);
+      res.push(o?o.mode+"|"+o.items.map(x=>x.w+"x"+x.r).join(","):"null");
+    }
+    return res; })()`));
+
+  const calc = await a.T(`(()=>{ const out=[], low=[]; const keep=JSON.stringify(store.diet);
+    store.diet={};
+    for(const sex of ["m","f"]) for(const age of [17,25,40,60]) for(const w of [50,75,110]) for(const h of [158,175,190])
+    for(const act of DACT.map(x=>x[0])) for(const goal of ["lose","hold","gain","recomp"]) for(const lvl of (goal==="gain"?["b","i","a"]:[""])){
+      Object.assign(DS,{sex:sex,age:age,w:w,h:h,act:act,goal:goal,lvl:lvl});
+      const c=dsCalc();
+      out.push([sex,age,w,h,act,goal,lvl,c.k,c.p,c.f,c.b,c.rate].join("|"));
+      if(c.k<kFloor(sex)&&c.ok!==false) low.push(out[out.length-1]);
+    }
+    store.diet=JSON.parse(keep); return {out:out,low:low}; })()`);
+  t.same("calories and macros from the first questions (" + calc.out.length + " people)", calc.out);
+  t.ok("no calorie target under the floor", !calc.low.length, calc.low.slice(0, 5));
+
+  t.same("rest time for exercises added by hand", await a.T(
+    '["Flat Bench Press","Barbell Squat","Romanian Deadlift","Lat Pulldown","Seated Cable Row","Leg Extension","Lateral Raise","Cable Curl","Triceps Pushdown","Hip Thrust","My own exercise"].map(n=>n+"="+restFor(n))'));
+
+  /* ---------- 5. saved numbers are never lost ---------- */
+  {
+    const r = await a.T(`(()=>{ mk(); const d=store.program[0].id, e=store.program[0].ex[0].id;
+      const base=jcp(store);
+      base.days[d]={sessions:[{date:"2026-12-01",ex:{[e]:[["50","10",""],["","",""],["","",""]]}}]};
+      base.weights=[{d:"2026-12-01",v:80}];
+      const here=jcp(base), there=jcp(base);
+      here.days[d].sessions[0].ex[e][1]=["55","8",""];        /* this phone typed set 2 */
+      there.days[d].sessions[0].ex[e][2]=["60","6",""];       /* the other phone typed set 3 */
+      here.days[d].sessions.push({date:"2026-12-02",ex:{[e]:[["50","9",""]]}});
+      there.days[d].sessions.push({date:"2026-12-03",ex:{[e]:[["52","9",""]]}});
+      here.weights.push({d:"2026-12-02",v:79.5}); there.weights.push({d:"2026-12-03",v:79.2});
+      const m=merge3(base,here,there), S=m.days[d].sessions, s1=S.find(s=>s.date==="2026-12-01");
+      return {sets:s1.ex[e].map(x=>x[0]+"x"+x[1]), dates:S.map(s=>s.date), w:m.weights.map(x=>x.d)}; })()`);
+    t.ok("two phones: the sets typed on each are both kept", JSON.stringify(r.sets) === '["50x10","55x8","60x6"]', r.sets);
+    t.ok("two phones: workouts of both are kept", r.dates.join() === "2026-12-01,2026-12-02,2026-12-03", r.dates);
+    t.ok("two phones: weigh-ins of both are kept", r.w.join() === "2026-12-01,2026-12-02,2026-12-03", r.w);
+  }
+  {
+    const r = await a.T(`(()=>{ mk(); const d=store.program[0].id, e=store.program[0].ex[0].id, e2=store.program[0].ex[1].id;
+      const own=jcp(store);                                    /* an old copy on this phone */
+      own.days[d]={sessions:[{date:"2026-11-29",ex:{[e]:[["40","12",""]]}},{date:"2026-12-05",ex:{[e]:[["99","1",""]],[e2]:[["20","15",""]]}}]};
+      store.days[d]={sessions:[{date:"2026-12-05",ex:{[e]:[["45","10",""]]}}]};   /* the account's newer copy */
+      const n=addLogs(own), S=store.days[d].sessions, s5=S.find(s=>s.date==="2026-12-05");
+      return {n:n, dates:S.map(s=>s.date), kept:s5.ex[e][0][0], added:(s5.ex[e2]||[[""]])[0][0]}; })()`);
+    t.ok("old copy: its own workout days are added", r.dates.join() === "2026-11-29,2026-12-05", r);
+    t.ok("old copy: it never writes over a set the newer copy has", r.kept === "45", r);
+    t.ok("old copy: a set only it has comes along", r.added === "20", r);
+  }
+  /* The phone meets the account copy for the first time (no common start known).
+     here: what the phone holds; ago: how old its save date is, in days */
+  const meet = (ago) => a.T(`(async()=>{ mk(); const d=store.program[0].id, e=store.program[0].ex[0].id;
+      const keepW=Store.write; Store.write=async()=>true;
+      const acct=jcp(store); acct.days[d]={sessions:[{date:"2026-12-09",ex:{[e]:[["70","8",""]]}}]}; acct.ts=Date.now()-864e5;
+      store.days[d]={sessions:[{date:"2026-11-28",ex:{[e]:[["60","8",""]]}}]}; store.ts=Date.now()-${ago}*864e5;
+      SY.raw=null; SY.ts=0; SY.sent=[]; SY.ask=null; SY.wait=false;
+      /* nothing open and nothing being typed in, or the app rightly waits */
+      closeAll(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+      let res; try{ res=await syGot({s:JSON.stringify(acct)}); await safeQ; } finally{ Store.write=keepW; }
+      const safe=(await safeGet()).map(x=>typeof x.s==="string"?x.s:JSON.stringify(x)).join(" ");
+      return {res:res, dates:store.days[d].sessions.map(s=>s.date), safe:safe.includes("2026-11-28")}; })()`);
+  {
+    const r = await meet(0);            /* the 29 Nov case: an old copy with a fresh save date */
+    t.ok("old copy with a new date meets the account: both sides' workouts stay (29 Nov case)",
+      r.res === "both" && r.dates.join() === "2026-11-28,2026-12-09", r);
+  }
+  {
+    const r = await meet(30);           /* the account is newer: it is taken, the phone's copy is put aside */
+    t.ok("account newer than the phone: the account's workouts are taken", r.res === "theirs" && r.dates.includes("2026-12-09"), r);
+    t.ok("account newer than the phone: the phone's copy is kept in its safety copies", r.safe, r);
+  }
+  {
+    const r = await a.T(`(()=>{ mk(); addSess(0,"2026-12-01",[[50,10],[55,8],[60,6]]); addSess(1,"2026-12-02",[[100,5]]);
+      store.program[0].label="دفع «تقيل»"; store.weights=[{d:"2026-12-01",v:81.4}];
+      store.eatLog=[{d:"2026-12-01",rows:[{n:"فول",k:250,p:15,f:8,b:30}]}];
+      const before=JSON.stringify(store); cleanStore(); const a1=JSON.stringify(store);
+      normalize(); const a2=JSON.stringify(store); normalize(); const a3=JSON.stringify(store);
+      return {clean:before===a1, norm:a2===a3}; })()`);
+    t.ok("cleaning a normal log changes nothing", r.clean);
+    t.ok("opening a log twice gives the same log", r.norm);
+  }
+
+  /* ---------- 6. coach-made program: the subscriber still sets his own numbers ---------- */
+  {
+    const r = await a.T(`(()=>{ mk(); store.wzBy="c"; const p=store.program[0], e=p.ex[0];
+      const h=editView(e,0,p.ex.length,""); eAdv.delete(e.id);
+      store.wzBy=undefined; delete store.wzBy; const own=editView(e,0,p.ex.length,"");
+      return {lk:coLock(), sets:h.includes("GYM4.set(0,'s'"), rest:h.includes("GYM4.rtSet(0"), rungs:h.includes("'rungs'"),
+        rungsFirst:h.indexOf("'rungs'")<h.indexOf("GYM4.advTog"), muscle:h.includes("GYM4.set(0,'m'"), ownMuscle:own.includes("GYM4.set(0,'m'")}; })()`);
+    t.ok("coach program: sets, reps and rest can be changed", r.sets && r.rest, r);
+    t.ok("coach program: plate numbers show without «Advanced»", r.rungs && r.rungsFirst, r);
+    t.ok("coach program: muscle stays with the coach; own program shows it", !r.muscle && r.ownMuscle, r);
+  }
+
+  /* ---------- 7. training days: weekday, or in order ---------- */
+  {
+    const r = await a.T(`(()=>{ mk(); const P=store.program, out={};
+      const w=gymNow().getDay(), byWd=(P.find(x=>x.wd===w)||{}).id||null;
+      out.weekday=todayDayId()===byWd;
+      addSess(0,isoAgo(1),[[50,10]]);
+      store.dOrd=1;
+      out.next=todayDayId()===P[1].id; out.name=dayName(P[1])==="يوم 2";
+      out.hero=homeView().includes("اللي عليه الدور");
+      addSess(P.length-1,isoAgo(0),[[30,10]]);
+      out.today=todayDayId()===P[P.length-1].id;
+      logs(P[P.length-1].id).sessions=[]; addSess(P.length-1,isoAgo(1),[[30,10]]); logs(P[0].id).sessions=[]; addSess(0,isoAgo(2),[[50,10]]);
+      out.wrap=todayDayId()===P[0].id;
+      const id1=P[1].id; API.daysMove(1,-1); out.moved=store.program[0].id===id1&&dayName(store.program[0])==="يوم 1";
+      out.pageOrd=daysBody().includes("GYM4.daysMove"); delete store.dOrd; out.pageWd=daysBody().includes("GYM4.daysSet(0,'wd'");
+      out.back=dayName(store.program[0])!=="يوم 1";
+      closeAll(); return out; })()`);
+    t.ok("by weekday: Home opens the day of today's weekday", r.weekday, r);
+    t.ok("in order: the day after the last one trained is next", r.next && r.name && r.hero, r);
+    t.ok("in order: a day started today stays today's day", r.today, r);
+    t.ok("in order: after the last day it goes back to Day 1", r.wrap, r);
+    t.ok("in order: ▲▼ changes the order and the numbers follow", r.moved, r);
+    t.ok("days page: arrows in order, weekdays otherwise; back to weekday names", r.pageOrd && r.pageWd && r.back, r);
+  }
+
+  /* ---------- 8. carb cycling follows the real training day ---------- */
+  {
+    const r = await a.T(`(()=>{ mk(); const w=foodDay().getDay(), D=[0,0,0,0,0,0,0]; D[(w+1)%7]=1; D[(w+3)%7]=1;
+      store.diet.shift=50; store.diet.days=D; delete store.hiD;
+      const out={}; out.light=isHeavy()===false;
+      const bLight=dietOf().b;
+      addSess(0,iso(foodDay()),[[50,10]]);
+      out.trained=isHeavy()===true&&hiToday().w==="t"&&dietOf().b>bLight;
+      API.hiTog(); out.flip=isHeavy()===false;
+      API.hiTog(); out.back=isHeavy()===true&&!(iso(foodDay()) in (store.hiD||{}));
+      const past=new Date(foodDay().getTime()-7*864e5); out.past=isHeavy(past)===!!D[past.getDay()];
+      return out; })()`);
+    t.ok("carbs: a weekday with no training is light", r.light, r);
+    t.ok("carbs: a day with a logged set turns heavy", r.trained, r);
+    t.ok("carbs: the tap switches today, and a second tap brings it back", r.flip && r.back, r);
+    t.ok("carbs: past days keep their weekday", r.past, r);
+  }
+
+  const left = await a.errors();
+  t.ok("no hidden errors during the tests", !left.length, left);
+};

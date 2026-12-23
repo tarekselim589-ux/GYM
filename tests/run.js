@@ -1,0 +1,93 @@
+/* GYM tests. Run from the GYM folder:
+     node tests/run.js            run everything (about a minute)
+     node tests/run.js --update   save the current results as the new baseline;
+                                  only after a change that was meant to move them
+   Exit code 0 = all passed, 1 = something failed. The pre-push hook uses it. */
+const fs = require("fs"), path = require("path"), cp = require("child_process"), crypto = require("crypto");
+const { openBrowser } = require("./browser.js");
+
+const ROOT = path.join(__dirname, ".."), BASE = path.join(__dirname, "baseline.json");
+/* GYM_SRC: run the browser tests on another copy of index.html (to check that they catch a planted bug) */
+const SRC = process.env.GYM_SRC ? path.resolve(process.env.GYM_SRC) : path.join(ROOT, "index.html");
+const UPDATE = process.argv.includes("--update");
+const results = [];
+const ok = (name, passed, detail) => {
+  results.push({ name, passed: !!passed });
+  console.log((passed ? "  PASS  " : "  FAIL  ") + name + (passed || detail === undefined ? "" : "\n          " + JSON.stringify(detail).slice(0, 400)));
+};
+
+/* ---------- quick checks, no browser ---------- */
+function syntax() {
+  const files = ["index.html", "coach.html", "admin.html", "follow.js", "sw.js"];
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(ROOT, f), "utf8");
+    const parts = f.endsWith(".js") ? [{ code: src, mod: false }]
+      : [...src.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)].map(m => ({ code: m[2], mod: /module/.test(m[1]) }));
+    let bad = null;
+    parts.forEach((p, i) => {
+      if (bad) return;
+      const tmp = path.join(require("os").tmpdir(), "gym-syntax-" + process.pid + "-" + i + (p.mod ? ".mjs" : ".js"));
+      fs.writeFileSync(tmp, p.code);
+      try { cp.execFileSync(process.execPath, ["--check", tmp], { stdio: "pipe" }); }
+      catch (e) { bad = "script " + (i + 1) + ": " + String(e.stderr || e.message).split("\n").slice(0, 5).join(" | "); }
+      fs.rmSync(tmp, { force: true });
+    });
+    ok("syntax: " + f + " (" + parts.length + " script" + (parts.length === 1 ? "" : "s") + ")", !bad, bad);
+  }
+}
+/* a changed index.html needs a new APP_V, or open phones never hear of the new copy */
+function appVersion() {
+  const v = s => (String(s).match(/const APP_V="([^"]+)"/) || [])[1];
+  const now = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  let up = null;
+  try { up = cp.execSync("git show @{u}:index.html", { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 }).toString(); } catch (e) {}
+  if (up === null) return ok("APP_V: nothing on GitHub to compare with", true);
+  ok("APP_V changes when index.html changes (" + v(up) + " -> " + v(now) + ")",
+    up.replace(/\r\n/g, "\n") === now.replace(/\r\n/g, "\n") || v(up) !== v(now), "index.html changed but APP_V is still " + v(now));
+}
+
+(async () => {
+  const t0 = Date.now();
+  console.log("GYM tests\n");
+  syntax();
+  appVersion();
+
+  const base = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, "utf8")) : {};
+  const fresh = {};
+  /* a long result is kept as its size and fingerprint, and a few lines to show what moved */
+  const same = (name, value) => {
+    const arr = Array.isArray(value) ? value : [value];
+    const rec = { n: arr.length, sha: crypto.createHash("sha256").update(JSON.stringify(arr)).digest("hex").slice(0, 16),
+      sample: arr.filter((x, i) => i % Math.max(1, Math.floor(arr.length / 40)) === 0).slice(0, 40) };
+    fresh[name] = rec;
+    if (UPDATE) return ok(name + " (baseline saved)", true);
+    const b = base[name];
+    if (!b) return ok(name + ": no baseline yet, run with --update", false);
+    let detail;
+    if (b.sha !== rec.sha) {
+      const moved = rec.sample.map((x, i) => [b.sample[i], x]).filter(p => JSON.stringify(p[0]) !== JSON.stringify(p[1])).slice(0, 3);
+      detail = { was: b.n + " results", now: rec.n + " results", examples: moved };
+    }
+    ok(name, b.sha === rec.sha, detail);
+  };
+
+  let app = null;
+  try {
+    app = await openBrowser(SRC);
+    app.src = SRC;
+    await require("./app.test.js")(app, { ok, same });
+  } catch (e) {
+    ok("the tests ran to the end", false, e.message);
+  } finally {
+    if (app) await app.close();
+  }
+
+  if (UPDATE) {
+    fs.writeFileSync(BASE, JSON.stringify(fresh, null, 1) + "\n");
+    console.log("\nbaseline saved: tests/baseline.json");
+  }
+  const bad = results.filter(r => !r.passed).length;
+  console.log("\n" + (bad ? "FAILED: " + bad + " of " + results.length : "ALL PASSED: " + results.length + " checks") +
+    " · " + Math.round((Date.now() - t0) / 1000) + "s");
+  process.exit(bad ? 1 : 0);
+})();
