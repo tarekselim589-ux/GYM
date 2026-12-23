@@ -15,7 +15,7 @@ const MK = `window.mk=(o)=>{ o=o||{};
   store.mig=Object.assign(store.mig||{},{tw1:1,s3:1});
   store.wiz={a:{}};                       /* already went through «make me a program» */
   document.querySelectorAll("#g4diet,#g4wiz,#g4lang,.fsheet,.sheet").forEach(x=>x.remove());
-  home=true; editing=false; pastDate=null; confirmId=null; openId=null; day=store.program[0].id;
+  home=true; editing=false; pastDate=null; waiting=null; confirmId=null; openId=null; day=store.program[0].id;
   render(); return true; };
 /* a session with numbers in it: dayIndex, date, [[weight,reps],...] for the first exercise */
 window.addSess=(di,date,sets)=>{ const p=store.program[di], e=p.ex[0], L=logs(p.id);
@@ -260,6 +260,80 @@ module.exports = async (a, t) => {
     t.ok("account size: no warning at 50%", r.calm, r);
     t.ok("account size: a warning on Home at 80% and over", r.warn, r);
     t.ok("account size: measured from the real log", r.real, r);
+  }
+
+  /* ---------- the new look (Settings › App look) ---------- */
+  {
+    const r = await a.T(`(()=>{ mk(); const out={};
+      localStorage.removeItem("g4look"); API.home();
+      out.onByDefault=$("g4").classList.contains("nlk")&&!!document.querySelector("#g4main .bh")&&!document.querySelector("#g4main .hero");
+      localStorage.setItem("g4look","old"); render();
+      out.old=!$("g4").classList.contains("nlk")&&!document.querySelector("#g4main .bh")&&!!document.querySelector("#g4main .hero")
+        &&!document.querySelector("#g4main .nlcard");
+      API.lookSet("new"); out.back=localStorage.getItem("g4look")===null&&!!document.querySelector("#g4main .bh");
+      /* the body lights what is trained on the day it shows, nothing else */
+      const p=store.program[0], S=bhState(p), want=new Set(p.ex.map(e=>e.m));
+      out.lit=MZ.every(k=>(S[k].c==="tod")===want.has(k));
+      out.panel=(API.bhPick(p.ex[0].m),!!document.querySelector(".bhpan"))&&(API.bhPick(p.ex[0].m),!document.querySelector(".bhpan"));
+      out.flip=(()=>{ const s0=bhSide; API.bhFlip(); return bhSide!==s0; })();
+      return out; })()`);
+    t.ok("new look: on by default", r.onByDefault, r);
+    t.ok("new look: «Classic» brings the old home back exactly", r.old, r);
+    t.ok("new look: «New» turns it on again", r.back, r);
+    t.ok("new look: the body lights only the muscles of the day", r.lit, r);
+    t.ok("new look: a muscle opens and closes its card", r.panel, r);
+    t.ok("new look: the body turns front/back", r.flip, r);
+  }
+  {
+    const r = await a.T(`(()=>{ mk(); const out={};
+      const M0=medals(); out.none=M0.length>0&&!M0.some(m=>m.got);
+      out.zero=wkStreak()===0;
+      /* two training days in each of the last 3 weeks, nothing yet this week */
+      const P=store.program;
+      for(let b=3;b>=1;b--) [0,1].forEach(di=>{ const d=isoPlus(iso(weekStart(b)),di*2);
+        const L=logs(P[di].id); L.sessions.push({date:d,ex:{[P[di].ex[0].id]:[["40","10",""]]}}); L.sessions.sort((x,y)=>x.date<y.date?-1:1); });
+      out.streak=wkStreak()===3;
+      /* one day only in the week before does not count */
+      const M=medals(); out.first=M.find(m=>m.need===1&&m.ic==="bell").got&&!M.find(m=>m.ic==="fire"&&m.need===4).got;
+      out.weekN=wkFacts(1).n===2;
+      return out; })()`);
+    t.ok("medals: none on an empty log", r.none, r);
+    t.ok("weeks in a row: 0 on an empty log", r.zero, r);
+    t.ok("weeks in a row: counts weeks with 2 training days", r.streak, r);
+    t.ok("medals: first workout earned, 4 weeks not yet", r.first, r);
+    t.ok("week in review: counts last week's training days", r.weekN, r);
+  }
+  {
+    /* the record moment: a heavier set than ever, once per exercise a day */
+    await a.T(`mk(); localStorage.removeItem("g4prC"); (()=>{ const P=store.program, d=P[0];
+      addSess(0,isoAgo(7),[[40,10],[40,10],[40,10]]); API.go(d.id); })(); true`);
+    await a.T(`API.log(0,0,0,"50"); API.log(0,0,1,"10"); true`);
+    await a.sleep(1800);
+    const shown = await a.T(`!!document.querySelector(".g4pr")&&$("g4r-0-0").classList.contains("ok")`);
+    await a.T(`API.prClose(); API.log(0,1,0,"55"); API.log(0,1,1,"10"); true`);
+    await a.sleep(1800);
+    const again = await a.T(`!!document.querySelector(".g4pr")`);
+    await a.T(`API.prClose(); clearTimeout(prT); localStorage.removeItem("g4prC"); true`);
+    t.ok("record moment: shows after a heavier set, and the set gets its check", shown);
+    t.ok("record moment: once per exercise a day", !again);
+    t.ok("record moment: classic look has none", await a.T(`(()=>{ localStorage.setItem("g4look","old"); mk();
+      addSess(0,isoAgo(7),[[40,10]]); API.go(store.program[0].id); API.log(0,0,0,"60"); API.log(0,0,1,"10");
+      const ok=!$("g4r-0-0").classList.contains("ok"); localStorage.removeItem("g4look"); return ok; })()`));
+    await a.sleep(1700);
+    t.ok("record moment: classic look shows no celebration", !(await a.T(`!!document.querySelector(".g4pr")`)));
+  }
+  {
+    /* the screens, and a heavy log stays quick: 2 years, 4 days a week */
+    const r = await a.T(`(()=>{ mk(); const out={}; const P=store.program;
+      for(let w=104;w>=1;w--) P.forEach((p,di)=>{ const ex={}; p.ex.forEach((e,k)=>ex[e.id]=[[String(30+k*5+Math.floor(w/4)),"10",""],[String(30+k*5),"9",""],[String(30+k*5),"8",""]]);
+        logs(p.id).sessions.push({date:isoPlus(iso(weekStart(w)),di),ex:ex}); });
+      P.forEach(p=>logs(p.id).sessions.sort((a,b)=>a.date<b.date?-1:1));
+      window.G4DEMO=1; const t0=performance.now(); API.home(); out.ms=Math.round(performance.now()-t0); delete window.G4DEMO;
+      API.wkSum(); out.week=!!document.querySelector(".wshero"); closeAll();
+      API.mdOpen(); out.med=document.querySelectorAll(".mdgrid>div").length>0; closeAll();
+      return out; })()`);
+    t.ok("new look: week in review and medals open", r.week && r.med, r);
+    t.ok("new look: home with a 2-year log draws in under 400 ms (" + r.ms + " ms)", r.ms < 400, r);
   }
 
   const left = await a.errors();
