@@ -1,0 +1,147 @@
+/* coach.html with a pretend Firebase inside the test copy: the documents live in
+   window.FAKE.docs (path -> data). coach.html itself is not changed, and nothing
+   leaves this computer. The real security rules are not tested here. */
+const fs = require("fs"), path = require("path");
+const { openBrowser, GUARD } = require("./browser.js");
+
+const FAKE = `
+const FK=window.FAKE={docs:{},user:null,cbs:[],writes:[]};
+const cl=x=>JSON.parse(JSON.stringify(x));
+const initializeApp=()=>({}), getAuth=()=>({}), getFirestore=()=>({});
+const onAuthStateChanged=(a,cb)=>{ FK.cbs.push(cb); };
+FK.go=()=>FK.cbs.forEach(cb=>cb(FK.user));
+const signInWithEmailAndPassword=async()=>{ throw {code:"auth/invalid-credential"}; };
+const signOut=async()=>{ FK.user=null; FK.go(); };
+const doc=(db,p)=>({p:p}), collection=(db,p)=>({p:p});
+const where=(f,op,v)=>({f:f,v:v}), query=(c,...w)=>({p:c.p,w:w});
+const snap=p=>({id:p.split("/").pop(),exists:()=>p in FK.docs,data:()=>cl(FK.docs[p])});
+const getDoc=async r=>snap(r.p);
+const setDoc=async(r,v)=>{ FK.writes.push(r.p); FK.docs[r.p]=cl(v); };
+const deleteDoc=async r=>{ FK.writes.push("delete "+r.p); delete FK.docs[r.p]; };
+const getDocs=async q=>{ const pre=q.p+"/", out=[];
+  Object.keys(FK.docs).forEach(k=>{ if(k.indexOf(pre)===0&&k.slice(pre.length).indexOf("/")<0&&(q.w||[]).every(w=>FK.docs[k][w.f]===w.v)) out.push(snap(k)); });
+  return {forEach:f=>out.forEach(f)}; };
+`;
+/* the coach page's test copy: its three Firebase imports become the pretend one */
+function coachCopy(src) {
+  let h = fs.readFileSync(src, "utf8");
+  const imp = /import \{[^}]*\} from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+\/firebase-(app|auth|firestore)\.js";\n/g;
+  const n = (h.match(imp) || []).length;
+  if (n !== 3) throw new Error("coach test copy: expected 3 Firebase imports, found " + n);
+  h = h.replace(imp, "").replace('<script type="module">', '<script type="module">' + FAKE);
+  if (!h.includes("<head>")) throw new Error("coach test copy: cannot find <head>");
+  return h.replace("<head>", "<head>" + GUARD);
+}
+
+const DAY = 864e5;
+/* subscribers of coach C1 (and one of another coach), as the owner sets them up */
+const seed = now => {
+  const log = (ids) => JSON.stringify({ program: [
+    { id: ids[0], day: "Sunday", short: "Sun", label: "Push", wd: 0, bench: [], ex: [{ id: ids[1], n: "Machine Chest Press", s: 3, r: "8-12", m: "chest" }] }],
+    days: { [ids[0]]: { sessions: [{ date: "2026-12-01", ex: { [ids[1]]: [["50", "10", ""]] } }] } }, ts: 5 });
+  return {
+    "users/C1": { role: "coach", active: true, name: "Coach One" },
+    "users/S1": { coach: "C1", active: true, name: "Free Sam", free: true },
+    "users/S2": { coach: "C1", active: true, name: "Ten Days", until: now + 10 * DAY },
+    "users/S3": { coach: "C1", active: true, name: "Soon Sara", until: now + 3 * DAY },
+    "users/S4": { coach: "C1", active: true, name: "Grace Gus", until: now - 1 * DAY },
+    "users/S5": { coach: "C1", active: true, name: "Old Olga", until: now - 10 * DAY },
+    "users/S6": { coach: "C1", active: false, name: "Off Omar", until: now + 30 * DAY },
+    "users/X1": { coach: "C2", active: true, name: "Not Mine", free: true },
+    "devlock/S2": { k: "K2", t: 1 },
+    "users/S2/v/K2": { s: log(["d2", "e2"]), ts: 5 },
+    "users/S3/hold/state": { s: log(["d3", "e3"]), ts: 5 },
+  };
+};
+
+module.exports = async (t, root) => {
+  /* GYM_COACH_SRC: run on another copy of coach.html (to check that a planted bug is caught) */
+  const src = process.env.GYM_COACH_SRC ? path.resolve(process.env.GYM_COACH_SRC) : path.join(root, "coach.html");
+  const a = await openBrowser(src, { build: coachCopy, files: [path.join(root, "follow.js")] });
+  try {
+    /* the page loads once; each sign-in after that is the page's own sign-in change */
+    let loaded = false;
+    const start = async (uid, extra) => {
+      if (!loaded) { await a.load(); loaded = true; }
+      await a.ev(`(()=>{ const now=Date.now(); FAKE.docs=Object.assign(${JSON.stringify(seed(Date.now()))},${JSON.stringify(extra || {})});
+        FAKE.user=${uid ? JSON.stringify({ uid }) : "null"}; FAKE.go(); return true; })()`);
+      await a.sleep(250);
+    };
+
+    /* ---------- 1. who gets in ---------- */
+    await start("U9", { "users/U9": { role: "user", active: true } });
+    t.ok("coach page: a subscriber account is turned away",
+      await a.ev('!document.getElementById("deny").hidden&&document.getElementById("app").hidden&&/Not a coach/.test(document.getElementById("dTitle").textContent)'));
+    await start("C9", { "users/C9": { role: "coach", active: false } });
+    t.ok("coach page: a coach account that is off is turned away",
+      await a.ev('!document.getElementById("deny").hidden&&/is off/.test(document.getElementById("dTitle").textContent)'));
+    await start(null);
+    t.ok("coach page: signed out shows the sign-in box", await a.ev('!document.getElementById("login").hidden&&document.getElementById("app").hidden'));
+
+    /* ---------- 2. the list of subscribers ---------- */
+    await start("C1");
+    const L = await a.ev(`(()=>{ const card=n=>[...document.querySelectorAll("#list .user")].find(x=>x.textContent.includes(n));
+      const chip=n=>{ const c=card(n); return c?c.querySelector(".chip").textContent:null; };
+      return {app:!document.getElementById("app").hidden, names:[...document.querySelectorAll("#list .user b")].map(x=>x.textContent),
+        old:[...document.querySelectorAll("#oldList .user b")].map(x=>x.textContent), count:document.getElementById("count").textContent,
+        free:chip("Free Sam"), ten:chip("Ten Days"), soon:card("Soon Sara")&&card("Soon Sara").className, grace:chip("Grace Gus"), off:chip("Off Omar")}; })()`);
+    t.ok("coach page: only this coach's subscribers, the ended ones apart", L.app && L.names.length === 5 && !L.names.includes("Not Mine") &&
+      !L.names.includes("Old Olga") && L.old.join() === "Old Olga" && L.count === "(5)", L);
+    t.ok("coach page: each subscriber's state is right", L.free === "Free" && /^(9|10) days left$/.test(L.ten) && /st-soon/.test(L.soon || "") &&
+      L.grace === "Ended · read only" && L.off === "Off", L);
+    t.ok("coach page: search finds by name", await a.ev(`(()=>{ const s=document.getElementById("search"); s.value="ten"; s.dispatchEvent(new Event("input"));
+      const n=[...document.querySelectorAll("#list .user b")].map(x=>x.textContent); s.value=""; s.dispatchEvent(new Event("input")); return n.join()==="Ten Days"; })()`));
+
+    /* ---------- 3. ready programs ---------- */
+    const make = (name, src) => a.ev(`(async()=>{ document.getElementById("tName").value=${JSON.stringify(name)};
+      document.getElementById("tSrc").value=${JSON.stringify(src)}; document.getElementById("tSave").click();
+      await new Promise(r=>setTimeout(r,250)); return document.getElementById("tMsg").textContent; })()`);
+    t.ok("ready program: a name is needed", /Give the program a name/.test(await make("", "empty")));
+    t.ok("ready program: made from empty", /Created/.test(await make("Start", "empty")) &&
+      await a.ev('Object.keys(FAKE.docs).filter(k=>k.indexOf("coachTpl/C1/t/")===0).length===1'));
+    t.ok("ready program: the same name twice is refused", /already have/.test(await make("start", "empty")));
+    const fromSub = await make("From Ten", "S2");
+    const T = await a.ev(`(()=>{ const k=Object.keys(FAKE.docs).find(k=>k.indexOf("coachTpl/C1/t/")===0&&FAKE.docs[k].name==="From Ten");
+      const st=JSON.parse(FAKE.docs[k].s); return {days:st.program.length, label:st.program[0].label, ex:st.program[0].ex[0].n,
+        newIds:st.program[0].id!=="d2"&&st.program[0].ex[0].id!=="e2", noLog:!st.days&&!st.eatLog&&!st.weights}; })()`);
+    t.ok("ready program: copied from a subscriber, with new ids and none of his numbers",
+      /Created/.test(fromSub) && T.days === 1 && T.label === "Push" && T.ex === "Machine Chest Press" && T.newIds && T.noLog, T);
+
+    /* ---------- 4. giving it to subscribers ---------- */
+    const G = await a.ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms));
+      const box=[...document.querySelectorAll("#tpls [data-t]")].find(x=>x.textContent.includes("From Ten"));
+      box.querySelector("[data-give]").click(); await W(50);
+      box.querySelectorAll('.panel input[type="checkbox"]').forEach(c=>{ if(c.value==="S2"||c.value==="S3") c.checked=true; });
+      const before2=JSON.parse(FAKE.docs["users/S2/v/K2"].s), before3=JSON.parse(FAKE.docs["users/S3/hold/state"].s);
+      box.querySelector("[data-apply]").click(); await W(300);
+      const s2=JSON.parse(FAKE.docs["users/S2/v/K2"].s), s3=JSON.parse(FAKE.docs["users/S3/hold/state"].s);
+      return {msg:box.querySelector(".panel p.msg:last-child").textContent,
+        linked:!!s2.give&&s2.give.n==="From Ten"&&s2.give.days.length===1, waiting:!!s3.give&&s3.give.n==="From Ten",
+        fresh:s2.give.days[0].id!==s3.give.days[0].id&&s2.give.days[0].id!=="d2",
+        untouched:JSON.stringify(s2.days)===JSON.stringify(before2.days)&&JSON.stringify(s2.program)===JSON.stringify(before2.program)&&JSON.stringify(s3.days)===JSON.stringify(before3.days),
+        nothingElse:!FAKE.writes.some(w=>/^users\\/(S1|S4|S5|S6|X1)/.test(w))}; })()`);
+    t.ok("giving a program: it reaches the linked phone and the one not linked yet", /Given to 2/.test(G.msg) && G.linked && G.waiting, G);
+    t.ok("giving a program: each gets new ids", G.fresh, G);
+    t.ok("giving a program: their program and logged numbers are not touched (the app takes it in later)", G.untouched, G);
+    t.ok("giving a program: nobody else is written to", G.nothingElse, G);
+    t.ok("giving a program: at least one subscriber must be ticked", await a.ev(`(async()=>{
+      const box=[...document.querySelectorAll("#tpls [data-t]")].find(x=>x.textContent.includes("Start"));
+      box.querySelector("[data-give]").click(); await new Promise(r=>setTimeout(r,50)); const n=FAKE.writes.length;
+      box.querySelector("[data-apply]").click(); await new Promise(r=>setTimeout(r,100));
+      return /Tick at least one/.test(box.querySelector(".panel p.msg:last-child").textContent)&&FAKE.writes.length===n; })()`));
+
+    /* ---------- 5. deleting a ready program takes two taps ---------- */
+    const D = await a.ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms));
+      const key=()=>Object.keys(FAKE.docs).find(k=>k.indexOf("coachTpl/C1/t/")===0&&FAKE.docs[k].name==="Start");
+      const box=()=>[...document.querySelectorAll("#tpls [data-t]")].find(x=>x.textContent.includes("Start"));
+      box().querySelector("[data-del]").click(); await W(80); const one=!!key();
+      const b=box(); if(b) b.querySelector("[data-del]").click(); await W(250);
+      return {afterOne:one, afterTwo:!key(), other:Object.keys(FAKE.docs).some(k=>k.indexOf("coachTpl/C1/t/")===0)}; })()`);
+    t.ok("deleting a ready program: one tap does nothing, the second deletes only that one", D.afterOne && D.afterTwo && D.other, D);
+
+    const left = await a.errors();
+    t.ok("coach page: no hidden errors", !left.length, left);
+  } finally {
+    await a.close();
+  }
+};

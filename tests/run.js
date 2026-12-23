@@ -86,10 +86,17 @@ function appVersion() {
     app = await openBrowser(SRC);
     app.src = SRC;
     await require("./app.test.js")(app, { ok, same });
+    await require("./wizard.test.js")(app, { ok, same });
   } catch (e) {
-    ok("the tests ran to the end", false, e.message);
+    ok("the app tests ran to the end", false, e.message);
   } finally {
     if (app) await app.close();
+  }
+  /* the coach page, in a browser of its own (GYM_SRC changes only index.html) */
+  try {
+    await require("./coach.test.js")({ ok, same }, ROOT);
+  } catch (e) {
+    ok("the coach page tests ran to the end", false, e.message);
   }
 
   if (UPDATE) {

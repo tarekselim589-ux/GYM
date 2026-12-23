@@ -24,21 +24,26 @@ function testCopy(src) {
   swap("the service worker", /navigator\.serviceWorker\.register/g, "(function(){return Promise.reject(new Error('test'))})");
   /* window.__T runs code inside the app's own scope, so the tests can reach its parts */
   swap("the app scope", "/* A new account (admin marks it askLang)", "window.__T=x=>eval(x);\n/* A new account (admin marks it askLang)");
-  swap("<head>", "<head>", "<head><script>(function(){" +
-    /* no internet in a test */
-    "const f=window.fetch;window.fetch=(u,...a)=>/^https?:/i.test(String(u&&u.url||u))?Promise.reject(new Error('offline test')):f(u,...a);" +
-    "window.ERRS=[];addEventListener('error',e=>ERRS.push(e.message+' @'+e.lineno));" +
-    "addEventListener('unhandledrejection',e=>ERRS.push('rejection: '+(e.reason&&e.reason.message||e.reason)));" +
-    "})();</script>");
+  swap("<head>", "<head>", "<head>" + GUARD);
   return h;
 }
+/* first thing in every test page: no internet, and every error is written down */
+const GUARD = "<script>(function(){" +
+  "const f=window.fetch;window.fetch=(u,...a)=>/^https?:/i.test(String(u&&u.url||u))?Promise.reject(new Error('offline test')):f(u,...a);" +
+  "window.ERRS=[];addEventListener('error',e=>ERRS.push(e.message+' @'+e.lineno));" +
+  "addEventListener('unhandledrejection',e=>ERRS.push('rejection: '+(e.reason&&e.reason.message||e.reason)));" +
+  "})();</script>";
 
-async function openBrowser(src) {
+/* opts.build(src): the test copy of another page (default: index.html's, above);
+   opts.files: other files the page loads, copied next to it */
+async function openBrowser(src, opts) {
+  opts = opts || {};
   const exe = BROWSERS.find(p => fs.existsSync(p));
   if (!exe) throw new Error("Chrome or Edge was not found");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gym-tests-"));
-  const page = path.join(dir, "index.html");
-  fs.writeFileSync(page, testCopy(src));
+  const page = path.join(dir, path.basename(src));
+  fs.writeFileSync(page, (opts.build || testCopy)(src));
+  (opts.files || []).forEach(f => fs.copyFileSync(f, path.join(dir, path.basename(f))));
   const port = 9300 + Math.floor(Math.random() * 600);
   const ch = cp.spawn(exe, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=" + port, "--user-data-dir=" + path.join(dir, "profile"), "about:blank"], { stdio: "ignore" });
@@ -73,7 +78,13 @@ async function openBrowser(src) {
       await ev('document.getElementById("lg").hidden=true; Promise.resolve(GYM4.init())');
       await sleep(200);
     },
-    errors: () => ev("window.ERRS.splice(0)"),
+    /* any page: load it and wait until it is read */
+    async load() {
+      await cmd("Page.navigate", { url: "file:///" + page.replace(/\\/g, "/") });
+      for (let i = 0; i < 40; i++) { await sleep(150); try { if (await ev("document.readyState==='complete'")) break; } catch (e) {} }
+      await sleep(150);
+    },
+    errors: () => ev("(window.ERRS||[]).splice(0)"),
     async close() {
       try { await Promise.race([cmd("Browser.close"), sleep(2000)]); } catch (e) {}
       try { ch.kill(); } catch (e) {}
@@ -84,4 +95,4 @@ async function openBrowser(src) {
   return app;
 }
 
-module.exports = { openBrowser, testCopy };
+module.exports = { openBrowser, testCopy, GUARD };
