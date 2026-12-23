@@ -316,6 +316,46 @@ module.exports = async (a, t) => {
     t.ok("week in review: counts last week's training days", r.weekN, r);
   }
   {
+    /* the day streak: one open a day, a missed day starts it again */
+    const r = await a.T(`(()=>{ mk(); const out={}, t=gymIso(), D=n=>isoPlus(t,n);
+      delete store.ostk; stkTouch(); out.first=!!store.ostk&&stkNow()===1&&store.ostk.s===t;
+      store.ostk={s:D(-5),l:D(-1),m:4,d:[D(-2),D(-1)]}; stkTouch();
+      out.grow=stkNow()===6&&store.ostk.m===6&&store.ostk.d[store.ostk.d.length-1]===t;
+      const b=JSON.stringify(store.ostk); stkTouch(); out.once=JSON.stringify(store.ostk)===b;
+      store.ostk={s:D(-9),l:D(-2),m:8,d:[D(-2)]}; out.broken=stkNow()===0;
+      stkTouch(); out.restart=stkNow()===1&&store.ostk.s===t&&store.ostk.m===8;
+      const keep=ACC; ACC=Object.assign({},ACC,{mode:"view"}); store.ostk={s:D(-3),l:D(-1),m:3,d:[D(-1)]};
+      stkTouch(); out.coach=store.ostk.l===D(-1); ACC=keep;
+      store.ostk={s:"<b>",l:D(-1),m:"x",d:["bad",D(-1),D(-1)]}; stkFix();
+      out.clean=store.ostk.s===D(-1)&&store.ostk.d.length===1&&store.ostk.m===1;
+      const c=JSON.stringify(store.ostk); stkFix(); out.idem=JSON.stringify(store.ostk)===c;
+      store.ostk="junk"; stkFix(); out.junk=store.ostk===undefined;
+      stkTouch(); API.home(); const pill=document.querySelector("#g4main .stk b"); out.pill=!!pill&&pill.textContent==="1";
+      API.stkOpen(); out.page=!!document.querySelector(".skhero")&&document.querySelectorAll(".skwk>div").length===7; closeAll();
+      return out; })()`);
+    t.ok("day streak: the first open starts it at 1", r.first, r);
+    t.ok("day streak: opening the next day adds one and keeps the longest", r.grow, r);
+    t.ok("day streak: opening again the same day changes nothing", r.once, r);
+    t.ok("day streak: a missed day ends it, and it starts again at 1", r.broken && r.restart, r);
+    t.ok("day streak: a coach looking in does not count", r.coach, r);
+    t.ok("day streak: bad values are cleaned, and cleaning twice is the same", r.clean && r.idem && r.junk, r);
+    t.ok("day streak: the flame on Home and its page open", r.pill && r.page, r);
+  }
+  {
+    /* the body turns with a finger: a short move springs back, a long one turns it */
+    const r = await a.T(`(()=>{ mk(); localStorage.removeItem("g4bhsw"); API.home();
+      const P=(type,x,tg)=>(tg||window).dispatchEvent(new PointerEvent(type,{clientX:x,clientY:300,bubbles:true}));
+      const out={hand:!!document.querySelector(".bhhand"), btn:!document.querySelector(".bhflip")};
+      const s0=bhSide; P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",130); P("pointermove",200); P("pointerup",200);
+      out.turned=bhSide!==s0; out.seen=!document.querySelector(".bhhand");
+      const s1=bhSide; P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",120); P("pointerup",120);
+      out.short=bhSide===s1;
+      return out; })()`);
+    t.ok("body: no turn button, a moving hand shows how first", r.hand && r.btn, r);
+    t.ok("body: a long swipe turns it, and the hand goes away", r.turned && r.seen, r);
+    t.ok("body: a short move does not turn it", r.short, r);
+  }
+  {
     /* the record moment: a heavier set than ever, once per exercise a day */
     await a.T(`mk(); localStorage.removeItem("g4prC"); (()=>{ const P=store.program, d=P[0];
       addSess(0,isoAgo(7),[[40,10],[40,10],[40,10]]); API.go(d.id); })(); true`);

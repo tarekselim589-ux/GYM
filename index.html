@@ -1820,7 +1820,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4.nlk .bhm.tod{animation:g4glow 2.4s ease-in-out infinite}
   #g4.nlk .bhm.rec{filter:drop-shadow(0 0 5px rgba(247,169,59,.55))}
   @keyframes g4glow{0%,100%{filter:drop-shadow(0 0 3px rgba(76,220,214,.55))}50%{filter:drop-shadow(0 0 11px rgba(76,220,214,1))}}
-  #g4.nlk .bhflip{position:absolute;top:10px;inset-inline-end:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;
+  #g4.nlk .bhflipx{position:absolute;top:10px;inset-inline-end:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;
     width:56px;padding:10px 0;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
     color:var(--aqua);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   #g4.nlk .bhleg{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted)}
@@ -1863,6 +1863,56 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   @media (prefers-reduced-motion: reduce){
     #g4.nlk .bhm.tod,#g4.nlk .bh .go,#g4.nlk .ringb,#g4.nlk .bhstage.spin svg[role=img]{animation:none}
   }
+  #g4.nlk .bhstage{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  #g4.nlk .bhstage.spl svg[role=img]{animation-name:g4spinl}
+  @keyframes g4spinl{from{transform:rotateY(-90deg);opacity:.3}}
+  #g4.nlk .bhsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+  #g4.nlk .bhsw{position:absolute;top:12px;inset-inline-end:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;
+    width:64px;color:var(--aqua);font-size:11.5px;font-weight:700;text-align:center;line-height:1.3;pointer-events:none}
+  #g4.nlk .bhsw svg{animation:g4sway 1.6s ease-in-out infinite}
+  #g4.nlk .bhsw.seen{opacity:.55}
+  #g4.nlk .bhsw.seen svg{animation:none}
+  @keyframes g4sway{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+  #g4.nlk .bhhand{position:absolute;left:50%;top:46%;z-index:2;pointer-events:none;margin-left:-20px;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));animation:g4hand 2.2s ease-in-out infinite}
+  @keyframes g4hand{0%,100%{transform:translateX(-46px) rotate(-8deg)}50%{transform:translateX(46px) rotate(8deg)}}
+  #g4.nlk .stk{gap:5px}
+  #g4.nlk .stk b{font-size:16px;font-weight:900}
+  #g4.nlk .stk span{font-weight:600;font-size:12.5px}
+  #g4.nlk .flm{transform-origin:50% 90%;animation:g4flick 2.4s ease-in-out infinite}
+  @keyframes g4flick{0%,100%{transform:scale(1,1)}30%{transform:scale(1.03,.97)}60%{transform:scale(.98,1.04)}}
+  #g4.nlk .fl .sp1,#g4.nlk .fl .sp2,#g4.nlk .fl .sp3{animation:g4rise 2.6s ease-out infinite}
+  #g4.nlk .fl .sp2{animation-delay:.9s}
+  #g4.nlk .fl .sp3{animation-delay:1.7s}
+  @keyframes g4rise{from{transform:translateY(18px);opacity:0}30%{opacity:1}to{transform:translateY(-10px);opacity:0}}
+  #g4.nlk .skhero{text-align:center;padding:10px 0 6px}
+  #g4.nlk .skfl{display:flex;justify-content:center;filter:drop-shadow(0 0 30px rgba(226,71,75,.35))}
+  #g4.nlk .skn{display:block;font-size:84px;font-weight:900;line-height:.9;margin-top:-34px;position:relative;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+  #g4.nlk .skhero h3{margin:14px 0 2px;font-size:26px;font-weight:800}
+  #g4.nlk .skhero p{margin:0;color:var(--muted);font-size:15px}
+  #g4.nlk .sk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 16px;text-align:center}
+  #g4.nlk .sk3>div+div{border-inline-start:1px solid rgba(255,255,255,.12)}
+  #g4.nlk .sk3 b{display:block;font-size:17px;font-weight:800}
+  #g4.nlk .sk3 i{font-style:normal;color:var(--muted);font-size:12.5px}
+  #g4.nlk .skcard{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:16px;margin-bottom:14px}
+  #g4.nlk .skcard h4{margin:0 0 12px;font-size:13px;letter-spacing:.4px}
+  #g4.nlk .skwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}
+  #g4.nlk .skwk>div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-weight:700}
+  #g4.nlk .skwk>div.td{color:var(--chalk)}
+  #g4.nlk .sk0{display:block;width:28px;height:28px;border-radius:50%;border:2px dashed rgba(255,255,255,.22)}
+  #g4.nlk .skms{display:flex;align-items:center;gap:12px}
+  #g4.nlk .skb{position:relative;width:64px;height:64px;border-radius:50%;border:2px solid #F2803A;background:#0B0F12;display:grid;place-items:center;flex:0 0 auto}
+  #g4.nlk .skb.off{border-color:#5E6A71}
+  #g4.nlk .skb b{position:absolute;bottom:-12px;left:0;right:0;text-align:center;font-size:19px;font-weight:900;text-shadow:0 2px 8px #000}
+  #g4.nlk .skmid{flex:1;text-align:center}
+  #g4.nlk .skmid b{font-size:14.5px}
+  #g4.nlk .skmid i{display:block;font-style:normal;color:var(--muted);font-size:12.5px;margin-top:6px}
+  #g4.nlk .skbar{height:6px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}
+  #g4.nlk .skbar span{display:block;height:100%;border-radius:99px;background:#F2803A}
+  #g4.nlk .skp{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){
+    #g4.nlk .bhsw svg,#g4.nlk .bhhand,#g4.nlk .flm,#g4.nlk .fl circle{animation:none}
+  }
   @media (prefers-reduced-motion: reduce){
     #g4.nlk .wsbars span,#g4.nlk .set.pop .n,#g4.nlk .prt,#g4.nlk .prcf{animation:none}
   }
@@ -1878,7 +1928,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.23-2";
+const APP_V="2026.12.23-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5373,7 +5423,7 @@ const nlIco=(k,c,sz)=>'<svg width="'+(sz||22)+'" height="'+(sz||22)+'" viewBox="
 
 /* ---------- the body as the hero of home ----------
    tod: trained today or on today's plan · rec: trained in the last two days, still recovering · rdy: ready */
-let bhSel=null, bhSide=null, bhSpin=false;
+let bhSel=null, bhSide=null, bhSpin=0, bhDrag=null, bhMoved=0;
 const BH_GR={tod:["#B4FFFA","#14B2AA"],rec:["#FFD995","#C47A22"],rdy:["#2C4756","#1A2D39"]};
 function bhLast(){
   const last={};
@@ -5447,6 +5497,84 @@ function bhPanel(k,S,tp0){
     (rows.length?rows.slice(0,4).join(""):'<p class="bhsub">'+tr("No exercise for it in your program.","مفيش تمرين ليها في برنامجك.")+'</p>')+
     '<button class="bhall" onclick="GYM4.go(\'mu\')">'+tr("Every muscle this week ›","كل العضلات الأسبوع ده ‹")+'</button></div>';
 }
+/* ---------- the day streak: one open a day keeps the flame going ----------
+   store.ostk = {s: first day of this run, l: last day opened, m: longest run, d: the last 14 days opened}.
+   Only the subscriber's own opens count (not a coach looking in), and only once the
+   account itself was read, so an old copy on another phone cannot start one. */
+const ISO_D=/^\d{4}-\d{2}-\d{2}$/;
+const dGap=(a,b)=>Math.round((t0(b)-t0(a))/864e5);
+function stkFix(){
+  const o=store.ostk; if(o===undefined) return;
+  if(!o||typeof o!=="object"||Array.isArray(o)){ delete store.ostk; return; }
+  const d=[...new Set((Array.isArray(o.d)?o.d:[]).filter(x=>typeof x==="string"&&ISO_D.test(x)))].sort().slice(-14);
+  const l=[o.l].concat(d).filter(x=>typeof x==="string"&&ISO_D.test(x)).sort().pop();
+  if(!l){ delete store.ostk; return; }
+  const s=typeof o.s==="string"&&ISO_D.test(o.s)&&o.s<=l?o.s:l;
+  store.ostk={s:s,l:l,m:Math.max(Math.min(+o.m||0,99999),dGap(s,l)+1),d:d.length?d:[l]};
+}
+function stkTouch(){
+  if(!store||!store.program||!ACC||Store.readonly||ACC.mode==="view"||ACC.tpl||!Store.ok) return;
+  if(Store.cloud&&(!SY.at||SY.busy)) return;
+  const t=gymIso(), o=store.ostk;
+  if(o&&o.l>=t) return;
+  const s=o&&o.l===isoPlus(t,-1)?o.s:t;
+  store.ostk={s:s,l:t,m:Math.max(o?+o.m||0:0,dGap(s,t)+1),d:((o&&o.d)||[]).concat(t).slice(-14)};
+  save();
+}
+/* the run as it stands today: a day missed ends it */
+function stkNow(){
+  const o=store&&store.ostk, t=gymIso();
+  if(!o||!o.l||o.l<isoPlus(t,-1)) return 0;
+  return dGap(o.s,o.l)+1;
+}
+const STK_MS=[3,7,14,30,60,100,150,200,300,365,500,730,1000];
+/* the flame grows with the run: bigger at 7, a blue heart at 30, sparks at 100 */
+function stkFlame(n,sz,grey){
+  const id="fl"+Math.random().toString(36).slice(2,7);
+  const g=grey?["#9AA6AD","#5E6A71","#C9D1D5","#7E8A91"]:["#FF9A4D","#E2474B","#F58AA8","#E2607A"];
+  const core=!grey&&n>=30, sparks=!grey&&n>=100;
+  return '<svg class="fl'+(grey?'':' flm')+'" width="'+sz+'" height="'+Math.round(sz*1.3)+'" viewBox="0 0 100 130" aria-hidden="true"><defs>'+
+      '<linearGradient id="'+id+'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+g[0]+'"/><stop offset="1" stop-color="'+g[1]+'"/></linearGradient>'+
+      '<linearGradient id="'+id+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+g[2]+'"/><stop offset="1" stop-color="'+g[3]+'"/></linearGradient>'+
+      '<linearGradient id="'+id+'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE9FF"/><stop offset="1" stop-color="#3FA7E8"/></linearGradient></defs>'+
+    (sparks?'<circle class="sp1" cx="30" cy="20" r="2.5" fill="#FFD27A"/><circle class="sp2" cx="70" cy="14" r="2" fill="#F58AA8"/><circle class="sp3" cx="62" cy="30" r="1.8" fill="#FF9A4D"/>':'')+
+    '<path d="M50 4C58 30 86 46 86 82a36 36 0 0 1-72 0c0-20 10-32 18-40 1 12 6 18 12 21-2-19 0-39 6-59z" fill="url(#'+id+'a)"/>'+
+    '<path d="M50 40c5 18 20 26 20 48a20 20 0 0 1-40 0c0-14 8-22 12-28 2 10 5 14 8 16-1-12-2-24 0-36z" fill="url(#'+id+'b)" opacity=".9"/>'+
+    (core?'<path d="M50 70c4 10 10 14 10 24a10 10 0 0 1-20 0c0-8 6-14 10-24z" fill="url(#'+id+'c)"/>':'')+
+    '</svg>';
+}
+function stkPill(){
+  const n=Math.max(1,stkNow());
+  return '<button class="stk" onclick="GYM4.stkOpen()" aria-label="'+tr(n+" day streak",n+" يوم ورا بعض")+'">'+stkFlame(n,18)+
+    '<b>'+n+'</b><span>'+tr(n===1?"day":"days",n===1?"يوم":n===2?"يومين":n<=10?"أيام":"يوم")+'</span></button>';
+}
+function stkBody(){
+  const o=store.ostk||{}, n=stkNow(), nx=STK_MS.find(x=>x>n)||n+100, pv=[0].concat(STK_MS).filter(x=>x<=n).pop();
+  const sz=n>=100?190:n>=30?170:n>=7?150:130;
+  const from=iso(weekStart(0)), t=gymIso(), D=new Set(o.d||[]);
+  let wk='';
+  for(let i=0;i<7;i++){
+    const dt=isoPlus(from,i);
+    wk+='<div class="'+(dt===t?'td':'')+'"><span>'+esc(tr(["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i],WEEK_AR[i]))+'</span>'+
+      (D.has(dt)?stkFlame(n,26):'<i class="sk0"></i>')+'</div>';
+  }
+  const pc=Math.round((n-pv)/Math.max(1,nx-pv)*100);
+  const dLab=x=>tr(x===1?"day":"days",x===1?"يوم":x===2?"يومين":x<=10?"أيام":"يوم");
+  return '<div class="skhero"><div class="skfl">'+stkFlame(n,sz)+'</div><b class="skn">'+n+'</b>'+
+      '<h3>'+tr("Day streak","يوم ورا بعض")+'</h3><p>'+tr("Open the app every day","افتح التطبيق كل يوم")+'</p></div>'+
+    '<div class="sk3"><div><b>'+(o.s?esc(fmt(o.s)):"–")+'</b><i>'+tr("Streak started","بدأت")+'</i></div>'+
+      '<div><b>'+nx+'</b><i>'+tr("Next goal","الهدف الجاي")+'</i></div>'+
+      '<div><b>'+(+o.m||n)+'</b><i>'+tr("Longest streak","أطول سلسلة")+'</i></div></div>'+
+    '<div class="skcard"><h4>'+tr("This week","الأسبوع ده")+'</h4><div class="skwk">'+wk+'</div></div>'+
+    '<div class="skcard skms"><div class="skb">'+stkFlame(Math.max(pv,1),40)+'<b>'+(pv||n)+'</b></div>'+
+      '<div class="skmid"><b>'+tr((nx-n)+" more "+dLab(nx-n),"فاضلك "+(nx-n)+" "+dLab(nx-n))+'</b>'+
+        '<div class="skbar"><span style="width:'+Math.max(3,pc)+'%"></span></div><i>'+tr("to your next goal","وتوصل للهدف الجاي")+'</i></div>'+
+      '<div class="skb off">'+stkFlame(nx,40,1)+'<b>'+nx+'</b></div></div>'+
+    '<div class="skcard"><h4>'+tr("A slow burn to a stronger you","شعلة بتكبر معاك")+'</h4><p class="skp">'+
+      tr("Every day you open the app you build the habit. Miss a day and the flame starts again from one.",
+         "كل يوم بتفتح فيه التطبيق بتبني العادة. لو يوم عدّى من غير ما تفتحه، الشعلة بتبدأ من الأول.")+'</p></div>';
+}
+
 function bhHero(tp,k,h2,sub,cta,ctaId,done,tot,rest){
   const lit=tp||(ctaId?planOf(ctaId):null), S=bhState(lit);
   if(!bhSide){
@@ -5454,7 +5582,7 @@ function bhHero(tp,k,h2,sub,cta,ctaId,done,tot,rest){
     const on=x=>x.filter(m=>S[m].c==="tod").length;
     bhSide=(S.back.c==="tod"||S.hams.c==="tod"||on(back)>on(front))?"back":"front";
   }
-  const C=2*Math.PI*21, pc=tot?done/tot:0, stk=wkStreak();
+  const C=2*Math.PI*21, pc=tot?done/tot:0, swiped=(()=>{ try{ return !!localStorage.getItem("g4bhsw"); }catch(e){ return true; } })();
   let nums='';
   if(tp){
     const sets=tp.ex.reduce((a,e)=>a+(+e.s||0),0);
@@ -5463,17 +5591,19 @@ function bhHero(tp,k,h2,sub,cta,ctaId,done,tot,rest){
     nums='<div class="bhnums"><div><b>'+tp.ex.length+'</b><i>'+tr("exercises","تمارين")+'</i></div><div><b>'+sets+'</b><i>'+tr("sets","ست")+'</i></div>'+
       (mn?'<div><b>~'+mn+'</b><i>'+tr("min","دقيقة")+'</i></div>':'')+'</div>';
   }
-  const spin=bhSpin; bhSpin=false;
+  const spin=bhSpin; bhSpin=0;
   return '<section class="bh'+rest+'">'+
     '<div class="bhtop"><div class="bhwk"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">'+
         '<circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="5"/>'+
         (pc>0?'<circle class="ringb" cx="26" cy="26" r="21" fill="none" stroke="#4CDCD6" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-pc)).toFixed(1)+'" transform="rotate(-90 26 26)"/>':'')+
         '</svg><span><b>'+done+'<s>/'+tot+'</s></b><i>'+tr("this week","الأسبوع")+'</i></span></div>'+
-      (stk?'<button class="stk" onclick="GYM4.mdOpen()">'+nlIco("fire","#F7A93B",17)+tr(stk+" wk streak",stk===1?"أسبوع":stk===2?"أسبوعين":stk+" "+(stk<=10?"أسابيع":"أسبوع"))+'</button>':'')+'</div>'+
-    '<div class="bhstage'+(spin?' spin':'')+'"><div class="bhfloor"></div>'+bhFig(bhSide,172,S)+
-      '<button class="bhflip" onclick="GYM4.bhFlip()" aria-label="'+tr("Turn the body","لف الجسم")+'">'+
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>'+
-        '<span>'+(bhSide==="front"?tr("Back","ورا"):tr("Front","قدام"))+'</span></button>'+
+      stkPill()+'</div>'+
+    '<div class="bhstage'+(spin?(spin<0?' spin spl':' spin'):'')+'" onpointerdown="GYM4.bhDown(event)"><div class="bhfloor"></div>'+bhFig(bhSide,172,S)+
+      /* for a screen reader, a plain button still turns it */
+      '<button class="bhsr" onclick="GYM4.bhFlip()">'+(bhSide==="front"?tr("Show the back","اعرض الضهر"):tr("Show the front","اعرض القدام"))+'</button>'+
+      '<div class="bhsw'+(swiped?' seen':'')+'" aria-hidden="true"><svg width="34" height="16" viewBox="0 0 34 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 8l6 5M25 3l6 5-6 5M3 8h28"/></svg>'+
+        '<span>'+tr("Swipe to turn","اسحب علشان تلف")+'</span></div>'+
+      (swiped?'':'<div class="bhhand" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(255,255,255,.92)" stroke="#071016" stroke-width="1"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l.5-.1V8.5a1.5 1.5 0 0 1 3 0v1.8a1.5 1.5 0 0 1 3 .2v4.5c0 3.6-2.4 6-6 6h-1c-2 0-3.3-.9-4.4-2.4L4.6 14a1.5 1.5 0 0 1 2.3-1.9L9 14.3z"/></svg></div>')+
       (lit?'<div class="bhleg"><span><i class="tod"></i>'+(tp?tr("Trained today","اللي هيتلعب النهارده"):tr("Trained next time","اللي هيتلعب المرة الجاية"))+'</span></div>':'')+
       (bhSel?'':'<p class="bhtap">'+tr("Tap a muscle","دوس على أي عضلة")+'</p>')+'</div>'+
     (bhSel&&S[bhSel]?bhPanel(bhSel,S,tp):
@@ -5988,6 +6118,7 @@ function render(){
   latCache={};
   applyLang();
   nlApply();
+  stkTouch();
   giveIn();
   rsAsk();
   langAsk();
@@ -8564,6 +8695,7 @@ let migWrote=false;
 let rsFile=null;               /* a backup file that was read, waiting for his choice */
 function normalize(){
   cleanStore();
+  stkFix();
   if(!store.program||!store.program.length) store.program=seed();
   store.program.forEach(p=>{ if(!Array.isArray(p.bench)) p.bench=[]; });
   /* days taken out of the program wait here with their exercises; a day can
@@ -9221,8 +9353,30 @@ const API={
   wkSum(){ fsheet(tr("Week in review","ملخص الأسبوع"),fmt(iso(weekStart(1)))+" – "+fmt(isoPlus(iso(weekStart(1)),6)),"",wsBody()); },
   mdOpen(){ fsheet(tr("Medals","الميداليات"),tr("Each one has a clear goal.","كل واحدة ليها هدف واضح."),"",mdBody()); },
   prClose(){ const x=document.querySelector(".g4pr"); if(x) x.remove(); },
-  bhPick(k){ bhSel=bhSel===k?null:k; render(); },
-  bhFlip(){ bhSide=bhSide==="back"?"front":"back"; bhSpin=true; render(); },
+  bhPick(k){ if(Date.now()-bhMoved<400) return; bhSel=bhSel===k?null:k; render(); },
+  /* a finger on the body: it turns with the finger, and past half way it shows the other side */
+  bhDown(ev){
+    const svg=ev.currentTarget&&ev.currentTarget.querySelector("svg[role=img]"); if(!svg||bhDrag) return;
+    const d=bhDrag={x:ev.clientX,y:ev.clientY,dx:0,on:false};
+    const mv=e=>{
+      const dx=e.clientX-d.x, dy=e.clientY-d.y;
+      if(!d.on){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)) d.on=true; else if(Math.abs(dy)>12){ end(); return; } else return; }
+      d.dx=dx; svg.style.transition="none"; svg.style.transform="rotateY("+Math.max(-85,Math.min(85,dx*0.7))+"deg)";
+    };
+    const end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); bhDrag=null; };
+    const up=()=>{
+      end(); if(!d.on) return;
+      bhMoved=Date.now();
+      if(Math.abs(d.dx)>45){
+        bhSide=bhSide==="back"?"front":"back"; bhSpin=d.dx>0?-1:1;
+        try{ localStorage.setItem("g4bhsw","1"); }catch(e){}
+        render();
+      }else{ svg.style.transition="transform .3s"; svg.style.transform=""; }
+    };
+    addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up);
+  },
+  stkOpen(){ fsheet(tr("Day streak","سلسلة الأيام"),"","",stkBody()); },
+  bhFlip(){ bhSide=bhSide==="back"?"front":"back"; bhSpin=1; render(); },
   lookSheet(){
     closeAll();
     sheet('<h2>'+tr("App look","شكل التطبيق")+'</h2>'+
