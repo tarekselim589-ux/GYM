@@ -262,6 +262,18 @@ module.exports = async (a, t) => {
     t.ok("account size: measured from the real log", r.real, r);
   }
 
+  {
+    /* the day is open with nothing typed, another copy replaces the log (sync, a
+       coach edit), then the first number goes in: it must land in the new log */
+    const r = await a.T(`(()=>{ mk(); const d=store.program[0];
+      API.go(d.id); todaySess();                          /* held back, not filed yet */
+      store=JSON.parse(JSON.stringify(store)); normalize(); render();
+      API.log(0,0,0,"50"); API.log(0,0,1,"10");
+      const s=logs(d.id).sessions.find(x=>x.date===sessIso());
+      return JSON.stringify(s&&s.ex[d.ex[0].id]&&s.ex[d.ex[0].id][0]); })()`);
+    t.ok("first number after the log was replaced is kept", r === '["50","10",""]', r);
+  }
+
   /* ---------- the new look (Settings › App look) ---------- */
   {
     const r = await a.T(`(()=>{ mk(); const out={};

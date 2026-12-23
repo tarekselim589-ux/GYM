@@ -1878,7 +1878,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.23-1";
+const APP_V="2026.12.23-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2553,7 +2553,10 @@ function todaySess(){
   const d=logs(day), t=sessIso();
   const found=d.sessions.find(x=>x.date===t);
   if(found) return found;
-  if(waiting&&waiting.date===t&&waiting.day===day) return waiting.s;
+  /* only while it still belongs to this log: after another copy replaced the log
+     (a sync, a coach edit), the held-back one points at the old list and its
+     first number would be filed where nobody reads it */
+  if(waiting&&waiting.date===t&&waiting.day===day&&waiting.list===d.sessions) return waiting.s;
   waiting={date:t,day:day,list:d.sessions,s:{date:t,ex:{}}};
   return waiting.s;
 }
