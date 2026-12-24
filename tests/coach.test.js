@@ -139,6 +139,14 @@ module.exports = async (t, root) => {
       return {afterOne:one, afterTwo:!key(), other:Object.keys(FAKE.docs).some(k=>k.indexOf("coachTpl/C1/t/")===0)}; })()`);
     t.ok("deleting a ready program: one tap does nothing, the second deletes only that one", D.afterOne && D.afterTwo && D.other, D);
 
+    /* ---------- 6. the weekly report: a new target waits for the coach who makes the program ---------- */
+    const R6 = await a.ev(`(()=>{ const d=new Date(Date.now()-2*864e5), p=n=>String(n).padStart(2,"0"), f=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+      const S={program:[],diet:{k:2450,goal:"lose"},wzBy:"c",wrep:[{d:f,sg:{k:2200,now:2450,src:"own"}}]};
+      const o=FLW.read(S), self=FLW.read(Object.assign({},S,{wzBy:undefined})), done=FLW.read(Object.assign({},S,{wrep:[{d:f,sg:{k:2200,now:2450},act:"y"}]})),
+        moved=FLW.read(Object.assign({},S,{diet:{k:2600,goal:"lose"}}));
+      return {sug:!!o.sug&&o.sug.k===2200&&o.sug.now===2450, self:!self.sug, done:!done.sug, moved:!moved.sug}; })()`);
+    t.ok("coach page: the weekly report's new target shows when the coach makes the program, and only while it still fits", R6.sug && R6.self && R6.done && R6.moved, R6);
+
     const left = await a.errors();
     t.ok("coach page: no hidden errors", !left.length, left);
   } finally {

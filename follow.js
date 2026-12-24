@@ -66,6 +66,11 @@
 
     var c=S.cnote; if(c&&typeof c==="object"&&String(c.n||"").trim()) o.note=c.seen?"seen":"new";
 
+    /* the weekly report suggests a new target and his coach makes his program: it waits
+       for the coach (store.wrep in index.html; yes or no is given from the bell there) */
+    var R=(Array.isArray(S.wrep)?S.wrep:[]).filter(function(r){ return r&&isDay(r.d); }).sort(function(a,b){ return a.d<b.d?-1:1; }).pop();
+    if(S.wzBy==="c"&&R&&R.sg&&typeof R.sg==="object"&&!R.sg.no&&!R.act&&gap(R.d)<=14&&o.goalK===Math.round(+R.sg.now)&&+R.sg.k>0) o.sug={now:Math.round(+R.sg.now),k:Math.round(+R.sg.k)};
+
     /* who needs a word, and why */
     var w=o.why;
     if(o.ago===null) w.push(t("has not trained yet","لسه مبدأش تمرين"));
@@ -94,6 +99,7 @@
       :n(r1(o.kg))+t(" kg"," كيلو")+(o.dkg===null?"":" · "+n((o.dkg>0?"+":"")+o.dkg)+t(" in "+Math.round(o.span/7)+" weeks"," في "+Math.round(o.span/7)+" أسابيع"))+(o.wAgo>=10?" · "+t("weighed "+o.wAgo+" days ago","اتوزن من "+o.wAgo+" يوم"):"")));
     b.push("🍽️ "+(o.kcal===null?t("no food logged this week","مسجلش أكل الأسبوع ده")
       :n(o.food+"/7")+t(" days logged"," أيام متسجلة")+" · "+n(o.kcal)+(o.goalK?t(" of "," من ")+n(o.goalK):"")+t(" kcal"," سعر")));
+    if(o.sug) b.push("💡 "+t("Weekly report suggests ","تقرير الأسبوع بيقترح ")+n(o.sug.k)+t(" kcal instead of "," سعر بدل ")+n(o.sug.now)+t(": open their account and tap the bell 🔔","، افتح حسابه ودوس على الجرس 🔔"));
     if(o.note) b.push("💬 "+(o.note==="seen"?t("your note was read","قرا رسالتك"):t("your note is not read yet","لسه مقراش رسالتك")));
     return (o.why.length?'<div class="flwhy">📞 '+esc(t("Talk to them: ","كلّمه: ")+o.why.join(t(", ","، ")))+'</div>':'')+b.join("<br>");
   }

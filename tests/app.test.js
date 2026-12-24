@@ -57,6 +57,7 @@ module.exports = async (a, t) => {
     ["training days page", "API.home(); API.daysOpen()"],
     ["new training day", "API.dayNew()"],
     ["exercise library", "API.go(store.program[0].id); editing=true; render(); API.libOpen()"],
+    ["notifications (the bell)", "API.home(); API.ntfOpen()"],
   ];
   for (const [who, setup] of [["subscriber (Arabic)", "mk()"], ["owner (English)", 'mk({acc:{mode:"owner"},lang:"en"})']]) {
     for (const [name, code] of screens) {
@@ -444,6 +445,70 @@ module.exports = async (a, t) => {
     t.ok("complete my day: every pick is used, and chicken is never under 100 g", r.allUsed && r.main100, r);
     t.ok("complete my day: picks that reach the target need no extra card", r.close, r);
     t.ok("complete my day: what picks cannot reach is a card of its own, from other foods", r.topApart && r.topCloser && r.card, r);
+  }
+
+  {
+    /* the bell: the weekly report (Friday noon), its suggestion, the weigh-in reminder */
+    const r = await a.T(`(()=>{ mk(); const out={}, D=n=>iso(new Date(Date.now()-n*864e5));
+      const f=rpFri(), ft=new Date(f+"T12:00:00");
+      out.fri=ft.getDay()===5&&ft.getTime()<=Date.now()&&Date.now()-ft.getTime()<7*864e5;
+      /* a cut at 0.5 kg a week, his own burn typed, the scale flat for three weeks, no food logged */
+      store.diet=Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2700,burnMode:"auto",k:2150,p:195,f:70,b:0}); store.height=180;
+      store.weights=[20,17,14,11,8,5,2,0].map((n,i)=>({d:D(n),v:88.4-i*0.03}));
+      const pc=planCalc(); store.diet.k=pc.kcal; store.diet.p=pc.p; store.diet.f=pc.f; store.diet.b=pc.b;
+      let R=rpBuild(f); const now=store.diet.k;
+      out.scale=!!R&&!!R.sg&&R.sg.src==="scale"&&R.sg.k===now-150&&R.sg.now===now&&rpVerdict(R)==="slow";
+      /* nothing in the week: no report */
+      const keep=store.weights; store.weights=[]; out.empty=rpBuild(f)===null; store.weights=keep;
+      store.wrep=[R]; render();
+      const bell=$("g4bell"), badge=()=>{ const b=$("g4bell").querySelector("b"); return b?b.textContent:""; };
+      out.badge=!bell.hidden&&badge()==="1";
+      API.ntfOpen(); const it=document.querySelector(".fsheet .ntit.new");
+      out.list=!!it&&/تقرير الأسبوع/.test(it.textContent)&&!document.querySelector(".fsheet #g4ntw");
+      API.rpOpen(R.d); const sh=document.querySelector(".fsheet");
+      out.report=!!sh.querySelector(".rpv.warn")&&!!sh.querySelector(".rpch polyline")&&/متوسط السعرات|مفيش أكل متسجل/.test(sh.textContent)&&/شلت في الأسبوع/.test(sh.textContent)&&!!sh.querySelector(".rprow .yes");
+      out.seen=!!store.wrep[0].seen&&badge()==="";
+      /* yes: the target moves, and the typed burn with it so the plan stays in step */
+      const b0=store.diet.burn; API.rpYes(R.d);
+      out.yes=store.diet.k===now-150&&store.diet.burn===b0-150&&store.wrep[0].act==="y"&&planCalc().kcal===store.diet.k&&/✓/.test(document.querySelector(".fsheet").textContent)&&!document.querySelector(".fsheet .rprow");
+      closeAll();
+      /* his own burn known and far off: one step of 250 at the most */
+      mk(); store.height=180;
+      store.diet=Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2700,burnMode:"auto",k:3000,p:195,f:70,b:335});
+      store.weights=[]; store.eatLog=[];
+      for(let n=20;n>=1;n--){ store.weights.push({d:D(n),v:r1(88.4-(20-n)*0.01)}); store.eatLog.push({d:D(n),rows:[{n:"x",k:2450,p:180,f:70,b:260}]}); }
+      const sg=rpSug(); out.cap=!!sg&&sg.src==="own"&&sg.k===2750&&sg.full<2100&&sg.b>=80;
+      /* never under the floor */
+      store.diet.k=1600; const sf=rpSug(); out.floor=!!sf&&sf.k>=myFloor();
+      /* his coach makes his program: he sees it, the coach says yes */
+      mk(); store.diet=Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2700,burnMode:"auto"});
+      store.height=180; store.weights=[20,14,8,2,0].map((n,i)=>({d:D(n),v:88.4-i*0.02}));
+      const pc2=planCalc(); store.diet.k=pc2.kcal; store.diet.p=pc2.p; store.diet.f=pc2.f; store.diet.b=pc2.b;
+      store.wzBy="c"; const R2=rpBuild(f); store.wrep=[R2];
+      API.rpOpen(R2.d); let t=document.querySelector(".fsheet").textContent;
+      out.coLock=!!R2.sg&&!document.querySelector(".fsheet .rprow")&&/الكوتش هيراجع/.test(t);
+      closeAll(); ACC={mode:"view",uid:"t",name:"Test"}; render();
+      out.coachCount=ntfCount()===1&&!$("g4bell").hidden;
+      API.rpOpen(R2.d); out.coachBtn=!!document.querySelector(".fsheet .rprow .yes");
+      API.rpNo(R2.d); out.coachNo=store.wrep[0].act==="n"&&store.wrep[0].by==="c"&&ntfCount()===0;
+      closeAll();
+      /* the weigh-in reminder: 3 days without one; turned off in Settings */
+      mk(); store.weights=[{d:D(4),v:80}]; store.wrep=[{d:f,seen:1,act:"n"}]; render();
+      out.wDue=!!rpWeighDue()&&$("g4bell").querySelector("b").textContent==="1";
+      API.ntfOpen(); const inp=$("g4ntw"); out.wList=!!inp&&!!store.wseen&&!$("g4bell").querySelector("b");
+      inp.value="79.6"; API.ntfWeigh(); out.wSaved=store.weights.some(w=>w.d===iso()&&+w.v===79.6)&&!rpWeighDue();
+      store.weights=[{d:D(5),v:80}]; API.settings(); const row=[...document.querySelectorAll(".fsheet .sgr")].find(b=>/تذكير الوزن/.test(b.textContent));
+      out.wRow=!!row; API.wOffT(); out.wOff=store.wOff===1&&!rpWeighDue();
+      API.wOffT(); out.wOn=!store.wOff&&!!rpWeighDue();
+      closeAll(); mk(); return out; })()`);
+    t.ok("bell: the report day is the last Friday noon", r.fri, r);
+    t.ok("bell: from the scale alone, a slow cut suggests 150 less; an empty week makes no report", r.scale && r.empty, r);
+    t.ok("bell: a new report puts a red number on the bell, and opening it clears it", r.badge && r.list && r.seen, r);
+    t.ok("bell: the report shows the verdict, the weight line, food and training", r.report, r);
+    t.ok("bell: yes changes the target (and the burn with it), once", r.yes, r);
+    t.ok("bell: one step is never more than 250, and never under the floor", r.cap && r.floor, r);
+    t.ok("bell: when the coach makes the program, the coach says yes or no, not him", r.coLock && r.coachCount && r.coachBtn && r.coachNo, r);
+    t.ok("bell: weigh-in reminder after 3 days, saved from the bell, turned off in Settings", r.wDue && r.wList && r.wSaved && r.wRow && r.wOff && r.wOn, r);
   }
 
   const left = await a.errors();
