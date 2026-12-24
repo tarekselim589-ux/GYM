@@ -549,13 +549,17 @@ module.exports = async (a, t) => {
   {
     /* the body on Home: a rest day keeps it dark, a training day lights today's muscles */
     const r = await a.T(`(()=>{ mk(); delete store.dOrd; const w=gymNow().getDay(), out={};
-      store.program.forEach(p=>{ p.wd=(w+1)%7; }); bhSel=null; bhSide=null; API.home();
+      store.program.forEach((p,i)=>{ p.wd=(w+[3,1,5,5][i%4])%7; }); bhSel=null; bhSide=null; API.home();
+      /* the next day in his week, not the one that waited longest */
+      const go=document.querySelector("#g4main .bh .go");
+      out.next=!!go&&go.getAttribute("onclick").indexOf(store.program[1].id)>=0&&/بكرة/.test($("g4main").textContent);
       const lit=()=>document.querySelectorAll("#g4main .bhm.tod").length, leg=()=>(document.querySelector("#g4main .bhleg")||{}).textContent||"";
       out.rest=lit()===0&&/يوم راحة/.test(leg())&&!!document.querySelector("#g4main .bh .go");
       store.program[0].wd=w; bhSide=null; API.home();
       out.train=lit()>0&&/النهارده/.test(leg());
       mk(); return out; })()`);
     t.ok("body on Home: dark on a rest day, today's muscles lit on a training day", r.rest && r.train, r);
+    t.ok("rest day: next up is the next day in the week (tomorrow here)", r.next, r);
   }
 
   const left = await a.errors();

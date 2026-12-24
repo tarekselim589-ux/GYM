@@ -1987,7 +1987,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.25-1";
+const APP_V="2026.12.25-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6161,14 +6161,19 @@ function homeView(){
     cta=(s&&s.closed?tr("Open ","افتح "):did?tr("Carry on with ","كمّل "):tr("Start ","ابدأ "))+esc(dayName(todayPlan));
     ctaId=todayId;
   }else{
-    /* a rest day points at whichever day has waited longest */
-    let worst=null, wa=-1;
-    prog.forEach(p=>{ const l=lastReal(p.id); const a=l?daysAgo(l.date):999;
+    /* a rest day points at the next day in his week (Dec 2026: not the one that waited longest);
+       a program without weekdays falls back to the one that waited longest */
+    let worst=null, wa=-1, ahead=0;
+    const wd0=gymNow().getDay();
+    prog.forEach(p=>{ const w=+p.wd; if(p.wd===null||p.wd===undefined||p.wd===""||!(w>=0&&w<=6)) return;
+      const n=(w-wd0+7)%7||7; if(!ahead||n<ahead){ ahead=n; worst=p; } });
+    if(!worst) prog.forEach(p=>{ const l=lastReal(p.id); const a=l?daysAgo(l.date):999;
       if(a>wa){ wa=a; worst=p; } });
     k=tr("Today · "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][gymNow().getDay()],"النهارده · "+WEEK_AR[gymNow().getDay()]);
     h2=tr("Rest day","يوم راحة"); rest=" rest";
     sub=worst?(tr("Next up is ","اللي عليه الدور ")+"<b>"+esc(dayName(worst))+" · "+esc(worst.label)+"</b>"+
-        (wa<900?tr(" — "+wa+" days since the last one."," — من "+wa+" يوم آخر مرة."):".")):tr("Nothing scheduled.","مفيش حاجة متحددة.");
+        (ahead?(ahead===1?tr(" — tomorrow."," — بكرة."):tr(" — in "+ahead+" days."," — بعد "+arDays(ahead)+"."))
+          :wa<900?tr(" — "+wa+" days since the last one."," — من "+wa+" يوم آخر مرة."):".")):tr("Nothing scheduled.","مفيش حاجة متحددة.");
     cta=worst?(tr("Open ","افتح ")+esc(dayName(worst))+" · "+esc(worst.label)):"";
     ctaId=worst?worst.id:null;
   }
