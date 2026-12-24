@@ -1987,7 +1987,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.24-3";
+const APP_V="2026.12.25-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5663,7 +5663,8 @@ function stkBody(){
 }
 
 function bhHero(tp,k,h2,sub,cta,ctaId,done,tot,rest){
-  const lit=tp||(ctaId?planOf(ctaId):null), S=bhState(lit);
+  /* a rest day keeps the whole body dark; only the day being trained lights up */
+  const lit=tp, S=bhState(lit);
   if(!bhSide){
     const back=["back","traps","hams","glutes","triceps"], front=["chest","quads","abs","biceps"];
     const on=x=>x.filter(m=>S[m].c==="tod").length;
@@ -5691,7 +5692,8 @@ function bhHero(tp,k,h2,sub,cta,ctaId,done,tot,rest){
       '<div class="bhsw'+(swiped?' seen':'')+'" aria-hidden="true"><svg width="34" height="16" viewBox="0 0 34 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L3 8l6 5M25 3l6 5-6 5M3 8h28"/></svg>'+
         '<span>'+tr("Swipe to turn","اسحب علشان تلف")+'</span></div>'+
       (swiped?'':'<div class="bhhand" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(255,255,255,.92)" stroke="#071016" stroke-width="1"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l.5-.1V8.5a1.5 1.5 0 0 1 3 0v1.8a1.5 1.5 0 0 1 3 .2v4.5c0 3.6-2.4 6-6 6h-1c-2 0-3.3-.9-4.4-2.4L4.6 14a1.5 1.5 0 0 1 2.3-1.9L9 14.3z"/></svg></div>')+
-      (lit?'<div class="bhleg"><span><i class="tod"></i>'+(tp?tr("Trained today","اللي هيتلعب النهارده"):tr("Trained next time","اللي هيتلعب المرة الجاية"))+'</span></div>':'')+
+      (tp?'<div class="bhleg"><span><i class="tod"></i>'+tr("Trained today","اللي هيتلعب النهارده")+'</span></div>'
+        :ctaId?'<div class="bhleg"><span><i class="rdy"></i>'+tr("Rest day · your muscles recover","يوم راحة · عضلاتك بترتاح")+'</span></div>':'')+
       (bhSel?'':'<p class="bhtap">'+tr("Tap a muscle","دوس على أي عضلة")+'</p>')+'</div>'+
     (bhSel&&S[bhSel]?bhPanel(bhSel,S,tp):
       '<div class="bhinfo"><div class="k">'+k+'</div><h2>'+h2+'</h2><div class="s">'+sub+'</div>'+nums+'</div>')+

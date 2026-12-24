@@ -365,7 +365,8 @@ module.exports = async (a, t) => {
       P("pointerdown",100,document.querySelector(".bhstage")); P("pointermove",85); P("pointermove",40);
       out.left=vis()==="k"; P("pointerup",40); out.leftSide=bhSide==="back";
       bhAnim=0; bhSide="back"; render(); out.restK=vis()==="k";
-      /* the dark drawing (no sculpture), the day's muscles lit and glowing */
+      /* the dark drawing (no sculpture), the day's muscles lit and glowing: on a training day (a rest day stays dark) */
+      delete store.dOrd; store.program.forEach(p=>{ p.wd=-1; }); store.program[0].wd=gymNow().getDay();
       bhSide="front"; render();
       const g=svg().querySelector('g[data-v="f"]');
       out.sculpt=!svg().querySelector("feDiffuseLighting")&&!g.querySelector("g[filter]")&&getComputedStyle(g.querySelector("path.bhm.tod")).animationName==="g4glow";
@@ -535,13 +536,26 @@ module.exports = async (a, t) => {
       /* a closed day can be marked either way later */
       const i=store.eatLog.length-1, was=!!store.eatLog[i].part; API.fdPart(i); out.toggle=!!store.eatLog[i].part!==was&&/سجلت كل حاجة|فيه حاجات مسجلتهاش/.test(document.querySelector(".fsheet").textContent);
       /* closing without the button (old path) still closes as complete */
-      closeAll(); store.eatNow={start:Date.now(),rows:[{n:"y",k:300,p:1,f:1,b:1}]}; const n0=store.eatLog.length; API.fdClose();
-      out.plain=store.eatLog.length>=n0&&!store.eatLog.some(x=>x.rows.some(r=>r.n==="y")&&x.part);
+      /* (an empty log: before 5am the open day would join yesterday's, marked above) */
+      closeAll(); store.eatLog=[]; store.eatNow={start:Date.now(),rows:[{n:"y",k:300,p:1,f:1,b:1}]}; API.fdClose();
+      out.plain=store.eatLog.length===1&&store.eatLog[0].rows[0].n==="y"&&!store.eatLog[0].part;
       closeAll(); mk(); return out; })()`);
     t.ok("rough estimate: three sizes with examples, it goes in the day, never in the food list", r.sheet && r.est && r.own, r);
     t.ok("closing the day asks; «some food is missing» marks it, and the closed days list says so", r.ask && r.part && r.tag, r);
     t.ok("days missing food are kept out of the real burn and the weekly report", r.burn && r.week, r);
     t.ok("a closed day can be marked missing food or complete later", r.toggle && r.plain, r);
+  }
+
+  {
+    /* the body on Home: a rest day keeps it dark, a training day lights today's muscles */
+    const r = await a.T(`(()=>{ mk(); delete store.dOrd; const w=gymNow().getDay(), out={};
+      store.program.forEach(p=>{ p.wd=(w+1)%7; }); bhSel=null; bhSide=null; API.home();
+      const lit=()=>document.querySelectorAll("#g4main .bhm.tod").length, leg=()=>(document.querySelector("#g4main .bhleg")||{}).textContent||"";
+      out.rest=lit()===0&&/يوم راحة/.test(leg())&&!!document.querySelector("#g4main .bh .go");
+      store.program[0].wd=w; bhSide=null; API.home();
+      out.train=lit()>0&&/النهارده/.test(leg());
+      mk(); return out; })()`);
+    t.ok("body on Home: dark on a rest day, today's muscles lit on a training day", r.rest && r.train, r);
   }
 
   const left = await a.errors();
