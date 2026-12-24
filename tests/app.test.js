@@ -58,6 +58,7 @@ module.exports = async (a, t) => {
     ["new training day", "API.dayNew()"],
     ["exercise library", "API.go(store.program[0].id); editing=true; render(); API.libOpen()"],
     ["notifications (the bell)", "API.home(); API.ntfOpen()"],
+    ["rough estimate", "editing=false; API.go('fd'); API.fdEst()"],
   ];
   for (const [who, setup] of [["subscriber (Arabic)", "mk()"], ["owner (English)", 'mk({acc:{mode:"owner"},lang:"en"})']]) {
     for (const [name, code] of screens) {
@@ -509,6 +510,38 @@ module.exports = async (a, t) => {
     t.ok("bell: one step is never more than 250, and never under the floor", r.cap && r.floor, r);
     t.ok("bell: when the coach makes the program, the coach says yes or no, not him", r.coLock && r.coachCount && r.coachBtn && r.coachNo, r);
     t.ok("bell: weigh-in reminder after 3 days, saved from the bell, turned off in Settings", r.wDue && r.wList && r.wSaved && r.wRow && r.wOff && r.wOn, r);
+  }
+
+  {
+    /* food he did not log: a rough estimate, and a day closed as missing food */
+    const r = await a.T(`(()=>{ mk(); const out={}, D=n=>iso(new Date(Date.now()-n*864e5));
+      editing=false; API.go("fd"); store.eatNow={start:0,rows:[]};
+      API.fdEst(); out.sheet=document.querySelectorAll(".fsheet .fest").length===3&&/شاورما/.test(document.querySelector(".fsheet").textContent);
+      API.fdEstAdd(1); const r1=eatToday()[0];
+      out.est=!!r1&&r1.k===500&&r1.est===1&&r1.p===0&&!foodsAll().some(x=>x&&x.n===r1.n);
+      API.fdEst(); $("g4estk").value="350"; API.fdEstAdd(-1); out.own=eatToday().length===2&&eatToday()[1].k===350;
+      /* closing asks; "some food is missing" marks the day */
+      API.fdClose(document.createElement("button")); out.ask=!!$("g4fdc")&&store.eatNow.rows.length===2;
+      API.fdCloseDo(1); const L=store.eatLog[store.eatLog.length-1];
+      out.part=!!L&&L.part===1&&L.rows.length===2&&!store.eatNow.rows.length&&!$("g4fdc");
+      out.tag=/ناقص/.test($("g4main").textContent);
+      /* the burn and the weekly report leave such days out */
+      store.weights=[]; store.eatLog=[];
+      for(let n=20;n>=1;n--){ store.weights.push({d:D(n),v:r1x(80-(20-n)*0.01)}); store.eatLog.push({d:D(n),rows:[{n:"x",k:n%2?2400:1200,p:150,f:60,b:250}],part:n%2?undefined:1}); }
+      function r1x(v){ return Math.round(v*10)/10; }
+      store.eatLog.forEach(x=>{ if(x.part===undefined) delete x.part; });
+      const E=eatSince(D(21)); out.burn=E.dates.length===10&&E.part===10&&Math.round(E.avg)===2400;
+      const W=rpEat(D(7),D(1)); out.week=W.miss>0&&W.ak===2400&&W.fd+W.miss===7;
+      /* a closed day can be marked either way later */
+      const i=store.eatLog.length-1, was=!!store.eatLog[i].part; API.fdPart(i); out.toggle=!!store.eatLog[i].part!==was&&/سجلت كل حاجة|فيه حاجات مسجلتهاش/.test(document.querySelector(".fsheet").textContent);
+      /* closing without the button (old path) still closes as complete */
+      closeAll(); store.eatNow={start:Date.now(),rows:[{n:"y",k:300,p:1,f:1,b:1}]}; const n0=store.eatLog.length; API.fdClose();
+      out.plain=store.eatLog.length>=n0&&!store.eatLog.some(x=>x.rows.some(r=>r.n==="y")&&x.part);
+      closeAll(); mk(); return out; })()`);
+    t.ok("rough estimate: three sizes with examples, it goes in the day, never in the food list", r.sheet && r.est && r.own, r);
+    t.ok("closing the day asks; «some food is missing» marks it, and the closed days list says so", r.ask && r.part && r.tag, r);
+    t.ok("days missing food are kept out of the real burn and the weekly report", r.burn && r.week, r);
+    t.ok("a closed day can be marked missing food or complete later", r.toggle && r.plain, r);
   }
 
   const left = await a.errors();

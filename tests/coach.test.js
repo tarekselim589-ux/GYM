@@ -146,6 +146,10 @@ module.exports = async (t, root) => {
         moved=FLW.read(Object.assign({},S,{diet:{k:2600,goal:"lose"}}));
       return {sug:!!o.sug&&o.sug.k===2200&&o.sug.now===2450, self:!self.sug, done:!done.sug, moved:!moved.sug}; })()`);
     t.ok("coach page: the weekly report's new target shows when the coach makes the program, and only while it still fits", R6.sug && R6.self && R6.done && R6.moved, R6);
+    const R7 = await a.ev(`(()=>{ const p=n=>String(n).padStart(2,"0"), dd=b=>{ const d=new Date(Date.now()-5*36e5-b*864e5); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); };
+      const o=FLW.read({program:[],diet:{k:2000},eatLog:[{d:dd(2),rows:[{k:2000}]},{d:dd(3),rows:[{k:800}],part:1}]});
+      return {food:o.food, kcal:o.kcal}; })()`);
+    t.ok("coach page: a day closed as missing food is not in the food average", R7.food === 1 && R7.kcal === 2000, R7);
 
     const left = await a.errors();
     t.ok("coach page: no hidden errors", !left.length, left);

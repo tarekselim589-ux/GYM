@@ -1375,6 +1375,16 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .hday .ht:active .hd{color:var(--aqua)}
   #g4 .hday .hd{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
   #g4 .hday .hd i{font-style:normal;color:var(--muted);font-weight:400;font-size:11.5px;margin-inline-start:7px;unicode-bidi:isolate}
+  #g4 .hday .hd i.hpart{color:#FFC46B;font-weight:600}
+  #g4 .fest{display:block;width:100%;text-align:start;margin-top:10px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}
+  #g4 .fest:active{border-color:var(--aqua)}
+  #g4 .fest b{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+  #g4 .fest b span{color:var(--aqua);font-weight:700;white-space:nowrap}
+  #g4 .fest em{display:block;font-style:normal;color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:4px}
+  #g4 .festn{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+  #g4 .festn .ftext{flex:1;min-width:0;margin:0}
+  #g4 .festn .fgo{width:auto;margin:0;padding:0 20px}
+  #g4 .fpartn{color:var(--muted);font-size:12.5px;line-height:1.6;margin:10px 0 0}
   #g4 .hday .hm{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;margin-top:3px}
   #g4 .hday .hk{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
   #g4 .hday .hk em{font-style:normal;color:var(--muted);font-size:10px;font-weight:500;
@@ -1977,7 +1987,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.24-2";
+const APP_V="2026.12.24-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3040,17 +3050,19 @@ function eatDates(x){
    700) is a day he stopped logging half way: counted as it is, it made his intake,
    and so his burn, look smaller than it was. It is left out and said so. */
 function eatSince(cut){
-  const D={};
+  const D={}, M={};
   (store.eatLog||[]).forEach(x=>{
     if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
     const k=sumRows(x.rows).k, ds=eatDates(x);
+    /* he closed it saying some food was not logged (x.part): it would make his burn look smaller */
+    if(x.part){ ds.forEach(d=>{ M[d]=1; }); return; }
     ds.forEach(d=>{ D[d]=(D[d]||0)+k/ds.length; });
   });
-  let dates=Object.keys(D).sort(), part=0;
+  let dates=Object.keys(D).filter(d=>!M[d]).sort(), part=Object.keys(M).length;
   if(dates.length>=5){
     const med=dates.map(d=>D[d]).sort((a,b)=>a-b)[Math.floor(dates.length/2)];
     const full=dates.filter(d=>D[d]>=Math.max(700,med*0.6));
-    if(full.length){ part=dates.length-full.length; dates=full; }
+    if(full.length){ part+=dates.length-full.length; dates=full; }
   }
   return {dates:dates, part:part, avg:dates.length?dates.reduce((a,d)=>a+D[d],0)/dates.length:0};
 }
@@ -5886,13 +5898,14 @@ const rpList=()=>Array.isArray(store&&store.wrep)?store.wrep.filter(r=>r&&typeof
 /* the food of the days from..to, spread over the days each record really covers;
    a day far under the others (stopped logging half way) is left out of the average */
 function rpEat(from,to){
-  const K={}, P={};
+  const K={}, P={}, M={};
   (store.eatLog||[]).forEach(x=>{
     if(!x||!x.d||!Array.isArray(x.rows)||!x.rows.length) return;
     const t=sumRows(x.rows), ds=eatDates(x);
+    if(x.part){ ds.forEach(d=>{ if(d>=from&&d<=to) M[d]=1; }); return; }
     ds.forEach(d=>{ if(d<from||d>to) return; K[d]=(K[d]||0)+t.k/ds.length; P[d]=(P[d]||0)+t.p/ds.length; });
   });
-  const all=Object.keys(K).sort();
+  const all=Object.keys(K).filter(d=>!M[d]).sort();
   let ds=all;
   if(all.length>=4){
     const med=all.map(d=>K[d]).sort((a,b)=>a-b)[Math.floor(all.length/2)];
@@ -5900,7 +5913,7 @@ function rpEat(from,to){
     if(full.length) ds=full;
   }
   const A=M=>ds.length?Math.round(ds.reduce((a,d)=>a+M[d],0)/ds.length):0;
-  return {fd:all.length, ak:A(K), ap:A(P), sk:Math.round(all.reduce((a,d)=>a+K[d],0))};
+  return {fd:all.length, miss:Object.keys(M).length, ak:A(K), ap:A(P), sk:Math.round(all.reduce((a,d)=>a+K[d],0))};
 }
 /* the scale up to that Friday: the last weigh-in, the pace over the last two weeks
    (a line through them, without the odd ones), and the last four weeks to draw */
@@ -6078,6 +6091,7 @@ function rpBody(r){
       '<div class="rpr"><span>'+tr("Protein a day","البروتين في اليوم")+'</span><b>'+rpN(r.ap)+(r.tp?tr(" of "," من ")+rpN(r.tp):'')+tr(" g"," جم")+'</b></div>'+bar(r.ap,r.tp)+
       '<div class="rpr"><span>'+tr("The whole week","مجموع الأسبوع")+'</span><b>'+rpN(r.sk)+tr(" kcal"," سعر")+' <small>'+tr("in "+r.fd+" days","في "+arDays(r.fd))+'</small></b></div>'
       :'<p class="rpk">'+tr("No food logged this week.","مفيش أكل متسجل الأسبوع ده.")+'</p>')+
+    (r.miss?'<p class="rpk">'+tr(r.miss+(r.miss===1?" day":" days")+" with food you did not log: not counted.",(r.miss===1?"يوم واحد فيه حاجات مسجلتهاش، ومش محسوب.":arDays(r.miss)+" فيها حاجات مسجلتهاش، ومش محسوبة."))+'</p>':'')+
     (r.burn?'<div class="rpr"><span>'+tr("Your real burn, from your food and weight","حرقك الحقيقي من أكلك ووزنك")+'</span><b>'+tr("about ","حوالي ")+rpN(r.burn)+'</b></div>':'')+'</div>';
 
   /* training */
@@ -6106,7 +6120,8 @@ function rpBody(r){
       else if(pend&&ACC.mode==="user"&&wzByC()) h+='<p class="rpdone">'+tr("Your coach will look at this.","الكوتش هيراجع الاقتراح ده.")+'</p>';
       else h+='<p class="rpdone">'+tr("Your target has changed since this report.","هدفك اتغيّر من بعد التقرير ده.")+'</p>';
       h+='<p class="rpk">'+(s.full!==s.k?tr("Step by step: at most "+RP_STEP+" kcal a week. ","بالتدريج: "+AN(RP_STEP)+" سعر بالكتير كل أسبوع. "):"")+
-        (s.src==="scale"?tr("From the scale alone; logging your food makes it sharper. ","من الميزان بس، ولو سجلت أكلك الحساب هيبقى أدق. "):"")+
+        (s.src==="scale"?(r.miss?tr("From the scale alone, because too many days were missing food. ","من الميزان بس، عشان أيام كتير كان فيها حاجات مسجلتهاش. ")
+          :tr("From the scale alone; logging your food makes it sharper. ","من الميزان بس، ولو سجلت أكلك الحساب هيبقى أدق. ")):"")+
         ((+dietBase().shift||0)>0?tr("Your high and low carb days follow the new number.","أيام الكارب العالي والواطي هتمشي على الرقم الجديد."):"")+'</p>';
     }
     h+='</div>';
@@ -7284,6 +7299,7 @@ function foodView(){
       '<i>'+Math.round(+x.k||0)+' kcal</i></span></button>').join("")+'</div>';
   h+='<button class="fadd" onclick="GYM4.fdPick()">Add food</button>';
   h+='<button class="fpin" onclick="GYM4.fillOpen()">'+tr("Complete my day","كمّل يومي")+'</button>';
+  h+='<button class="fpin" onclick="GYM4.fdEst()">'+tr("Rough estimate","أكلة بالتقريب")+'</button>';
   h+='<div class="fhead"><h3>Open day</h3>'+
      '<span>'+fmt(iso(foodDay()))+'</span></div>';
   if(!rows.length)
@@ -7568,6 +7584,11 @@ function fdMonths(){
 }
 /* the days he has closed, newest first */
 const CLOSE_LABEL="Close this day and start a new one";
+/* the rough estimate's sizes: kcal, name, examples (English, Arabic) */
+const FD_EST=[
+  [200,"Something small","حاجة صغيرة","A small sweet, a bag of crisps, a juice, a handful of nuts, biscuits","قطعة حلويات صغيرة، كيس شيبسي، عصير، حفنة مكسرات، بسكوت"],
+  [500,"A normal meal","وجبة عادية","A shawarma or burger sandwich, a plate of pasta, two foul and falafel sandwiches","ساندوتش شاورما أو برجر، طبق مكرونة، ساندوتشين فول وطعمية"],
+  [900,"A big meal","وجبة كبيرة","A full restaurant meal with fries and a drink, a big plate of koshari, 3 or more slices of pizza","وجبة مطعم كاملة مع بطاطس ومشروب، طبق كشري كبير، 3 قطع بيتزا أو أكتر"]];
 function fdHist(edit){
   const L=store.eatLog||[];
   if(!L.length) return "";
@@ -7579,7 +7600,7 @@ function fdHist(edit){
       const x=o.x, t=sumRows(x.rows);
       const when=(x.start&&x.end)?hm(x.start)+" \u2192 "+hm(x.end):"";
       return '<div class="hday"><div class="ht" onclick="GYM4.fdDayOpen('+o.i+')">'+
-        '<div class="hd">'+fmt(x.d)+(when?'<i>'+when+'</i>':'')+'</div>'+
+        '<div class="hd">'+fmt(x.d)+(when?'<i>'+when+'</i>':'')+(x.part?'<i class="hpart">'+tr("food missing","ناقص")+'</i>':'')+'</div>'+
         '<div class="hm">'+r1(t.p)+'P \u00b7 '+r1(t.f)+'F \u00b7 '+r1(t.b)+'C \u00b7 '+
           x.rows.length+' item'+(x.rows.length===1?"":"s")+'</div></div>'+
         '<span class="hk">'+Math.round(t.k)+'<em>kcal</em></span>'+
@@ -8868,6 +8889,8 @@ function guideOpen(){
       tr("☆ puts a food in the quick row, to add it next time in one tap.","☆ بتحط الأكلة في الصف السريع، تضيفها المرة الجاية بدوسة واحدة."),
       tr("Not in the list? «+ Add a new food» and copy the numbers from the pack, or scan the barcode.","مش موجودة؟ «+ ضيف أكلة جديدة» وانقل الأرقام من العلبة، أو امسح الباركود."),
       tr("«Complete my day» suggests meals to finish your numbers.","«كمّل يومي» بيقترح عليك وجبات تكمّل بيها أرقامك."),
+      tr("Ate something not in the list? «Rough estimate»: pick its size, or write the number.","أكلت حاجة مش في القايمة؟ «أكلة بالتقريب»: اختار حجمها، أو اكتب الرقم."),
+      tr("When you close the day, say if some food is missing. That day is then kept out of your burn and the weekly averages.","لما تقفل اليوم قول لو فيه حاجات مسجلتهاش، واليوم ده مش هيدخل في حساب حرقك ولا متوسط الأسبوع."),
       tr("The day stays open until you close it, so food after midnight counts on the same day.","اليوم بيفضل مفتوح لحد ما تقفله، فالأكل بعد نص الليل بيتحسب على نفس اليوم.")
     ],"fd")+
     part("🎯",tr("Plan and body","الخطة والجسم"),[
@@ -11142,6 +11165,10 @@ const API={
         '<button class="fx" onclick="GYM4.fdDel('+j+')" aria-label="Remove">\u00d7</button></div>').join("")
       : '<p class="fnone">This day is empty now.</p>';
     body+='<button class="fgo" onclick="GYM4.fdPick()">Add food to this day</button>';
+    body+='<button class="fpin" onclick="GYM4.fdEst()">'+tr("Rough estimate","أكلة بالتقريب")+'</button>';
+    body+='<button class="fpin" onclick="GYM4.fdPart('+i+')">'+(x.part?tr("I logged everything on this day","سجلت كل حاجة في اليوم ده")
+      :tr("Some food on this day is missing","فيه حاجات مسجلتهاش في اليوم ده"))+'</button>'+
+      (x.part?'<p class="fpartn">'+tr("Marked as missing food: it is not used for your burn or your weekly averages.","متعلّم إن فيه حاجات ناقصة: مش بيدخل في حساب حرقك ولا في متوسط الأسبوع.")+'</p>':'');
     body+='<button class="fcombo" onclick="GYM4.fdDayMerge('+i+')">Move it all into the open day</button>';
     body+='<button class="fclose" id="g4daydel" onclick="GYM4.fdDayDel('+i+',this)">Delete this day</button>';
     fsheet(fmt(x.d),"A day you already closed \u2014 fix it and it counts again",'',body);
@@ -11486,15 +11513,22 @@ const API={
   },
   /* File the open day and start a fresh one. The clock plays no part: it closes
      when he says so. Two taps, because a stray tap would split his day in half. */
+  /* Closing the day asks one thing: did he log everything? A day with food missing
+     stays in his log but is kept out of his burn and the weekly averages (x.part). */
   fdClose(btn){
-    if(btn&&btn.getAttribute("data-arm")!=="1"){
-      btn.setAttribute("data-arm","1");
-      btn.textContent="Sure? Tap again";
-      setTimeout(function(){
-        if(btn&&btn.parentNode){ btn.removeAttribute("data-arm"); btn.textContent=CLOSE_LABEL; }
-      },4000);
-      return;
-    }
+    if(!btn) return API.fdCloseDo(0);
+    closeAll();
+    const w=document.createElement("div"); w.className="sheet"; w.id="g4fdc";
+    w.innerHTML='<div class="sheet-inner"><h2>'+tr("Close this day?","تقفل اليوم ده؟")+'</h2>'+
+      '<p class="sub">'+tr("Did you log everything you ate?","سجلت كل اللي أكلته؟")+'</p>'+
+      '<button class="btn go" onclick="GYM4.fdCloseDo(0)">'+tr("Close it, I logged everything","قفلت، سجلت كل حاجة")+'</button>'+
+      '<button class="btn" onclick="GYM4.fdCloseDo(1)">'+tr("Close it, some food is missing","قفلت، فيه حاجات مسجلتهاش")+'</button>'+
+      '<button class="btn" onclick="GYM4.closeSheet(this)">'+tr("Not now","مش دلوقتي")+'</button>'+
+      '<p class="sub fpartn">'+tr("A day with food missing stays in your log, but it is not used for your burn or your weekly averages.","اليوم اللي فيه حاجات ناقصة بيفضل متسجل، بس مش بيدخل في حساب حرقك ولا في متوسط الأسبوع.")+'</p></div>';
+    ROOT().appendChild(w);
+  },
+  fdCloseDo(part){
+    closeAll();
     const cur=eatNowW();
     noteOff();                    /* an undo belongs to the day it was offered in */
     if(cur.rows.length){
@@ -11507,12 +11541,44 @@ const API={
       const had=store.eatLog.find(x=>x&&x.d===d);
       /* two records on one date would be counted as one enormous day by every
          average, so the rows join the day that is already there */
-      if(had){ had.rows=(had.rows||[]).concat(cur.rows); had.end=Date.now(); }
-      else store.eatLog.push({d:d,start:st,end:Date.now(),rows:cur.rows});
+      if(had){ had.rows=(had.rows||[]).concat(cur.rows); had.end=Date.now(); if(part) had.part=1; }
+      else store.eatLog.push(Object.assign({d:d,start:st,end:Date.now(),rows:cur.rows},part?{part:1}:{}));
       eatTrim();
     }
     store.eatNow={start:0,rows:[]};
     save(); render();
+  },
+  /* Food he will not add to his list: a size with examples, or the number if he knows it.
+     It counts in that day only (row.est) and never joins the list. */
+  fdEst(){
+    closeAll();
+    fsheet(tr("Rough estimate","أكلة بالتقريب"),tr("For something not in your list that you do not want to add. It counts in this day only.","لحاجة مش في قايمتك ومش عايز تضيفها. بتتحسب في اليوم ده بس."),'',
+      FD_EST.map((x,i)=>'<button class="fest" onclick="GYM4.fdEstAdd('+i+')"><b>'+tr(x[1],x[2])+'<span>'+tr("about "+x[0]+" kcal","حوالي "+AN(x[0])+" سعر")+'</span></b>'+
+        '<em>'+tr(x[3],x[4])+'</em></button>').join("")+
+      '<p class="clab">'+tr("Or, if you know the number","أو لو عارف الرقم")+'</p>'+
+      '<div class="festn"><input class="ftext" type="text" inputmode="numeric" id="g4estk" placeholder="'+tr("kcal","سعر")+'">'+
+      '<button class="fgo" onclick="GYM4.fdEstAdd(-1)">'+tr("Add","ضيف")+'</button></div>');
+  },
+  fdEstAdd(i){
+    let k=0, n="";
+    if(i>=0&&i<FD_EST.length){ k=FD_EST[i][0]; n=tr("Rough estimate · "+FD_EST[i][1].toLowerCase(),"أكلة بالتقريب · "+FD_EST[i][2]); }
+    else{
+      const e=$("g4estk"); k=Math.round(parseFloat(e?e.value:""));
+      if(!isFinite(k)||k<=0) return;
+      if(k>4000){ note(tr("Check that number","راجع الرقم ده")); return; }
+      n=tr("Rough estimate","أكلة بالتقريب");
+    }
+    rowsAt().push({t:nowHM(),n:n,u:"pc",q:1,k:k,p:0,f:0,b:0,est:1});
+    const w=fdWhere;
+    closeAll(); save(); render();
+    if(w!==null){ fdWhere=w; API.fdDayOpen(w); }
+    note(tr("Added: about "+k+" kcal","اتضافت: حوالي "+k+" سعر"));
+  },
+  fdPart(i){
+    const x=(store.eatLog||[])[i]; if(!x||Store.readonly) return;
+    if(x.part) delete x.part; else x.part=1;
+    save(); render(); API.fdDayOpen(i);
+    note(x.part?tr("Marked: food missing","اتعلّم إن فيه حاجات ناقصة"):tr("Marked: everything logged","اتعلّم إنه كامل"));
   },
   /* Point the camera at the barcode, or type the digits printed under it.
      Either way the numbers land in the New food form for him to check. */

@@ -56,7 +56,8 @@
     (Array.isArray(S.eatLog)?S.eatLog:[]).forEach(function(x){
       if(!x||!isDay(x.d)||!Array.isArray(x.rows)||!x.rows.length) return;
       if(!lastE||x.d>lastE) lastE=x.d;
-      if(x.d>=back(7)) E[x.d]=(E[x.d]||0)+x.rows.reduce(function(a,r){ return a+(+(r&&r.k)||0); },0);
+      /* a day he closed saying food was missing (x.part in index.html) is not an average */
+      if(x.d>=back(7)&&!x.part) E[x.d]=(E[x.d]||0)+x.rows.reduce(function(a,r){ return a+(+(r&&r.k)||0); },0);
     });
     var open=S.eatNow&&Array.isArray(S.eatNow.rows)&&S.eatNow.rows.length&&Date.now()-(+S.eatNow.start||0)<2*DAY;
     var ks=Object.keys(E);
