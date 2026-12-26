@@ -2003,7 +2003,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-6";
+const APP_V="2026.12.26-7";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5586,6 +5586,35 @@ const nlIco=(k,c,sz)=>'<svg width="'+(sz||22)+'" height="'+(sz||22)+'" viewBox="
    tod: trained today or on today's plan · rec: trained in the last two days, still recovering · rdy: ready */
 let bhSel=null, bhSide=null, bhSpin=0, bhDrag=null, bhMoved=0;
 const BH_GR={tod:["#B4FFFA","#14B2AA"],rec:["#FFD995","#C47A22"],rdy:["#2C4756","#1A2D39"]};
+/* Home's body only: three small groups the muscle page does not count - the forearm,
+   the inner thigh (adduction) and the side of the hip (abduction: the small top piece
+   of the glute, on the back). Known by the exercise, whatever muscle it was saved under. */
+const BH_X={forearms:["Forearms","الساعد"],adductors:["Adductors","الضامة"],abductors:["Abductors","فتح الرجل"]};
+function exGrp(e){
+  if(!e) return "";
+  const h=e.h||"", n=String(e.n||"");
+  if(e.m==="forearms") return "forearms";
+  if(h==="adductors"||h==="adduction"||/\badduct/i.test(n)) return "adductors";
+  if(h==="medius"||h==="abduction"||/\babduct/i.test(n)) return "abductors";
+  return "";
+}
+const bhName=k=>BH_X[k]?tr(BH_X[k][0],BH_X[k][1]):musName(k);
+/* the drawing's part (and which piece of it) -> what it is on Home; gluteal 0 and 2 are the small top pieces */
+function bhKey(part,j){
+  if(part==="forearm") return "forearms";
+  if(part==="adductors") return "adductors";
+  if(part==="gluteal"&&(j===0||j===2)) return "abductors";
+  return MZ_OF[part];
+}
+/* working sets in the last 7 days for one of those groups (as weeklyVolume counts) */
+function bhSets7(k){
+  const now=Date.now(); let n=0;
+  (store.program||[]).forEach(p=>(((store.days||{})[p.id]||{}).sessions||[]).forEach(s=>{
+    if(!s||!s.ex||t0(s.date)<=now-7*864e5) return;
+    (p.ex||[]).forEach(e=>{ if(exGrp(e)===k) n+=((s.ex[e.id])||[]).filter(filled).length; });
+  }));
+  return n;
+}
 function bhLast(){
   const last={};
   (store.program||[]).forEach(p=>(((store.days||{})[p.id]||{}).sessions||[]).forEach(s=>{
@@ -5593,6 +5622,7 @@ function bhLast(){
     Object.keys(s.ex).forEach(k=>{
       const e=exById(k); if(!e||!e.m||!(s.ex[k]||[]).some(filled)) return;
       if(!last[e.m]||s.date>last[e.m]) last[e.m]=s.date;
+      const g=exGrp(e); if(g&&(!last[g]||s.date>last[g])) last[g]=s.date;
     });
   }));
   return last;
@@ -5604,6 +5634,8 @@ function bhState(tp){
     const d=last[k]||null;
     S[k]={c:tod.has(k)?"tod":"rdy", d:d};
   });
+  const tx=new Set(((tp||{}).ex||[]).map(exGrp));
+  Object.keys(BH_X).forEach(k=>{ S[k]={c:tx.has(k)?"tod":"rdy", d:last[k]||null}; });
   return S;
 }
 /* one muscle on the body: lit, picked, or resting */
@@ -5648,8 +5680,8 @@ function bhFig(side,w,S){
       '<path d="'+BODYMAP.outline[v==="front"?0:1]+'" fill="url(#'+id+'body)" stroke="rgba(120,210,225,.22)" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
     let top='';
     BODYMAP[v].forEach(part=>{
-      const k=MZ_OF[part[0]];
-      part[1].forEach(d=>{
+      part[1].forEach((d,j)=>{
+        const k=bhKey(part[0],j);
         if(k){ const p=bhMus(k,d,S,id); if(bhSel===k) top+=p; else h+=p; }
         else h+='<path d="'+d+'" fill="'+(part[0]==="hair"?"#081218":"url(#"+id+"skin)")+'" stroke="rgba(4,12,16,.6)" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
       });
@@ -5660,12 +5692,12 @@ function bhFig(side,w,S){
 }
 /* one muscle, opened from the body */
 function bhPanel(k,S,tp0){
-  const W=mzState()[k]||{n:0,t:[0,0],c:"none"}, st=S[k], last=bhLast()[k];
+  const X=!!BH_X[k], W=X?{n:bhSets7(k),t:[0,0],c:"none"}:(mzState()[k]||{n:0,t:[0,0],c:"none"}), st=S[k], last=bhLast()[k];
   const ago=last?daysAgo(last):null;
   const lab=st.c==="tod"?(tp0?tr("In today's workout","في تمرين النهارده"):tr("In the next workout","في التمرين الجاي")):tr("Not today","مش النهارده");
   const seen={}, rows=[];
   (store.program||[]).forEach(p=>(p.ex||[]).forEach(e=>{
-    if(e.m!==k||seen[e.n]) return; seen[e.n]=1;
+    if((X?exGrp(e)!==k:e.m!==k)||seen[e.n]) return; seen[e.n]=1;
     const ss=((store.days||{})[p.id]||{}).sessions||[];
     let best=null;
     for(let i=ss.length-1;i>=0&&!best;i--){
@@ -5675,12 +5707,14 @@ function bhPanel(k,S,tp0){
     rows.push('<div class="bhrow"><span>'+esc(exName(e.n))+'</span><b class="ltr">'+(best?esc(best[0])+' × '+esc(best[1]):'–')+'</b></div>');
   }));
   const mx=Math.max(W.t[1]||1,W.n), pc=Math.round(W.n/mx*100), tg=Math.round((W.t[0]||0)/mx*100);
-  return '<div class="bhpan"><div class="bhph"><b>'+esc(musName(k))+'</b><span class="bhst '+st.c+'">'+lab+'</span>'+
+  return '<div class="bhpan"><div class="bhph"><b>'+esc(bhName(k))+'</b><span class="bhst '+st.c+'">'+lab+'</span>'+
       '<button class="bhx" onclick="GYM4.bhPick(\''+k+'\')" aria-label="'+tr("Close","اقفل")+'">×</button></div>'+
     '<p class="bhsub">'+(ago===null?tr("Not trained yet.","لسه متمرّنتش."):ago===0?tr("Trained today.","اتمرّنت النهارده."):
       tr("Last trained "+ago+" day"+(ago===1?"":"s")+" ago.","آخر مرة من "+(ago===1?"يوم":ago===2?"يومين":ago+" أيام")+"."))+'</p>'+
+    /* the three small groups have no weekly target: the sets only */
+    (X?'<p class="bhsub"><b>'+W.n+'</b> '+tr("sets this week","ست الأسبوع ده")+'</p>':
     '<div class="bhbar"><span style="width:'+pc+'%"></span><i style="'+(isAR()?"right":"left")+':'+tg+'%"></i></div>'+
-    '<p class="bhsub"><b>'+W.n+'</b> '+tr("sets this week · target ","ست الأسبوع ده · المطلوب ")+'<span class="ltr">'+W.t[0]+'–'+W.t[1]+'</span></p>'+
+    '<p class="bhsub"><b>'+W.n+'</b> '+tr("sets this week · target ","ست الأسبوع ده · المطلوب ")+'<span class="ltr">'+W.t[0]+'–'+W.t[1]+'</span></p>')+
     (rows.length?rows.slice(0,4).join(""):'<p class="bhsub">'+tr("No exercise for it in your program.","مفيش تمرين ليها في برنامجك.")+'</p>')+
     '<button class="bhall" onclick="GYM4.go(\'mu\')">'+tr("Every muscle this week ›","كل العضلات الأسبوع ده ‹")+'</button></div>';
 }

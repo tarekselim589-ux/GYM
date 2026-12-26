@@ -598,6 +598,32 @@ module.exports = async (a, t) => {
       mk(); return out; })()`);
     t.ok("body on Home: dark on a rest day, today's muscles lit on a training day", r.rest && r.train, r);
     t.ok("rest day: next up is the next day in the week (tomorrow here)", r.next, r);
+
+    /* the forearm, the inner thigh (adduction) and the side of the hip (abduction) on Home's body */
+    { const r = await a.T(`(()=>{ mk(); const out={}, p=store.program[0];
+      delete store.dOrd; store.program.forEach(q=>{ q.wd=-1; }); p.wd=gymNow().getDay();
+      p.ex.push({id:"fx1",n:"Dumbbell Wrist Curl",s:3,r:"12-15",rest:60,m:"forearms",h:"flexors"},
+                {id:"fx2",n:"hip adduction",s:3,r:"12-15",rest:60,m:"quads",h:"adduction"},
+                {id:"fx3",n:"Hip Abduction",s:3,r:"12-15",rest:60,m:"glutes",h:"medius"});
+      logs(p.id).sessions.push({date:isoAgo(2),ex:{fx1:[["12","15",""],["12","14",""]]}});
+      bhSel=null; bhSide="front"; API.home();
+      const pth=(v,k)=>[...document.querySelectorAll('#g4main g[data-v="'+v+'"] path.bhm')].filter(x=>(x.getAttribute("onclick")||"").indexOf("'"+k+"'")>=0);
+      out.lit=pth("f","forearms").length===6&&pth("f","forearms").every(x=>x.classList.contains("tod"))&&pth("f","adductors").length===6&&pth("f","adductors")[0].classList.contains("tod");
+      out.back=pth("k","forearms").length===8&&pth("k","abductors").length===2&&pth("k","glutes").length===2&&pth("k","adductors").length===2&&pth("k","abductors")[0].classList.contains("tod");
+      bhMoved=0; API.bhPick("forearms"); let pn=(document.querySelector(".bhpan")||{}).textContent||"";
+      out.fore=/الساعد/.test(pn)&&/ساعد دمبل/.test(pn)&&/2 ست الأسبوع ده/.test(pn)&&!/المطلوب/.test(pn)&&/يومين/.test(pn)&&!!document.querySelector('#g4main path.bhm[stroke="#FFFFFF"]');
+      bhMoved=0; API.bhPick("adductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";
+      out.add=/الضامة/.test(pn)&&/ضم/.test(pn)&&!/فتح/.test(pn)&&/لسه متمرّنتش/.test(pn);
+      bhMoved=0; API.bhPick("abductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";
+      out.abd=/فتح الرجل/.test(pn)&&/فتح/.test(pn)&&!/ضم/.test(pn);
+      /* a rest day: they stay dark */
+      p.wd=-1; bhSel=null; API.home(); out.dark=pth("f","forearms").every(x=>!x.classList.contains("tod"))&&pth("f","adductors").every(x=>!x.classList.contains("tod"));
+      /* the muscle page and its count stay the eleven */
+      API.go("mu"); out.mu=!document.querySelector('[onclick*="mzPick(\\'forearms"]')&&!document.querySelector('[onclick*="adductors"]')&&!document.querySelector('[onclick*="abductors"]');
+      bhSel=null; bhSide=null; mk(); return out; })()`);
+    t.ok("body on Home: forearm, inner thigh and side of the hip light up with today's exercises, and stay dark on a rest day", r.lit && r.back && r.dark, r);
+    t.ok("body on Home: tapping them opens their own exercises and sets, with no weekly target", r.fore && r.add && r.abd, r);
+    t.ok("muscle page: still the eleven muscles", r.mu, r); }
   }
 
   const left = await a.errors();
