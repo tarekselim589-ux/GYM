@@ -122,12 +122,15 @@ module.exports = async (a, t) => {
     }
     await idle();
     const shown=!!$("g4wiz"), P=WZS.P, onLast=wzQs()[WZS.i]==="prev";
-    API.wzStart(); await W(80);
+    /* the coach's page: «Add the program» first, before the first day, and no other start button */
+    const add=$("g4wzadd"), d1=document.querySelector("#g4wiz .wzday");
+    const top=!!(add&&d1&&(add.compareDocumentPosition(d1)&Node.DOCUMENT_POSITION_FOLLOWING))&&document.querySelectorAll('#g4wiz .dsq [onclick="GYM4.wzStart()"]').length===1;
+    if(add) add.click(); else API.wzStart(); await W(80);
     const asked=!!document.querySelector(".fsheet.pga")||!!$("g4sure");
     if(document.querySelector(".fsheet.pga")) API.progGo(1); else if($("g4sure")) API.sure(1);   /* «Yes, change it» */
     await W(80);
     const no=new Set(WZ.NOPE.knee.concat(${JSON.stringify(NO_FIXED.knee)}));
-    return {seen:seen.join(">"), shown:shown, onLast:onLast, planned:P?P.days.length:0, asked:asked,
+    return {seen:seen.join(">"), shown:shown, top:top, add:!!add, onLast:onLast, planned:P?P.days.length:0, asked:asked,
       days:store.program.length, wd:store.program.map(p=>p.wd).sort().join(),
       newIds:store.program.map(p=>p.id).join()!==oldIds,
       kept:(store.progs||[]).some(g=>g.program.map(p=>p.id).join()===oldIds),
@@ -141,6 +144,7 @@ module.exports = async (a, t) => {
     t.ok("wizard screens: every question in order up to the program page", r.shown && r.onLast && r.planned === 3 &&
       /sex>wdays>lvl>split>focus>int>inj>sum>prev/.test(r.seen), r);
     t.ok("wizard start: asks before changing a program with logged weights", r.asked, r);
+    t.ok("wizard: a subscriber's own page has no coach button", !r.add, r);
     t.ok("wizard start: the new program is in, on the days picked", r.days === 3 && r.wd === "0,2,4" && r.newIds && !r.wizOpen, r);
     t.ok("wizard start: the old program is kept in the history", r.kept, r);
     t.ok("wizard start: logged numbers are not touched", r.logged, r);
@@ -150,6 +154,7 @@ module.exports = async (a, t) => {
   {
     const r = await a.T("(" + flow + ")('coach')");
     t.ok("coach makes a subscriber's program: it goes in, marked as the coach's", r.days === 3 && r.by === "c" && r.logged && r.kept, r);
+    t.ok("coach: «Add the program» is the one button, at the top, and nothing is asked after it", r.add && r.top && !r.asked && !r.wizOpen, r);
     t.ok("that subscriber is not asked to make his own", await a.T('ACC={mode:"user",uid:"s1",name:"Sam",free:true}; !wzNeed()'));
   }
   t.ok("a subscriber whose coach makes the program never gets the wizard",
