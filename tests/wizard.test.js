@@ -109,7 +109,8 @@ module.exports = async (a, t) => {
       await idle();
       const k=wzQs()[WZS.i]; if(seen[seen.length-1]!==k) seen.push(k);
       if(k==="prev") break;
-      if(k==="sex") API.wzPick("sex","m");
+      if(k==="who") API.wzPick("by","app");
+      else if(k==="sex") API.wzPick("sex","m");
       else if(k==="age") API.wzIn("30");
       else if(k==="wdays"){ if(!WZS.a.wd.length){ API.wzPick("wd",0); API.wzPick("wd",2); API.wzPick("wd",4); } }
       else if(k==="lvl") API.wzPick("lvl","i");
@@ -156,6 +157,77 @@ module.exports = async (a, t) => {
     t.ok("coach makes a subscriber's program: it goes in, marked as the coach's", r.days === 3 && r.by === "c" && r.logged && r.kept, r);
     t.ok("coach: «Add the program» is the one button, at the top, and nothing is asked after it", r.add && r.top && !r.asked && !r.wizOpen, r);
     t.ok("that subscriber is not asked to make his own", await a.T('ACC={mode:"user",uid:"s1",name:"Sam",free:true}; !wzNeed()'));
+  }
+  {
+    /* a new subscriber makes his own: who first, his days, each day empty, + Add an exercise */
+    const r = await a.T(`(async()=>{ const st0=window.setTimeout; window.setTimeout=(f,ms,...x)=>st0(f,Math.min(+ms||0,20),...x);
+      try{ const W=ms=>new Promise(r=>st0(r,ms)), idle=async()=>{ await W(30); for(let i=0;i<60&&WZS.busy;i++) await W(25); };
+      mk(); WZS.a=null; delete store.wiz; delete store.wzBy; const oldIds=store.program.map(p=>p.id).join(), before=JSON.stringify(store.days), out={};
+      API.wzOpen(0); await idle();
+      out.first=wzQs()[WZS.i]==="who"&&document.querySelectorAll("#g4wiz .dso").length===2;
+      API.wzPick("by","own"); await W(60); await idle();
+      out.days=wzQs().join()==="who,wdays,osplit,own"&&wzQs()[WZS.i]==="wdays";
+      API.wzPick("wd",6); API.wzPick("wd",1); API.wzPick("wd",3); API.wzNext(); await idle();
+      out.kind=wzQs()[WZS.i]==="osplit"&&document.querySelectorAll("#g4wiz .dso").length===4;
+      API.wzPick("osp","free"); await W(60); await idle();
+      const add=$("g4wzadd");
+      out.page=wzQs()[WZS.i]==="own"&&document.querySelectorAll("#g4wiz .wzday").length===3&&document.querySelectorAll("#g4wiz .wzadd").length===3&&!!add&&add.disabled;
+      const ix=n=>EXLIB.findIndex(x=>x[0]===n);
+      API.wzOwnAdd(6); out.picker=document.querySelectorAll("#g4wzsh .wzex").length===EXLIB.length;
+      API.wzOwnQ("squat"); out.search=[...document.querySelectorAll("#g4wzsh .wzex")].filter(b=>b.style.display!=="none").length<10;
+      API.wzOwnPick(6,ix("Flat Bench Press")); API.wzOwnPick(6,ix("Cable Crossover")); API.wzOwnPick(6,ix("Cable Crossover")); API.wzOwnShut();
+      out.toggle=wzOwnL(6).length===1&&wzOwnL(6)[0].s===3&&wzOwnL(6)[0].r==="8-12"&&wzOwnL(6)[0].rest===120;
+      API.wzOwnPick(1,ix("Lat Pulldown")>=0?ix("Lat Pulldown"):EXLIB.findIndex(x=>x[1]==="back"));
+      out.still=$("g4wzadd").disabled&&!!document.querySelector("#g4wiz .dsmiss")&&/كل يوم|every day/.test(document.querySelector("#g4wiz .dsmiss").textContent);
+      API.wzOwnPick(3,EXLIB.findIndex(x=>x[1]==="quads")); API.wzOwnPick(3,EXLIB.findIndex(x=>x[1]==="cardio"));
+      API.wzOwnEx(6,0); API.wzOwnSet(6,0,"s","4"); API.wzOwnSet(6,0,"r","6-10"); API.wzOwnSet(6,0,"rest","150"); API.wzOwnSet(6,0,"s","9"); API.wzOwnShut();
+      out.set=wzOwnL(6)[0].s===4&&wzOwnL(6)[0].r==="6-10"&&wzOwnL(6)[0].rest===150;
+      out.ready=!$("g4wzadd").disabled;
+      $("g4wzadd").click(); await W(80);
+      const P=store.program, sat=P.find(p=>p.wd===6), wed=P.find(p=>p.wd===3), c=wed&&wed.ex.find(e=>e.m==="cardio");
+      out.prog=P.length===3&&P.map(p=>p.wd).sort().join()==="1,3,6"&&!!sat&&sat.ex.length===1&&sat.ex[0].n==="Flat Bench Press"&&sat.ex[0].s===4&&sat.ex[0].r==="6-10"&&sat.ex[0].rest===150&&
+        /صدر|chest/i.test(sat.label)&&!!c&&c.tr==="15"&&!$("g4wiz");
+      out.kept=(store.progs||[]).some(g=>g.program.map(p=>p.id).join()===oldIds)&&JSON.stringify(store.days)===before;
+      out.done=!!store.wiz&&store.wiz.own===1&&!wzNeed()&&!wzCard();
+      /* not for a subscriber who already has one, nor for the coach */
+      API.wzOpen(0); await idle(); out.oldNo=wzQs()[0]!=="who"; API.wzClose();
+      mk({acc:{mode:"view",uid:"s1",name:"Sam"}}); WZS.a=null; delete store.wiz; delete store.wzBy; API.wzOpen(0); await idle(); out.coachNo=wzQs()[0]!=="who"; API.wzClose();
+      return out; } finally { window.setTimeout=st0; } })()`);
+    t.ok("own program: a new subscriber is asked first who makes it, then his days and the kind of program", r.first && r.days && r.kind, r);
+    t.ok("own program: his days, each empty with + Add an exercise, start off until every day has one", r.page && r.toggle && r.still && r.ready, r);
+    t.ok("own program: the library by muscle with a search; sets, reps and rest from the choices only", r.picker && r.search && r.set, r);
+    t.ok("own program: it starts with his days and exercises, named by muscle, the old one kept, numbers untouched", r.prog && r.kept, r);
+    t.ok("own program: made counts as made (no wizard, no 10-week card); not offered to old subscribers or the coach", r.done && r.oldNo && r.coachNo, r);
+  }
+  {
+    /* his own, as Push / Pull / Legs: each day its name, its movements first in the picker, Fill this day */
+    const r = await a.T(`(async()=>{ const st0=window.setTimeout; window.setTimeout=(f,ms,...x)=>st0(f,Math.min(+ms||0,20),...x);
+      try{ const W=ms=>new Promise(r=>st0(r,ms)), idle=async()=>{ await W(30); for(let i=0;i<60&&WZS.busy;i++) await W(25); };
+      mk(); WZS.a=null; delete store.wiz; delete store.wzBy; const out={};
+      API.wzOpen(0); await idle(); API.wzPick("by","own"); await W(60); await idle();
+      API.wzPick("wd",6); API.wzPick("wd",1); API.wzPick("wd",3); API.wzNext(); await idle();
+      out.opts=wzOspOpts().join()==="FB3,ULF3,PPL3";
+      API.wzPick("osp","PPL3"); await W(60); await idle();
+      const heads=[...document.querySelectorAll("#g4wiz .wzdh b")].map(b=>b.textContent);
+      out.names=wzQs()[WZS.i]==="own"&&heads.join()==="Push,Pull,Legs"&&document.querySelectorAll("#g4wiz .wzfill").length===3;
+      API.wzOwnAdd(6); const sh=$("g4wzsh"), all=$("g4wzall");
+      out.sug=!!$("g4wzsug")&&/ضغط صدر|Chest press/.test($("g4wzsug").textContent)&&!/سكوات|Squat/.test($("g4wzsug").textContent)&&all.style.display==="none";
+      API.wzOwnQ("curl"); out.search=all.style.display===""&&$("g4wzsug").style.display==="none"; API.wzOwnQ(""); out.back=all.style.display==="none";
+      /* one picked from the suggestions shows ticked in the full list too */
+      const b=$("g4wzsug").querySelector(".wzex"); b.click();
+      out.both=document.querySelectorAll('#g4wzsh [data-i="'+b.dataset.i+'"].on').length===2;
+      API.wzOwnShut();
+      API.wzOwnFill(6); const P=wzOwnL(6), names=P.map(e=>e.n);
+      out.fill=P.length>=6&&new Set(names).size===names.length&&P.some(e=>e.m==="triceps")&&!P.some(e=>e.m==="quads"||e.m==="glutes")&&
+        P.every(e=>e.s===3)&&P.some(e=>e.r==="8-12"&&e.rest===120)&&P.some(e=>e.r==="10-15"&&e.rest===90)&&!document.querySelector('#g4wiz .wzfill[onclick*="(6)"]');
+      API.wzOwnFill(1); API.wzOwnFill(3);
+      $("g4wzadd").click(); await W(80);
+      const L=WZ.wkSort([6,1,3]).map(d=>store.program.find(p=>p.wd===d).label);
+      out.start=L.join()==="Push,Pull,Legs"&&store.wiz&&store.wiz.own===1&&store.program.find(p=>p.wd===3).ex.some(e=>e.m==="quads");
+      return out; } finally { window.setTimeout=st0; } })()`);
+    t.ok("own program: the kinds for his days (3 days: Full Body, Upper/Lower/Full, Push/Pull/Legs), each day named by it", r.opts && r.names, r);
+    t.ok("own program: the picker shows the day's movements first, a search looks through all", r.sug && r.search && r.back && r.both, r);
+    t.ok("own program: Fill this day puts one of each movement, no doubles, nothing from other days", r.fill && r.start, r);
   }
   t.ok("a subscriber whose coach makes the program never gets the wizard",
     await a.T('mk(); delete store.wiz; store.wzBy="c"; !wzNeed()'));

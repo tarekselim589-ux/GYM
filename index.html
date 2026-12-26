@@ -573,6 +573,21 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4wiz .wzclip{display:none;margin:10px 0 4px;border-radius:12px;overflow:hidden;background:#000}
   #g4wiz .wzclip.on{display:block}
   #g4wiz .wzclip video{width:100%;display:block;max-height:40vh;object-fit:contain}
+  #g4wiz .wzadd{display:block;width:100%;padding:13px;background:none;border:0;border-top:1px dashed rgba(76,220,214,.45);color:#4CDCD6;font-weight:800;font-family:inherit;font-size:14.5px;cursor:pointer}
+  #g4wiz .wzempty{padding:12px 14px 2px;color:#A9C1CD;font-size:12.5px}
+  #g4wiz .wzpk{width:100%;box-sizing:border-box;margin:10px 0 4px;background:#234458;border:1px solid #386E88;border-radius:11px;padding:11px 12px;color:#F1F7F9;font-family:inherit;font-size:15px}
+  #g4wiz .wzgh{margin:14px 0 2px;color:#4CDCD6;font-size:13px;font-weight:800}
+  #g4wiz .wzshb .wzex.on{color:#4CDCD6}
+  #g4wiz .wzshb .wzex.on .wzen::after{content:" ✓"}
+  #g4wiz .wzol{color:#A9C1CD;font-size:12.5px;margin:12px 0 0}
+  #g4wiz .wzopt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+  #g4wiz .wzopt button{flex:1;min-width:54px;padding:10px 6px;border-radius:10px;border:1px solid #386E88;background:rgba(47,90,114,.55);color:#F1F7F9;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  #g4wiz .wzopt button.on{background:#4CDCD6;color:#0A3B39;border-color:#4CDCD6}
+  #g4wiz .wzsh2{margin:12px 0 0;color:#F1F7F9;font-size:13.5px;font-weight:800}
+  #g4wiz .wzsug .wzgh{margin-top:12px}
+  #g4wiz .wzall{display:block;width:100%;margin:14px 0 4px;padding:11px;border-radius:11px;border:1px dashed rgba(76,220,214,.5);background:none;color:#4CDCD6;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}
+  #g4wiz .wzfill{border-top:1px dashed rgba(76,220,214,.45)}
+  #g4wiz .wzdel{display:block;width:100%;margin-top:16px;padding:11px;border-radius:11px;border:1px solid rgba(234,120,100,.55);background:none;color:#F2A899;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
   /* rest timer button; running, it fills left to right */
   #g4 .rtbtn{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px dashed var(--line);
     background:transparent;color:var(--muted);font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
@@ -1988,7 +2003,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-3";
+const APP_V="2026.12.26-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4834,7 +4849,7 @@ const eAdv=new Set();
 /* a program from the coach: through these questions, or a ready program */
 const wzFromC=()=>!!(store&&store.wiz&&store.wiz.by==="c");
 /* his own phone, making his own program, and none made yet (or asked again) */
-const wzNeed=()=>wzOk()&&ACC.mode==="user"&&!wzByC()&&(!(store.wiz&&(store.wiz.a||store.wiz.by==="c"))||!!store.rsW);
+const wzNeed=()=>wzOk()&&ACC.mode==="user"&&!wzByC()&&(!(store.wiz&&(store.wiz.a||store.wiz.own||store.wiz.by==="c"))||!!store.rsW);
 /* the name the coach sees in the questions */
 const wzWho=()=>ACC.name||dtr("the subscriber","المشترك");
 const wzY=(you,coach)=>wzCo()?coach:you;
@@ -4870,15 +4885,65 @@ const wzDay=d=>LANG==="en"?WEEK[d]:WEEK_AR[d];
 const wzMN=k=>({chest:dtr("chest","صدر"),back:dtr("back","ظهر"),delts:dtr("shoulders","أكتاف"),biceps:dtr("biceps","باي"),triceps:dtr("triceps","تراي"),
   quads:dtr("quads","فخذ أمامي"),hams:dtr("hamstrings","خلفية"),glutes:dtr("glutes","مؤخرة"),calves:dtr("calves","سمانة"),abs:dtr("abs","بطن")})[k]||k;
 const wzAnd=L=>L.length>1?L.slice(0,-1).join(dtr(", ","، "))+dtr(" and "," و")+L[L.length-1]:(L[0]||"");
+/* A new subscriber (no program of his own made yet) picks first: the app makes it,
+   or he makes it himself (26 Dec 2026). Himself: his training days, then each day
+   empty with "+ Add an exercise" from the library. Never the coach, never again later. */
+const wzOwnOk=()=>ACC.mode==="user"&&!wzCo()&&!store.wiz&&WZS.from!==2;
 /* the questions in order: no sex when he just answered it for the food, no age when the food answers have it */
 function wzQs(){
-  const A=WZS.a;
+  const A=WZS.a, who=wzOwnOk()?["who"]:[];
+  if(who.length&&A.by==="own") return ["who","wdays","osplit","own"];
   const hp=wzAge()>=50;
-  if(hp&&A.hp==="h") return (WZS.from===1?[]:["sex"]).concat(wzEstAge()?[]:["age"],["hp","wdays","inj","sum","prev"]);
-  return (WZS.from===1?[]:["sex"]).concat(wzEstAge()?[]:["age"],hp?["hp"]:[],["wdays","lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
+  if(hp&&A.hp==="h") return who.concat(WZS.from===1?[]:["sex"],wzEstAge()?[]:["age"],["hp","wdays","inj","sum","prev"]);
+  return who.concat(WZS.from===1?[]:["sex"],wzEstAge()?[]:["age"],hp?["hp"]:[],["wdays","lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
 }
+/* his own program: the exercises of each weekday, {n,m,s,r,rest[,cardio]} */
+const wzOwnL=wd=>{ const D=WZS.own||(WZS.own={}); return D[wd]||(D[wd]=[]); };
+const wzOM=k=>k==="traps"?dtr("traps","ترابيس"):k==="forearms"?dtr("forearms","ساعد"):k==="cardio"?dtr("cardio","كارديو"):wzMN(k);
+/* the movements of the day that none of its exercises covers yet (the ones that matter: weight 4 and up) */
+function wzOwnGap(wd){
+  const T=wzOwnT(wd); if(!T) return [];
+  const L=wzOwnL(wd);
+  return wzSlots(T).filter(x=>x[1]>=4&&!L.some(e=>wzSlotEx(x[0]).indexOf(e.n)>=0));
+}
+/* the day's name: its first muscles, or Day 1, Day 2 */
+function wzOwnLab(L,i,wd){
+  const tn=wd===undefined?"":wzOwnTN(wd); if(tn) return tn;
+  const M=[]; L.forEach(e=>{ if(e.m!=="cardio"&&M.indexOf(e.m)<0) M.push(e.m); });
+  if(!M.length) return dtr("Day "+(i+1),"يوم "+(i+1));
+  const t=M.slice(0,3).map(wzOM).join(" · ");
+  return LANG==="en"?t.charAt(0).toUpperCase()+t.slice(1):t;
+}
+const WZ_REPS=["6-10","8-12","10-15","12-15","15-20"], WZ_RESTS=[60,90,120,150], WZ_MINS=[10,15,20,30];
+/* his own program can follow a kind (Push / Pull / Legs...): each day then has its
+   movements, the picker shows them first, and "Fill this day" puts one of each in */
+const wzOspOpts=()=>({2:["FB2"],3:["FB3","ULF3","PPL3"],4:["UL4","PPLU","FB4"],5:["PPLUL","ULF","BRO"],6:["PPL6","UL6","ARN"]})[WZS.a.wd.length]||[];
+/* the kind of day on a weekday (an id of WZ.DAYS), or null */
+function wzOwnT(wd){
+  const k=WZS.a.osp; if(!k||k==="free"||wzOspOpts().indexOf(k)<0) return null;
+  const i=WZ.wkSort(WZS.a.wd).indexOf(+wd); return i>=0?WZ.SPLITS[k][1][i]||null:null;
+}
+/* the name of that day: the split's own name for it, or the day's */
+function wzOwnTN(wd){ const k=WZS.a.osp, i=WZ.wkSort(WZS.a.wd).indexOf(+wd), T=wzOwnT(wd); if(!T) return "";
+  return (WZ.SPLITS[k][2]||[])[i]||WZ.DAYS[T][0]; }
+/* the movements of a kind of day, each once, most important first; w: the weight it carries */
+const wzSlots=T=>{ const out=[]; (WZ.DAYS[T]||["",[]])[1].forEach(x=>{ if(!out.some(o=>o[0]===x[0])) out.push(x); }); return out; };
+const wzSlotEx=k=>{ const S=WZ.S[k]; if(!S) return []; const L=[]; S.b.concat(S.i,S.a).forEach(n=>{ if(L.indexOf(n)<0&&EXLIB.some(x=>x[0]===n)) L.push(n); }); return L; };
+const wzSlotN=k=>({chestPress:dtr("Chest press","ضغط صدر"),inclinePress:dtr("Upper chest","صدر عالي"),chestFly:dtr("Chest fly","فلاي صدر"),
+  vPull:dtr("Pulldown · back width","سحب عالي · عرض الظهر"),hRow:dtr("Row · back thickness","سحب أفقي · سُمك الظهر"),backIso:dtr("Back isolation","عزل ظهر"),
+  ohPress:dtr("Shoulder press","ضغط أكتاف"),lateral:dtr("Side delts","جانبي أكتاف"),rearDelt:dtr("Rear delts","خلفي أكتاف"),
+  biceps:dtr("Biceps","باي"),bicepsB:dtr("Biceps · hammer","باي · هامر"),triceps:dtr("Triceps","تراي"),tricepsB:dtr("Triceps, second","تراي تاني"),
+  squat:dtr("Squat","سكوات"),legPress:dtr("Leg press","ليج برس"),lunge:dtr("Lunge","لانج"),quadIso:dtr("Quads isolation","فخذ أمامي · عزل"),
+  hinge:dtr("Hinge · hamstrings","رومانيان · خلفية"),hamCurl:dtr("Leg curl · hamstrings","ليج كيرل · خلفية"),glute:dtr("Glutes","مؤخرة"),gluteIso:dtr("Glutes isolation","مؤخرة · عزل"),
+  calves:dtr("Calves","سمانة"),abs:dtr("Abs","بطن")})[k]||k;
+/* one exercise as the builder keeps it: the big movements 8-12 with 2:00 rest, the small ones 10-15 with 1:30 */
+const wzOwnNew=(n,m,c)=>m==="cardio"?{n:n,m:"cardio",s:1,r:"8-13",rest:60,cardio:15}:c?{n:n,m:m,s:3,r:"8-12",rest:120}:{n:n,m:m,s:3,r:"10-15",rest:90};
+const wzOwnNew0=x=>{ const S=Object.keys(WZ.S).find(k=>WZ.S[k].c&&wzSlotEx(k).indexOf(x[0])>=0); return x[1]==="cardio"?wzOwnNew(x[0],"cardio"):wzOwnNew(x[0],x[1],S?1:0); };
 function wzBad(k){
   const A=WZS.a, n=A.wd.length;
+  if(k==="who") return A.by==="app"||A.by==="own"?"":"x";
+  if(k==="osplit") return A.osp==="free"||wzOspOpts().indexOf(A.osp)>=0?"":"x";
+  if(k==="own") return A.wd.every(d=>wzOwnL(d).length)?"":dtr("Add at least one exercise to every day.","ضيف تمرين واحد على الأقل في كل يوم.");
   if(k==="sex") return A.sex==="m"||A.sex==="f"?"":"x";
   if(k==="age"){ const a=+WZS.age; return a>=12&&a<=80?"":dtr("Check your age","اتأكد من السن"); }
   if(k==="hp") return A.hp==="h"||A.hp==="m"?"":"x";
@@ -4906,6 +4971,29 @@ function wzPage(k){
   const head=(t,s)=>'<h2>'+t+'</h2><p class="dssub">'+(s||"&nbsp;")+'</p>';
   const go=t=>'<button type="button" class="dsgo" id="g4wzgo" onclick="GYM4.wzNext()"'+(wzBad(k)?' disabled':'')+'>'+(t||dtr("Next","التالي"))+'</button>';
   const miss=m=>'<p class="dsmiss" id="g4wzmiss">'+(m||"")+'</p>';
+  if(k==="who") return head(dtr("Your program","برنامجك"),dtr("Who makes it?","مين يعمله؟"))+'<div class="dsseg two">'+
+    o("by","app",dtr("The app makes it","التطبيق يعمللي برنامج")+'<small>'+dtr("A few questions, and a full program for you","كام سؤال، وبرنامج كامل على مقاسك")+'</small>',"full")+
+    o("by","own",dtr("I make it myself","هعمل برنامجي بنفسي")+'<small>'+dtr("Pick your days, then add your exercises","اختار أيامك، وضيف تمارينك")+'</small>',"full")+'</div>';
+  if(k==="osplit") return head(dtr("Kind of program","نوع البرنامج"),dtr(AN(A.wd.length)+" days a week. Pick one and each day gets its muscles.",AN(A.wd.length)+" أيام في الأسبوع. اختار نوع، وكل يوم هياخد عضلاته."))+'<div class="dsseg two">'+
+    wzOspOpts().map(k2=>{ const S=WZ.SPLITS[k2]; return o("osp",k2,'<bdi>'+S[0]+'</bdi><small><bdi>'+S[1].map((id,i)=>(S[2]||[])[i]||WZ.DAYS[id][0]).join(" · ")+'</bdi></small>',"full"); }).join("")+
+    o("osp","free",dtr("No kind, I pick everything","من غير تقسيم، هختار كل حاجة بنفسي"),"full")+'</div>';
+  if(k==="own"){
+    const days=WZ.wkSort(A.wd), bad=wzBad("own"), any=days.some(d=>wzOwnL(d).length);
+    let h=head(dtr("Your program","برنامجك"),dtr("Add the exercises of each day.","ضيف تمارين كل يوم."))+
+      '<button type="button" class="dsgo wztop" id="g4wzadd" onclick="GYM4.wzOwnGo()"'+(bad?' disabled':'')+'>'+dtr("Start this program","ابدأ البرنامج")+'</button>'+
+      (bad&&any?miss(bad):'');
+    days.forEach((wd,i)=>{ const L=wzOwnL(wd);
+      h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(wzOwnLab(L,i,wd))+'</bdi></b><span>'+wzDay(wd)+'</span></div>'+
+        (L.length?'':'<p class="wzempty">'+dtr("No exercises yet.","لسه مفيش تمارين.")+'</p>');
+      L.forEach((e,j)=>{ const rest=Math.floor(e.rest/60)+":"+String(e.rest%60).padStart(2,"0");
+        h+='<button type="button" class="wzex" onclick="GYM4.wzOwnEx('+wd+','+j+')"><span class="wzen">'+esc(exName(e.n))+'</span>'+
+          '<span class="wznums">'+(e.m==="cardio"?'<b>'+AN(e.cardio)+'</b> '+dtr("min","دقيقة"):'<b>'+AN(e.s)+'</b> <bdi dir="ltr">× '+e.r+'</bdi> · '+dtr("rest ","راحة ")+'<bdi dir="ltr">'+rest+'</bdi>')+'</span></button>'; });
+      if(wzOwnT(wd)&&wzOwnGap(wd).length) h+='<button type="button" class="wzadd wzfill" onclick="GYM4.wzOwnFill('+wd+')">✨ '+dtr("Fill this day","املالي اليوم ده")+'</button>';
+      h+='<button type="button" class="wzadd" onclick="GYM4.wzOwnAdd('+wd+')">+ '+dtr("Add an exercise","ضيف تمرين")+'</button></div>';
+    });
+    return h+'<p class="wzvol">'+dtr("Tap an exercise to change its sets, reps and rest.","دوس على أي تمرين تغيّر ستاته وعداته وراحته.")+'</p>'+
+      '<button type="button" class="dsback" onclick="GYM4.wzBack()">'+dtr("Back","رجوع")+'</button>';
+  }
   if(k==="sex") return head(dtr("You are","النوع"),(store.sex||((store.diet||{}).est||{}).sex)?wzY(dtr("From your food answers. Tap to confirm.","متعلّم من أسئلة الأكل، أكّده بدوسة."),dtr("From their answers. Tap to confirm.","متعلّم من بيانات المشترك، أكّده بدوسة.")):"")+
     '<div class="dsseg two">'+o("sex","m","Man")+o("sex","f","Woman")+'</div>';
   if(k==="age") return head(wzY(dtr("How old are you?","عندك كام سنة؟"),dtr("How old are they?","سن المشترك كام؟")))+
@@ -5012,7 +5100,7 @@ function wzDraw(dir){
     '<div class="dsbar"><i id="g4wzbar"></i></div><span class="dscnt" id="g4wzcnt"></span>'+
     (wzMust()?'':'<button type="button" class="wzx" onclick="GYM4.wzClose()" aria-label="'+dtr("Close","اقفل")+'">×</button>')+'</div>'+
     '<div class="dsst" id="g4wzst"></div></div>';
-  const k=Q[WZS.i], tot=Q.length-2, bk=$("g4wzbk");
+  const k=Q[WZS.i], tot=Q.filter(x=>x!=="sum"&&x!=="prev"&&x!=="own").length||1, bk=$("g4wzbk");
   bk.textContent=rtl?"→":"←"; bk.setAttribute("aria-label",dtr("Back","رجوع")); bk.classList.toggle("off",!WZS.i);
   $("g4wzbar").style.width=Math.round(Math.min(WZS.i,tot)/tot*100)+"%";
   $("g4wzcnt").innerHTML=WZS.i<tot?dtr(AN(WZS.i+1)+" of "+AN(tot),AN(WZS.i+1)+" من "+AN(tot)):"";
@@ -9919,7 +10007,7 @@ const API={
     if(!WZS.a.lvl&&(el==="b"||el==="i"||el==="a")) WZS.a.lvl=el;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
     if(wzEstAge()&&wzEstAge()<50) delete WZS.a.hp;
-    WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0;
+    WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0; WZS.own={};
     wzShow();
   },
   /* 10 weeks on: the same answers, the next exercises in each list */
@@ -9934,7 +10022,9 @@ const API={
     const A=WZS.a;
     if(k==="wd"){ v=+v; if(!(v>=0&&v<7)) return; A.wd=A.wd.indexOf(v)>=0?A.wd.filter(x=>x!==v):A.wd.concat([v]);
       /* a split that no longer fits the count is forgotten */
-      if(WZ.opts(jcp(A),wzAge()).indexOf(A.split)<0) A.split=null; wzDraw(0); return; }
+      if(WZ.opts(jcp(A),wzAge()).indexOf(A.split)<0) A.split=null;
+      if(A.osp&&A.osp!=="free"&&wzOspOpts().indexOf(A.osp)<0) A.osp=null;
+      wzDraw(0); return; }
     if(k==="focus"||k==="inj"){
       const none=k==="focus"?"bal":"none";
       if(v===none){ A[k]=[none]; wzDraw(0); wzAuto(); return; }
@@ -9944,6 +10034,8 @@ const API={
       A[k]=L; wzDraw(0); return;
     }
     if(k==="hp"){ if(v!=="h"&&v!=="m") return; A.hp=v; wzDraw(0); wzAuto(); return; }
+    if(k==="by"){ if(v!=="app"&&v!=="own") return; A.by=v; wzDraw(0); wzAuto(); return; }
+    if(k==="osp"){ if(v!=="free"&&wzOspOpts().indexOf(v)<0) return; A.osp=v; wzDraw(0); wzAuto(); return; }
     if(["sex","lvl","split","int"].indexOf(k)<0) return;
     if(k==="int"&&v==="h"&&(A.lvl==="b"||wzMinor())) return;
     A[k]=v;
@@ -9971,6 +10063,93 @@ const API={
     WZS.i=wzQs().indexOf("wdays"); wzDraw(-1);
   },
   wzClose(){ const el=$("g4wiz"); if(el) el.remove(); WZS.busy=false; },
+  /* his own program: the library, by muscle, with a search; tap adds (or takes back) */
+  wzOwnAdd(wd){
+    const el=$("g4wiz"); if(!el||WZS.a.wd.indexOf(+wd)<0) return;
+    const old=$("g4wzsh"); if(old) old.remove(); WZS.allOpen=0;
+    const L=wzOwnL(+wd), G={}, ORD=["chest","back","delts","traps","biceps","triceps","forearms","quads","hams","glutes","calves","abs","cardio"], T=wzOwnT(+wd);
+    EXLIB.forEach((x,i)=>{ (G[x[1]]=G[x[1]]||[]).push(i); });
+    const btn=(i,q)=>{ const n=EXLIB[i][0], on=L.some(e=>e.n===n);
+      return '<button type="button" class="wzex'+(on?' on':'')+'" data-i="'+i+'"'+(q?' data-q="'+esc((n+" "+exName(n)).toLowerCase())+'"':'')+' onclick="GYM4.wzOwnPick('+wd+','+i+',this)"><span class="wzen">'+esc(exName(n))+'</span></button>'; };
+    const sug=T?'<div class="wzsug" id="g4wzsug"><p class="wzgh">'+dtr("Suggested for ","مقترح لـ ")+'<bdi>'+esc(wzOwnTN(+wd))+'</bdi></p>'+
+      wzSlots(T).map(x=>'<div><p class="wzsh2">'+esc(wzSlotN(x[0]))+'</p>'+wzSlotEx(x[0]).map(n=>btn(EXLIB.findIndex(y=>y[0]===n))).join("")+'</div>').join("")+'</div>'+
+      '<button type="button" class="wzall" id="g4wzallb" onclick="GYM4.wzOwnAll()">'+dtr("All exercises","كل التمارين")+'</button>':'';
+    const w=document.createElement("div"); w.id="g4wzsh"; w.className="wzsh";
+    w.onclick=ev=>{ if(ev.target===w) API.wzOwnShut(); };
+    w.innerHTML='<div class="wzshb"><b class="wzst">'+dtr("Add an exercise","ضيف تمرين")+' · '+wzDay(+wd)+'</b>'+
+      '<input class="wzpk" id="g4wzq" placeholder="'+dtr("Search","دوّر على تمرين")+'" oninput="GYM4.wzOwnQ(this.value)">'+sug+
+      '<div id="g4wzall"'+(T?' style="display:none"':'')+'>'+ORD.filter(m=>G[m]).map(m=>'<div class="wzgrp"><p class="wzgh">'+esc(wzOM(m))+'</p>'+G[m].map(i=>btn(i,1)).join("")+'</div>').join("")+'</div>'+
+      '<button type="button" class="dsgo" onclick="GYM4.wzOwnShut()">'+dtr("Done","تم")+'</button></div>';
+    el.appendChild(w);
+  },
+  wzOwnAll(){ const a=$("g4wzall"), b=$("g4wzallb"); WZS.allOpen=1; if(a) a.style.display=""; if(b) b.style.display="none"; },
+  wzOwnQ(v){
+    const q=String(v||"").trim().toLowerCase(), sg=$("g4wzsug"), all=$("g4wzall"), b=$("g4wzallb");
+    /* a search looks through everything; cleared, the day's suggestions come back */
+    if(sg){ sg.style.display=q?"none":""; if(b) b.style.display=q?"none":""; if(all&&!WZS.allOpen) all.style.display=q?"":"none"; }
+    document.querySelectorAll("#g4wzall .wzgrp").forEach(g=>{ let any=false;
+      g.querySelectorAll(".wzex").forEach(b=>{ const ok=!q||b.dataset.q.indexOf(q)>=0; b.style.display=ok?"":"none"; if(ok) any=true; });
+      g.style.display=any?"":"none"; });
+  },
+  wzOwnPick(wd,i,btn){
+    const x=EXLIB[+i]; if(!x||WZS.a.wd.indexOf(+wd)<0) return;
+    const L=wzOwnL(+wd), j=L.findIndex(e=>e.n===x[0]);
+    if(j>=0) L.splice(j,1);
+    else L.push(wzOwnNew0(x));
+    /* the same exercise can be in the suggestions and in the full list */
+    document.querySelectorAll('#g4wzsh [data-i="'+(+i)+'"]').forEach(b=>b.classList.toggle("on",j<0));
+    wzDraw(0);
+  },
+  wzOwnShut(){ const s=$("g4wzsh"); if(s) s.remove(); wzDraw(0); },
+  /* "Fill this day": the first exercise of each movement still missing; he takes out or swaps what he wants */
+  wzOwnFill(wd){
+    const L=wzOwnL(+wd), G=wzOwnGap(+wd); if(!G.length) return;
+    G.forEach(x=>{ const n=wzSlotEx(x[0]).find(n=>!L.some(e=>e.n===n)), E=n&&EXLIB.find(y=>y[0]===n);
+      if(E) L.push(wzOwnNew(E[0],E[1],WZ.S[x[0]].c)); });
+    wzDraw(0);
+  },
+  /* one exercise of his own program: its clip, sets, reps, rest (minutes for cardio), or out */
+  wzOwnEx(wd,j){
+    const L=wzOwnL(+wd), e=L[+j], el=$("g4wiz"); if(!e||!el) return;
+    const old=$("g4wzsh"); if(old) old.remove();
+    const seg=(lab,key,V,txt)=>'<p class="wzol">'+lab+'</p><div class="wzopt">'+V.map(v=>'<button type="button" class="'+(String(e[key])===String(v)?"on":"")+'" onclick="GYM4.wzOwnSet('+wd+','+j+',\''+key+'\',\''+v+'\',this)">'+txt(v)+'</button>').join("")+'</div>';
+    const w=document.createElement("div"); w.id="g4wzsh"; w.className="wzsh";
+    w.onclick=ev=>{ if(ev.target===w) API.wzOwnShut(); };
+    w.innerHTML='<div class="wzshb"><b class="wzst">'+esc(exName(e.n))+'</b>'+(exName(e.n)!==e.n?'<small class="wzso">'+esc(e.n)+'</small>':'')+
+      '<div class="wzclip" id="g4wzclip"></div>'+
+      (e.m==="cardio"?seg(dtr("Minutes","الدقايق"),"cardio",WZ_MINS,v=>AN(v))
+        :seg(dtr("Sets","الستات"),"s",[3,4,5],v=>AN(v))+seg(dtr("Reps","العدات"),"r",WZ_REPS,v=>'<bdi dir="ltr">'+v+'</bdi>')+
+         seg(dtr("Rest","الراحة"),"rest",WZ_RESTS,v=>'<bdi dir="ltr">'+Math.floor(v/60)+":"+String(v%60).padStart(2,"0")+'</bdi>'))+
+      '<button type="button" class="wzdel" onclick="GYM4.wzOwnDel('+wd+','+j+')">'+dtr("Remove this exercise","شيل التمرين ده")+'</button>'+
+      '<button type="button" class="dsgo" onclick="GYM4.wzOwnShut()">'+dtr("Done","تم")+'</button></div>';
+    el.appendChild(w);
+    clipLoad({n:e.n},$("g4wzclip"));
+  },
+  wzOwnSet(wd,j,k,v,btn){
+    const e=wzOwnL(+wd)[+j]; if(!e) return;
+    if(k==="s"){ v=+v; if([3,4,5].indexOf(v)<0) return; }
+    else if(k==="r"){ if(WZ_REPS.indexOf(v)<0) return; }
+    else if(k==="rest"){ v=+v; if(WZ_RESTS.indexOf(v)<0) return; }
+    else if(k==="cardio"){ v=+v; if(WZ_MINS.indexOf(v)<0) return; }
+    else return;
+    e[k]=v;
+    if(btn&&btn.parentNode) btn.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn)); else API.wzOwnEx(wd,j);
+    wzDraw(0);
+  },
+  wzOwnDel(wd,j){ const L=wzOwnL(+wd); if(!L[+j]) return; L.splice(+j,1); API.wzOwnShut(); },
+  /* his own program starts like any other: the one he was on into the history, logged weights kept */
+  wzOwnGo(){
+    if(!wzOk()||WZS.busy||WZS.a.by!=="own"||wzBad("own")) return;
+    const days=WZ.wkSort(WZS.a.wd);
+    const PR={days:days.map((wd,i)=>{ const L=wzOwnL(wd);
+      return {wd:wd,label:wzOwnLab(L,i,wd),ex:L.map(e=>({n:e.n,m:e.m,s:e.s,r:e.r,rest:e.rest,why:"",cardio:e.cardio}))}; })};
+    const P=wzProg(PR), n=dtr("My program","برنامجي");
+    progKeep(); progPut(P,n,{});
+    store.wiz={own:1,at:gymIso(),t:Date.now()}; delete store.rsW;
+    if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
+    save(); API.wzClose(); closeAll(); home=true; render();
+    note(tr("You are on: ","انت دلوقتي على: ")+n);
+  },
   wzEx(di,ei){
     const P=WZS.P, d=P&&P.days[di], e=d&&d.ex[ei], el=$("g4wiz"); if(!e||!el) return;
     const L=wzAlts(d,e); WZS.alts={di:di,ei:ei,L:L};
