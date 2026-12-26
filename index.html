@@ -1988,7 +1988,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-1";
+const APP_V="2026.12.26-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3050,11 +3050,11 @@ function eatDates(x){
    days or more, a day far under his usual (under 60% of the middle one, or under
    700) is a day he stopped logging half way: counted as it is, it made his intake,
    and so his burn, look smaller than it was. It is left out and said so. */
-function eatSince(cut){
+function eatSince(cut,to){
   const D={}, M={};
   (store.eatLog||[]).forEach(x=>{
-    if(!x||!x.d||x.d<cut||!Array.isArray(x.rows)||!x.rows.length) return;
-    const k=sumRows(x.rows).k, ds=eatDates(x);
+    if(!x||!x.d||x.d<cut||(to&&x.d>to)||!Array.isArray(x.rows)||!x.rows.length) return;
+    const k=sumRows(x.rows).k, ds=eatDates(x).filter(d=>!to||d<=to);
     /* he closed it saying some food was not logged (x.part): it would make his burn look smaller */
     if(x.part){ ds.forEach(d=>{ M[d]=1; }); return; }
     ds.forEach(d=>{ D[d]=(D[d]||0)+k/ds.length; });
@@ -3068,8 +3068,8 @@ function eatSince(cut){
   return {dates:dates, part:part, avg:dates.length?dates.reduce((a,d)=>a+D[d],0)/dates.length:0};
 }
 /* the weigh-ins since a date, without the ones that cannot be him */
-function wSince(cut){
-  const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&+w.v>=25&&+w.v<=350).slice().sort((a,b)=>a.d<b.d?-1:1);
+function wSince(cut,to){
+  const W=(store.weights||[]).filter(w=>w&&w.d>=cut&&(!to||w.d<=to)&&+w.v>=25&&+w.v<=350).slice().sort((a,b)=>a.d<b.d?-1:1);
   if(W.length<2) return W;
   const med=W.map(w=>+w.v).sort((a,b)=>a-b)[Math.floor(W.length/2)], lim=W.length>=4?0.07:0.15;
   return W.filter(w=>Math.abs(+w.v-med)/med<=lim);
@@ -3084,15 +3084,19 @@ function wSlope(W){
   xs.forEach((v,i)=>{ sxy+=(v-mx)*(ys[i]-my); sxx+=(v-mx)*(v-mx); });
   return sxx>0?sxy/sxx:0;
 }
-function fdCalib(){
-  const WIN=21, KCAL_PER_KG=7700;
-  const cut=iso(new Date(Date.now()-WIN*864e5));
-  const E=eatSince(cut), dates=E.dates;
-  const W=wSince(cut);
+/* His real burn (26 Dec 2026): 6 weeks of food and weigh-ins, at least 4 weigh-ins
+   two weeks apart. On 3 weeks and two weigh-ins, one kilo of water between them
+   added 500 to his burn. end: the last date counted (a past week, to compare). */
+const CAL_WIN=42, CAL_W=4, CAL_SPAN=14, CAL_JUMP=300;
+function fdCalib(end){
+  const KCAL_PER_KG=7700;
+  const to=end||iso(), cut=isoPlus(to,-CAL_WIN);
+  const E=eatSince(cut,end?to:""), dates=E.dates;
+  const W=wSince(cut,end?to:"");
   const span=W.length>1?Math.round((t0(W[W.length-1].d)-t0(W[0].d))/864e5):0;
   const need={days:dates.length, weighs:W.length, span:span, part:E.part};
   if(dates.length<10) return {ok:false,why:"days",need:need};
-  if(W.length<2||span<10) return {ok:false,why:"weight",need:need};
+  if(W.length<CAL_W||span<CAL_SPAN) return {ok:false,why:"weight",need:need};
   const covered=dates.filter(d=>d>=W[0].d&&d<=W[W.length-1].d).length;
   if(covered<Math.ceil(span*0.6)) return {ok:false,why:"gaps",need:{days:covered,span:span,weighs:W.length}};
   const avg=E.avg;
@@ -3155,8 +3159,14 @@ function planGoal(){
 function planBurn(){
   const g=dietBase(), c=fdCalib();
   const typed=(+g.burn>0)?+g.burn:0;
-  if(c.ok && g.burnMode!=="typed")
+  if(c.ok && g.burnMode!=="typed"){
+    /* a real burn does not move 300 in a week: a jump like that is water or one odd
+       weigh-in, so last week's number stays until he takes the new one (diet.mb) */
+    const p=fdCalib(isoPlus(iso(),-7)), took=+g.mb>0&&Math.abs(c.maint-g.mb)<=CAL_JUMP;
+    if(p.ok&&!took&&Math.abs(c.maint-p.maint)>CAL_JUMP)
+      return {v:p.maint, src:"own", typed:typed, measured:p.maint, ready:true, jump:c.maint};
     return {v:c.maint, src:"own", typed:typed, measured:c.maint, ready:true};
+  }
   return {v:typed, src:"typed", typed:typed, measured:c.ok?c.maint:0, ready:!!c.ok};
 }
 /* Protein is counted on a weight that makes sense for his height: past a BMI of
@@ -7401,7 +7411,7 @@ function planRealView(pc){
   /* the evidence behind the burn number */
   const row=(a,b)=>'<div class="plrr"><span>'+a+'</span><b>'+b+'</b></div>', kg7=curKg(), A7=fdAvg7();
   let x="";
-  if(c.ok) x+=row(dtr("So you burn about","يعني بتحرق حوالي"),AN(c.maint.toLocaleString())+dtr(" kcal"," كالوري"));
+  if(c.ok) x+=row(dtr("Your real burn · last 6 weeks","حرقك الحقيقي · آخر 6 أسابيع"),AN(c.maint.toLocaleString())+dtr(" kcal"," كالوري"));
   if(kg7>0&&A7) x+=row(dtr("Protein, last 7 logged days","البروتين، آخر 7 أيام مسجلة"),AN((A7.p/kg7).toFixed(2))+dtr(" g per kg"," جم لكل كيلو"));
   if(R.days) x+=row(dtr("Days logged","أيام مسجلة"),AN(R.days));
   if(x) h+='<div class="plrx">'+x+'</div>';
@@ -7413,7 +7423,7 @@ function planRealView(pc){
     h+='<p class="plrn">'+(c.why==="days"
       ?dtr("Your real burn needs "+ED(10)+" logged and closed. You have "+AN(n.days)+".","عشان أحسب حرقك الحقيقي محتاج "+arDays(10)+" مسجلة ومقفولة. عندك "+AN(n.days)+".")
       :c.why==="weight"
-      ?dtr("Your real burn needs two weigh-ins "+ED(10)+" apart. You have "+AN(n.weighs)+(n.span?", "+ED(n.span)+" apart":"")+".","عشان أحسب حرقك الحقيقي محتاج وزنتين بينهم "+arDays(10)+" على الأقل. عندك "+AN(n.weighs)+(n.span?"، بينهم "+arDays(n.span):"")+".")
+      ?dtr("Your real burn needs "+AN(CAL_W)+" weigh-ins in the last 6 weeks, the first and last "+ED(CAL_SPAN)+" apart. You have "+AN(n.weighs)+(n.span?", "+ED(n.span)+" apart":"")+".","عشان أحسب حرقك الحقيقي محتاج "+arWeighs(CAL_W)+" في آخر 6 أسابيع، بين أولها وآخرها "+arDays(CAL_SPAN)+" على الأقل. عندك "+AN(n.weighs)+(n.span?"، بينهم "+arDays(n.span):"")+".")
       :c.why==="odd"
       ?dtr("Your food and your weight do not add up to a possible burn, so it is not used. Check for a wrong weigh-in or days not fully logged.","أكلك ووزنك مش راكبين على بعض، فمستخدمتش الرقم. راجع لو في وزن مكتوب غلط أو أيام مش متسجلة كاملة.")
       :dtr("Too many days are missing between your weigh-ins: "+AN(n.days)+" logged of "+AN(n.span)+". Keep closing your days.","أيام كتير ناقصة بين وزنتين: "+AN(n.days)+" مسجلة من "+AN(n.span)+". كمّل قفل أيامك."))+'</p>';
@@ -7478,6 +7488,9 @@ function planView(){
       (B.v?Math.round(B.v):"")+'" placeholder="--" '+
       (B.src==="own"||(cl&&B.v)?'readonly ':'')+'onchange="GYM4.plSet(\'burn\',this.value)">'+
       '<span class="u">كالوري</span></div>';
+  if(B.jump) h+='<p class="plwarn">'+dtr("Your measured burn jumped to "+AN(B.jump)+" in one week. That is usually water or one odd weigh-in, so the plan stays on "+AN(B.v)+".",
+      "حرقك المحسوب قفز لـ "+AN(B.jump)+" في أسبوع واحد. ده غالباً مية أو وزنة مش مظبوطة، فالخطة لسه على "+AN(B.v)+".")+
+    (rpCan()?' <button class="pllink" onclick="GYM4.plBurnUse()">'+dtr("Use "+AN(B.jump),"استخدم "+AN(B.jump))+'</button>':'')+'</p>';
   if(B.src==="own")
     h+='<p class="plsrc">محسوب من اللي سجلته ومن اللي الميزان عمله — مش من ساعة. '+
       (cl?'':'<button class="pllink" onclick="GYM4.plBurnMode(\'typed\')">رجّع رقمي أنا</button>')+'</p>';
@@ -11432,6 +11445,13 @@ const API={
   plBurnMode(m){
     store.diet=Object.assign(seedDiet(),store.diet||{});
     store.diet.burnMode=(m==="typed")?"typed":"auto";
+    save(); render();
+  },
+  /* the measured burn after a jump: he takes it */
+  plBurnUse(){
+    const B=planBurn(); if(!B.jump||!rpCan()) return;
+    store.diet=Object.assign(seedDiet(),store.diet||{});
+    store.diet.mb=B.jump; store.diet.burnMode="auto";
     save(); render();
   },
   /* Same list the Body tab writes to. One weight, two doors - a second store

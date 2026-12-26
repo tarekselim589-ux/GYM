@@ -514,6 +514,36 @@ module.exports = async (a, t) => {
   }
 
   {
+    /* his real burn: 6 weeks, 4 weigh-ins; a jump of more than 300 in a week waits for him */
+    const r = await a.T(`(()=>{ mk(); ACC={mode:"owner"}; const out={}, D=n=>iso(new Date(Date.now()-n*864e5));
+      store.diet=Object.assign(store.diet,{goal:"gain",rate:0.25,burn:2300,burnMode:"auto"}); delete store.diet.mb;
+      store.eatLog=[]; for(let n=42;n>=1;n--) store.eatLog.push({d:D(n),rows:[{n:"x",k:3000,p:180,f:80,b:390}]});
+      /* two weigh-ins only: not enough, the typed number stays */
+      store.weights=[{d:D(20),v:88},{d:D(2),v:87}];
+      const c2=fdCalib(); out.two=!c2.ok&&c2.why==="weight"&&planBurn().src==="typed";
+      /* a flat scale for 6 weeks: about what he eats */
+      store.weights=[]; for(let n=40;n>=4;n-=4) store.weights.push({d:D(n),v:88});
+      const c=fdCalib(), B=planBurn(); out.flat=c.ok&&Math.abs(c.maint-3000)<=20&&B.src==="own"&&!B.jump&&B.v===c.maint;
+      /* one low weigh-in today: the burn jumps; last week's stays, said on the Plan, one tap takes it */
+      store.weights.push({d:D(0),v:84});
+      const J=planBurn(), now=fdCalib().maint;
+      out.jump=!!J.jump&&J.jump===now&&now-J.v>300&&Math.abs(J.v-3000)<=20&&planCalc().kcal===Math.round((J.v+275)/10)*10;
+      home=false; day="pl"; render();
+      const pl=document.querySelector(".plwarn .pllink[onclick*='plBurnUse']");
+      out.shown=!!pl;
+      API.plBurnUse(); const T=planBurn();
+      out.took=store.diet.mb===now&&!T.jump&&T.v===now;
+      /* a client whose coach makes the program: no button */
+      delete store.diet.mb; ACC={mode:"user",uid:"u1",name:"U",free:true}; store.wzBy="c"; render();
+      out.lock=!!planBurn().jump&&!document.querySelector(".pllink[onclick*='plBurnUse']");
+      delete store.wzBy; return out; })()`);
+    t.ok("real burn: two weigh-ins are not enough, it needs 4 over two weeks", r.two, r);
+    t.ok("real burn: 6 weeks of a flat scale come out at what he eats", r.flat, r);
+    t.ok("real burn: one odd weigh-in that jumps it 300+ in a week keeps last week's, until he takes it", r.jump && r.shown && r.took, r);
+    t.ok("real burn: a client whose coach makes the program has no button to take it", r.lock, r);
+  }
+
+  {
     /* food he did not log: a rough estimate, and a day closed as missing food */
     const r = await a.T(`(()=>{ mk(); const out={}, D=n=>iso(new Date(Date.now()-n*864e5));
       editing=false; API.go("fd"); store.eatNow={start:0,rows:[]};
