@@ -143,8 +143,8 @@ module.exports = async (a, t) => {
     const r = await a.T("(" + flow + ")('client')");
     t.ok("wizard screens: every question in order up to the program page", r.shown && r.onLast && r.planned === 3 &&
       /sex>wdays>lvl>split>focus>int>inj>sum>prev/.test(r.seen), r);
-    t.ok("wizard start: asks before changing a program with logged weights", r.asked, r);
-    t.ok("wizard: a subscriber's own page has no coach button", !r.add, r);
+    t.ok("wizard start: nothing is asked, even with logged weights", !r.asked, r);
+    t.ok("wizard: «Start this program» is the one start button, at the top of the page", r.add && r.top, r);
     t.ok("wizard start: the new program is in, on the days picked", r.days === 3 && r.wd === "0,2,4" && r.newIds && !r.wizOpen, r);
     t.ok("wizard start: the old program is kept in the history", r.kept, r);
     t.ok("wizard start: logged numbers are not touched", r.logged, r);

@@ -1988,7 +1988,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-2";
+const APP_V="2026.12.26-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4960,8 +4960,8 @@ function wzPage(k){
   /* the program, before it starts */
   const P=wzBuild();
   let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),P.hp?dtr("Health & fitness","صحة ولياقة")+' · '+wzHpS():'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
-  /* the coach: one button, first on the page */
-  if(wzCo()) h+='<button type="button" class="dsgo wztop" id="g4wzadd" onclick="GYM4.wzStart()">'+dtr("Add the program","ضيف البرنامج")+'</button>';
+  /* the start button first on the page, for everyone: many never scroll down (the coach: «Add the program», nothing asked after) */
+  h+='<button type="button" class="dsgo wztop" id="g4wzadd" onclick="GYM4.wzStart()">'+(wzCo()?dtr("Add the program","ضيف البرنامج"):wzY(dtr("Start this program","ابدأ البرنامج"),dtr("Send to ","ابعته لـ ")+'<bdi>'+esc(wzWho())+'</bdi>'))+'</button>';
   const inj=A.inj.filter(x=>x!=="none");
   if(inj.length){ const L=wzAnd(inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
     h+='<div class="wzwarn">'+wzY(dtr("We took out the exercises that load your "+L.toLowerCase()+" and put others in. If the pain goes on, see your coach or a doctor.",
@@ -4994,7 +4994,6 @@ function wzPage(k){
   });
   h+='<p class="wzvol">'+dtr("Sets a week: ","ستات الأسبوع: ")+["chest","back","delts","biceps","triceps","quads","hams","glutes","calves","abs"].filter(k=>vol[k]).map(k=>wzMN(k)+" "+AN(vol[k])).join(" · ")+'</p>'+
     '<p class="wzvol">'+dtr("Tap any exercise to see it, or to swap it.","دوس على أي تمرين تشوفه أو تبدّله.")+'</p>'+
-    (wzCo()?'':'<button type="button" class="dsgo" onclick="GYM4.wzStart()">'+wzY(dtr("Start this program","ابدأ البرنامج"),dtr("Send to ","ابعته لـ ")+'<bdi>'+esc(wzWho())+'</bdi>')+'</button>')+
     (WZS.from===2?'<button type="button" class="dsback" onclick="GYM4.wzLater()">'+dtr("Not now","مش دلوقتي")+'</button>'
       :'<button type="button" class="dsback" onclick="GYM4.wzBack()">'+dtr("Back","رجوع")+'</button>');
   return P.hp?'<div class="wzbig">'+h+'</div>':h;
@@ -10012,11 +10011,9 @@ const API={
       save(); API.wzClose(); closeAll(); home=true; render();
       note(wzCo()?tr("Program added for ","اتضاف البرنامج لـ ")+wzWho():tr("You are on: ","انت دلوقتي على: ")+n);
     };
-    /* a new account on the program it came with, nothing logged: nothing to keep or ask */
-    if(wzSeedLike()&&!progRep(P).length){ go(); return; }
-    /* the coach adds it straight away: each exercise carries on from its last weight */
-    if(wzCo()){ go({}); return; }
-    API.wzClose(); API.progAsk(n,P,go,()=>wzShow());
+    /* straight in, nothing asked (26 Dec 2026): the one he was on is kept in the
+       history, and each exercise carries on from its last weight */
+    go({});
   },
   wzLater(){
     if(wzMust()) return;
