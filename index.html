@@ -2003,7 +2003,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-5";
+const APP_V="2026.12.26-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5979,29 +5979,34 @@ function noteCard(){
 /* ---------- the bell (Dec 2026): the weekly report and the weigh-in reminder ----------
    A bell in the header with a red count; nothing pops up over the home screen.
    store.wrep: the last 8 weekly reports. Each is made once, on the first open after
-     Friday noon, for the seven days Friday to Thursday before it, and kept as made:
-     {d: that Friday, kg, dk: the scale over two weeks, want, pts: [[date,kg]], goal, rate,
+     Saturday 6am (Friday noon before 2 Jan 2027), for the week Saturday to Friday
+     before it (the open food day counted too, when it is the Friday), and kept as made:
+     {d: that Saturday, kg, dk: the scale over two weeks, want, pts: [[date,kg]], goal, rate,
       tgt, left, wks, fd: days logged, ak: average kcal, sk: kcal all week, tk: target,
       ap, tp, burn, tn: days trained, pn: days planned, vol, vol0, prs, sg, act, by, seen}
    sg: the target it suggests, never more than 250 away from today's, or null. Nothing
    changes until he taps yes; when his coach makes his program, the coach does.
    store.wseen: the weigh reminder he has seen (the day it fell due).
    store.wOff=1: no weigh reminder. On for everyone until turned off in Settings. */
-const RP_FROM="2026-12-25", RP_KEEP=8, RP_STEP=250;
+const RP_FROM="2027-01-02", RP_KEEP=8, RP_STEP=250;
 const rpMine=()=>ACC.mode==="user"||ACC.mode==="owner";
-/* the last Friday noon already gone, on this phone's clock */
-function rpFri(){
-  const n=new Date(), d=new Date(n); d.setHours(12,0,0,0);
-  d.setDate(d.getDate()-((d.getDay()+2)%7));
+/* the last Saturday 6am already gone, on this phone's clock: the week Saturday to
+   Friday is over by then (a day runs to 5am), so Friday's training is in it */
+function rpDay(){
+  const n=new Date(), d=new Date(n); d.setHours(6,0,0,0);
+  d.setDate(d.getDate()-((d.getDay()+1)%7));
   if(d>n) d.setDate(d.getDate()-7);
   return iso(d);
 }
 const rpList=()=>Array.isArray(store&&store.wrep)?store.wrep.filter(r=>r&&typeof r==="object"&&typeof r.d==="string"&&ISO_D.test(r.d)):[];
 /* the food of the days from..to, spread over the days each record really covers;
    a day far under the others (stopped logging half way) is left out of the average */
-function rpEat(from,to){
-  const K={}, P={}, M={};
-  (store.eatLog||[]).forEach(x=>{
+function rpEat(from,to,open){
+  const K={}, P={}, M={}, L=(store.eatLog||[]).slice();
+  /* the day still open, when it is one of the week's (Friday's food not closed yet by Saturday morning):
+     all of it on its own date, never spread into Saturday by the hours since */
+  if(open){ const e=eatNow(); if(e.rows.length) L.push({d:iso(foodDay()),start:0,end:0,rows:e.rows}); }
+  L.forEach(x=>{
     if(!x||!x.d||!Array.isArray(x.rows)||!x.rows.length) return;
     const t=sumRows(x.rows), ds=eatDates(x);
     if(x.part){ ds.forEach(d=>{ if(d>=from&&d<=to) M[d]=1; }); return; }
@@ -6017,7 +6022,7 @@ function rpEat(from,to){
   const A=M=>ds.length?Math.round(ds.reduce((a,d)=>a+M[d],0)/ds.length):0;
   return {fd:all.length, miss:Object.keys(M).length, ak:A(K), ap:A(P), sk:Math.round(all.reduce((a,d)=>a+K[d],0))};
 }
-/* the scale up to that Friday: the last weigh-in, the pace over the last two weeks
+/* the scale up to that report day: the last weigh-in, the pace over the last two weeks
    (a line through them, without the odd ones), and the last four weeks to draw */
 function rpScale(fri){
   const W=(store.weights||[]).filter(w=>w&&typeof w.d==="string"&&w.d<=fri&&+w.v>=25&&+w.v<=350).sort((a,b)=>a.d<b.d?-1:1);
@@ -6072,7 +6077,7 @@ function rpSug(){
   return o;
 }
 function rpBuild(fri){
-  const from=isoPlus(fri,-7), to=isoPlus(fri,-1), S=rpScale(fri), E=rpEat(from,to), T=rpTrain(from,to);
+  const from=isoPlus(fri,-7), to=isoPlus(fri,-1), S=rpScale(fri), E=rpEat(from,to,1), T=rpTrain(from,to);
   if(!S.pts.length&&!E.fd&&!T.tn) return null;
   const g=dietBase(), pc=planCalc(), eta=pc.ok?planEta(pc):null, c=fdCalib();
   const dir=pc.goal==="lose"?-1:pc.goal==="gain"?1:0;
@@ -6080,11 +6085,11 @@ function rpBuild(fri){
     tgt:+g.tgtkg||0, left:eta&&eta.kg?r1(eta.kg):0, wks:eta&&eta.wks?eta.wks:0, done:eta&&eta.done?1:0,
     tk:Math.round(+g.k||0), tp:Math.round(+g.p||0), burn:c.ok?c.maint:0, sg:rpSug(), at:Date.now()},S,E,T);
 }
-/* on the first open after Friday noon, on his own phone (never a coach looking in) */
+/* on the first open after Saturday 6am, on his own phone (never a coach looking in) */
 function rpTick(){
   if(!store||!store.program||Store.readonly||!Store.ok||!rpMine()||ACC.tpl) return;
   if(Store.cloud&&(!SY.at||SY.busy)) return;
-  const f=rpFri(); if(f<RP_FROM) return;
+  const f=rpDay(); if(f<RP_FROM) return;
   const L=rpList(); if(L.some(r=>r.d===f)) return;
   const r=rpBuild(f); if(!r) return;
   store.wrep=L.concat(r).sort((a,b)=>a.d<b.d?-1:1).slice(-RP_KEEP);
@@ -6168,7 +6173,7 @@ function rpBody(r){
     :tr("You want to hold your weight.","هدفك تثبت على وزنك.");
   let why="";
   const gap=r.fd>=4&&r.tk?r.ak-r.tk:null;
-  if(v==="few") why=tr("Weigh yourself at least twice, a week apart, and next Friday I can tell you how it is going.","اوزن نفسك مرتين على الأقل بينهم أسبوع، والجمعة الجاية أقولك ماشي إزاي.");
+  if(v==="few") why=tr("Weigh yourself at least twice, a week apart, and next Saturday I can tell you how it is going.","اوزن نفسك مرتين على الأقل بينهم أسبوع، والسبت الجاي أقولك ماشي إزاي.");
   else if(gap!==null&&Math.abs(gap)>150) why=tr("You ate "+Math.abs(gap)+" kcal a day "+(gap>0?"more":"less")+" than your target.","أكلت "+rpN(Math.abs(gap))+" سعر "+(gap>0?"زيادة":"أقل")+" عن هدفك في اليوم.");
   else if(gap!==null) why=tr("You kept to your target","إنت ملتزم بهدف الأكل")+(v==="slow"||v==="wrong"?tr(", so your body burns less than we thought.","، يبقى جسمك بيحرق أقل من ما كنا حاسبين."):".");
   else if(v!=="ok") why=tr("Log your food on more days so we can tell why.","سجّل أكلك أيام أكتر عشان نعرف السبب.");
@@ -8971,7 +8976,7 @@ function guideOpen(){
       tr("There is no save button. Numbers save by themselves.","مفيش زرار حفظ. الأرقام بتتحفظ لوحدها."),
       tr("«DUE» on a day = not done yet this week. «DONE» = done.","«عليه الدور» على اليوم = لسه متعملش الأسبوع ده. «تم» = اتعمل."),
       tr("⚙ at the top opens Settings.","⚙ اللي فوق بيفتح الإعدادات."),
-      tr("🔔 at the top: your weekly report every Friday at noon, and a reminder when 3 days pass without a weigh-in. A red number means something new.","🔔 اللي فوق: تقرير الأسبوع كل جمعة الساعة 12 الضهر، وتذكير لو عدّى 3 أيام من غير ما توزن. الرقم الأحمر يعني فيه حاجة جديدة.")
+      tr("🔔 at the top: your weekly report every Saturday at 6am, and a reminder when 3 days pass without a weigh-in. A red number means something new.","🔔 اللي فوق: تقرير الأسبوع كل سبت الساعة 6 الصبح، وتذكير لو عدّى 3 أيام من غير ما توزن. الرقم الأحمر يعني فيه حاجة جديدة.")
     ],"home")+
     part("🏋️",tr("Training day","يوم التمرين"),[
       tr("Tap an exercise's name (▾): a video of how it is done, and every time you did it before.","دوس على اسم التمرين (▾): يطلعلك فيديو بيوريك بيتعمل إزاي، وكل مرة عملته قبل كده."),
@@ -9006,7 +9011,7 @@ function guideOpen(){
     part("🎯",tr("Plan and body","الخطة والجسم"),[
       tr("Plan: your goal, your calories and your protein.","الخطة: هدفك، وسعراتك، والبروتين بتاعك."),
       tr("Weigh yourself in the morning and write it. The app looks at the week, not one day.","اتوزن الصبح واكتب وزنك. التطبيق بيبص على الأسبوع كله، مش يوم لوحده."),
-      tr("Every Friday the weekly report checks how you are going and, if needed, suggests a new target. Nothing changes until you say yes.","كل جمعة تقرير الأسبوع بيشوف إنت ماشي إزاي، ولو محتاج بيقترح هدف جديد. مفيش حاجة بتتغيّر غير لما توافق."),
+      tr("Every Saturday the weekly report checks how you are going and, if needed, suggests a new target. Nothing changes until you say yes.","كل سبت تقرير الأسبوع بيشوف إنت ماشي إزاي، ولو محتاج بيقترح هدف جديد. مفيش حاجة بتتغيّر غير لما توافق."),
       tr("Body: write your measurements once a week.","الجسم: اكتب مقاساتك مرة في الأسبوع.")
     ],"pl")+
     part("💊",tr("Supplements","المكملات"),[
@@ -11676,7 +11681,7 @@ const API={
     }
     L.forEach(r=>{ h+='<button class="ntit'+(r.seen||!rpMine()?'':' new')+'" onclick="GYM4.rpOpen(\''+r.d+'\')"><span class="ntic">📊</span><span class="nttx"><b>'+
       tr("Weekly report","تقرير الأسبوع")+'</b><p>'+rpLine(r)+'</p><small>'+AN(fmt(r.d))+'</small></span></button>'; });
-    if(!h) h='<p class="ntnone">'+tr("Nothing yet. Your weekly report comes every Friday at noon.","مفيش حاجة لسه. تقرير الأسبوع بيوصل كل جمعة الساعة 12 الضهر.")+'</p>';
+    if(!h) h='<p class="ntnone">'+tr("Nothing yet. Your weekly report comes every Saturday at 6am.","مفيش حاجة لسه. تقرير الأسبوع بيوصل كل سبت الساعة 6 الصبح.")+'</p>';
     fsheet(tr("Notifications","التنبيهات"),"","",'<div class="ntl">'+h+'</div>');
     if(w&&store.wseen!==w&&!Store.readonly){ store.wseen=w; save(); }
     ntfPaint();

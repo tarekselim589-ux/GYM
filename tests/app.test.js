@@ -450,10 +450,18 @@ module.exports = async (a, t) => {
   }
 
   {
-    /* the bell: the weekly report (Friday noon), its suggestion, the weigh-in reminder */
+    /* the bell: the weekly report (Saturday 6am), its suggestion, the weigh-in reminder */
     const r = await a.T(`(()=>{ mk(); const out={}, D=n=>iso(new Date(Date.now()-n*864e5));
-      const f=rpFri(), ft=new Date(f+"T12:00:00");
-      out.fri=ft.getDay()===5&&ft.getTime()<=Date.now()&&Date.now()-ft.getTime()<7*864e5;
+      const f=rpDay(), ft=new Date(f+"T06:00:00");
+      out.fri=ft.getDay()===6&&ft.getTime()<=Date.now()&&Date.now()-ft.getTime()<7*864e5;
+      /* Friday's food still open on Saturday morning is in the week; a new day (Saturday's) is not */
+      { const keepL=store.eatLog, keepN=store.eatNow; store.eatLog=[];
+        const fr=new Date(isoPlus(f,-1)+"T20:00:00").getTime(), sa=new Date(f+"T09:00:00").getTime();
+        store.eatNow={start:fr,rows:[{n:"x",k:2400,p:150,f:70,b:300}]};
+        const a1=rpEat(isoPlus(f,-7),isoPlus(f,-1),1), a0=rpEat(isoPlus(f,-7),isoPlus(f,-1));
+        store.eatNow={start:sa,rows:[{n:"x",k:2400,p:150,f:70,b:300}]};
+        const a2=rpEat(isoPlus(f,-7),isoPlus(f,-1),1);
+        out.open=a1.fd===1&&a1.ak===2400&&a0.fd===0&&a2.fd===0; store.eatLog=keepL; store.eatNow=keepN; }
       /* a cut at 0.5 kg a week, his own burn typed, the scale flat for three weeks, no food logged */
       store.diet=Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2700,burnMode:"auto",k:2150,p:195,f:70,b:0}); store.height=180;
       store.weights=[20,17,14,11,8,5,2,0].map((n,i)=>({d:D(n),v:88.4-i*0.03}));
@@ -503,7 +511,7 @@ module.exports = async (a, t) => {
       out.wRow=!!row; API.wOffT(); out.wOff=store.wOff===1&&!rpWeighDue();
       API.wOffT(); out.wOn=!store.wOff&&!!rpWeighDue();
       closeAll(); mk(); return out; })()`);
-    t.ok("bell: the report day is the last Friday noon", r.fri, r);
+    t.ok("bell: the report day is the last Saturday 6am, Friday's open food day counted", r.fri && r.open, r);
     t.ok("bell: from the scale alone, a slow cut suggests 150 less; an empty week makes no report", r.scale && r.empty, r);
     t.ok("bell: a new report puts a red number on the bell, and opening it clears it", r.badge && r.list && r.seen, r);
     t.ok("bell: the report shows the verdict, the weight line, food and training", r.report, r);
