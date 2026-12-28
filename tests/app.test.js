@@ -599,6 +599,14 @@ module.exports = async (a, t) => {
     t.ok("body on Home: dark on a rest day, today's muscles lit on a training day", r.rest && r.train, r);
     t.ok("rest day: next up is the next day in the week (tomorrow here)", r.next, r);
 
+    /* weekly sets per muscle follow his experience; none given stays the old range */
+    t.ok("muscle targets: by experience (beginner lower, advanced higher), the newer answer wins", await a.T(`(()=>{ mk(); const c=()=>mzState().chest.t.join("-");
+      const none=c()==="10-20"; store.wiz={a:{lvl:"b"},t:1000}; const b=c()==="6-12"&&mzState().calves.t.join("-")==="3-8";
+      store.wiz={a:{lvl:"a"},t:1000}; const ad=c()==="12-22";
+      store.diet.est=Object.assign(store.diet.est||{},{lvl:"b",at:2000}); const newer=c()==="6-12";
+      store.wiz.t=3000; const older=c()==="12-22";
+      store.wiz={a:{}}; delete store.diet.est.lvl; const back=c()==="10-20";
+      return none&&b&&ad&&newer&&older&&back; })()`));
     /* "last time": a session's gym day counted from today's gym day, at 2am as at 10am; weights keep the calendar */
     t.ok("last time: counted by the gym day, so 2am does not add a day", await a.T(`(()=>{ const real=Date.now; try{
       Date.now=()=>new Date(2026,11,29,2,0).getTime(); const night=sessAgo("2026-12-26")===2&&sessAgo("2026-12-28")===0;

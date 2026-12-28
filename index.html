@@ -2004,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-2";
+const APP_V="2026.12.29-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2435,6 +2435,21 @@ const CLASS={chest:"push",triceps:"push",back:"pull",traps:"pull",biceps:"pull",
 const TARGET={chest:[10,20],back:[10,20],delts:[10,20],quads:[10,20],
   biceps:[8,16],triceps:[8,16],hams:[8,16],glutes:[6,14],
   calves:[4,12],abs:[4,12],traps:[4,12]};
+/* weekly sets per muscle by experience (TARGET above is the intermediate's): a beginner
+   grows on fewer sets, an advanced lifter needs the top of the range and a little more.
+   Men and women share the same ranges: the research finds the same gains on the same work. */
+const TARGET_LV={
+  b:{chest:[6,12],back:[6,12],delts:[6,12],quads:[6,12],biceps:[4,10],triceps:[4,10],hams:[4,10],glutes:[4,10],calves:[3,8],abs:[3,8],traps:[3,8]},
+  i:TARGET,
+  a:{chest:[12,22],back:[12,22],delts:[12,22],quads:[12,22],biceps:[10,18],triceps:[10,18],hams:[10,18],glutes:[8,16],calves:[6,14],abs:[6,14],traps:[6,14]}};
+/* his experience: the newer of «Make me a program» and the food questions; none given = intermediate, as before */
+function myLvl(){
+  const w=(store&&store.wiz&&store.wiz.a)||{}, est=(((store||{}).diet||{}).est)||{}, ok=l=>l==="b"||l==="i"||l==="a";
+  const a=ok(w.lvl)?w.lvl:"", b=ok(est.lvl)?est.lvl:"";
+  if(a&&b) return (+est.at||0)>(+store.wiz.t||0)?b:a;
+  return a||b||"i";
+}
+const tgt=k=>(TARGET_LV[myLvl()]||TARGET)[k];
 function klass(e){
   if(e.m==="delts") return e.h==="rear"?"pull":"push";
   return CLASS[e.m]||"other";
@@ -3876,7 +3891,7 @@ let xlF="all", xlRows=[], xlBrowse=false;   /* xlBrowse: looking only, from Sett
 function mzState(){
   const v=weeklyVolume(Date.now()), o={};
   MZ.forEach(k=>{
-    const n=(v[k]||{}).total||0, t=TARGET[k]||[0,0];
+    const n=(v[k]||{}).total||0, t=tgt(k)||[0,0];
     o[k]={n:n,t:t,c:!n?"none":n<t[0]?"low":n>t[1]?"high":"ok"};
   });
   return o;
@@ -5902,7 +5917,7 @@ function wsBody(){
   for(let b=6;b>=1;b--) vs.push(wkFacts(b).vol);
   const mx=Math.max(1,...vs);
   vs.forEach((v,i)=>{ bars+='<div><span style="height:'+Math.max(4,Math.round(v/mx*100))+'%"'+(i===5?' class="now"':'')+'></span><i>'+(v?r1(v/1000):"0")+'</i></div>'; });
-  const low=MZ.filter(k=>(W.mus[k]||0)<(TARGET[k]||[0])[0]).map(musName);
+  const low=MZ.filter(k=>(W.mus[k]||0)<(tgt(k)||[0])[0]).map(musName);
   return '<div class="wshero"><span class="k">'+(all?tr("A full week","أسبوع كامل"):tr("Last week","الأسبوع اللي فات"))+'</span>'+
       '<b>'+tr("You trained "+W.n+" of "+prog.length+" days","نزلت "+W.n+" من "+prog.length+" أيام")+'</b>'+
       '<p>'+(stk?tr(stk+" week"+(stk===1?"":"s")+" in a row. Keep this week going.",stk+" "+(stk===1?"أسبوع":"أسابيع")+" ورا بعض. كمّل الأسبوع ده."):"")+'</p>'+
@@ -7931,7 +7946,7 @@ function statsView(){
   if(keys.length){
     head+='<h3>Sets this week, per muscle</h3>';
     keys.forEach(k=>{
-      const v=vol[k], tg=TARGET[k]||[6,16];
+      const v=vol[k], tg=tgt(k)||[6,16];
       let note="", cls="flat";
       if(v.total<tg[0]){ note="below "+tg[0]; cls="down"; }
       else if(v.total>tg[1]){ note="above "+tg[1]; cls="down"; }
