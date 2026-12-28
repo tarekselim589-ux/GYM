@@ -599,6 +599,11 @@ module.exports = async (a, t) => {
     t.ok("body on Home: dark on a rest day, today's muscles lit on a training day", r.rest && r.train, r);
     t.ok("rest day: next up is the next day in the week (tomorrow here)", r.next, r);
 
+    /* "last time": a session's gym day counted from today's gym day, at 2am as at 10am; weights keep the calendar */
+    t.ok("last time: counted by the gym day, so 2am does not add a day", await a.T(`(()=>{ const real=Date.now; try{
+      Date.now=()=>new Date(2026,11,29,2,0).getTime(); const night=sessAgo("2026-12-26")===2&&sessAgo("2026-12-28")===0;
+      Date.now=()=>new Date(2026,11,29,10,0).getTime(); const day=sessAgo("2026-12-26")===3&&sessAgo("2026-12-29")===0&&daysAgo("2026-12-26")===3;
+      return night&&day; } finally { Date.now=real; } })()`));
     /* the forearm, the inner thigh (adduction) and the side of the hip (abduction) on Home's body */
     { const r = await a.T(`(()=>{ mk(); const out={}, p=store.program[0];
       delete store.dOrd; store.program.forEach(q=>{ q.wd=-1; }); p.wd=gymNow().getDay();
@@ -611,7 +616,7 @@ module.exports = async (a, t) => {
       out.lit=pth("f","forearms").length===6&&pth("f","forearms").every(x=>x.classList.contains("tod"))&&pth("f","adductors").length===6&&pth("f","adductors")[0].classList.contains("tod");
       out.back=pth("k","forearms").length===8&&pth("k","abductors").length===2&&pth("k","glutes").length===2&&pth("k","adductors").length===2&&pth("k","abductors")[0].classList.contains("tod");
       bhMoved=0; API.bhPick("forearms"); let pn=(document.querySelector(".bhpan")||{}).textContent||"";
-      out.fore=/الساعد/.test(pn)&&/ساعد دمبل/.test(pn)&&/2 ست الأسبوع ده/.test(pn)&&!/المطلوب/.test(pn)&&/آخر مرة من/.test(pn)&&!!document.querySelector('#g4main path.bhm[stroke="#FFFFFF"]');
+      out.fore=/الساعد/.test(pn)&&/ساعد دمبل/.test(pn)&&/2 ست الأسبوع ده/.test(pn)&&!/المطلوب/.test(pn)&&/يومين/.test(pn)&&!!document.querySelector('#g4main path.bhm[stroke="#FFFFFF"]');
       bhMoved=0; API.bhPick("adductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";
       out.add=/الضامة/.test(pn)&&/ضم/.test(pn)&&!/فتح/.test(pn)&&/لسه متمرّنتش/.test(pn);
       bhMoved=0; API.bhPick("abductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";

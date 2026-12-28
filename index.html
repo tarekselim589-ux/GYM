@@ -2004,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-1";
+const APP_V="2026.12.29-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3482,7 +3482,7 @@ function exLast(dayId,exId){
 function lastTxt(dayId,exId){
   const l=exLast(dayId,exId);
   if(!l) return tr("never logged","عمره ما اتسجل");
-  const d=daysAgo(l.date);
+  const d=sessAgo(l.date);
   return setTxt(exById(exId),r1(+l.w||0),l.r)+" \u00b7 "+
     (d<=0?tr("today","النهارده"):d===1?tr("yesterday","امبارح"):tr(d+" days ago","من "+d+" يوم"));
 }
@@ -5525,6 +5525,10 @@ function lastReal(dayId){
   return null;
 }
 const daysAgo=d=>Math.floor((Date.now()-t0(d))/864e5);
+/* a session's date is its gym day (5am to 5am), so it is counted from today's gym day:
+   between midnight and 5am "last time" no longer shows one day more. Weights keep daysAgo
+   (they carry the calendar date). */
+const sessAgo=d=>Math.round((t0(gymIso())-t0(d))/864e5);
 
 /* every session this week, across every day */
 function weekSessions(back){
@@ -5710,7 +5714,7 @@ function bhFig(side,w,S){
 /* one muscle, opened from the body */
 function bhPanel(k,S,tp0){
   const X=!!BH_X[k], W=X?{n:bhSets7(k),t:[0,0],c:"none"}:(mzState()[k]||{n:0,t:[0,0],c:"none"}), st=S[k], last=bhLast()[k];
-  const ago=last?daysAgo(last):null;
+  const ago=last?sessAgo(last):null;
   const lab=st.c==="tod"?(tp0?tr("In today's workout","في تمرين النهارده"):tr("In the next workout","في التمرين الجاي")):tr("Not today","مش النهارده");
   const seen={}, rows=[];
   (store.program||[]).forEach(p=>(p.ex||[]).forEach(e=>{
@@ -5984,7 +5988,7 @@ function dayCard(p){
   const last=lastReal(p.id), from=iso(weekStart());
   const thisWeek=!!last&&last.date>=from;
   const done=thisWeek&&sessFinished(last,p);
-  const ago=last?daysAgo(last.date):null;
+  const ago=last?sessAgo(last.date):null;
   let badge="", flag="";
   if(done) badge='<span class="badge ok">'+tr("DONE","تم")+'</span>';
   else if(thisWeek){
@@ -6323,7 +6327,7 @@ function homeView(){
     const wd0=gymNow().getDay();
     prog.forEach(p=>{ const w=+p.wd; if(p.wd===null||p.wd===undefined||p.wd===""||!(w>=0&&w<=6)) return;
       const n=(w-wd0+7)%7||7; if(!ahead||n<ahead){ ahead=n; worst=p; } });
-    if(!worst) prog.forEach(p=>{ const l=lastReal(p.id); const a=l?daysAgo(l.date):999;
+    if(!worst) prog.forEach(p=>{ const l=lastReal(p.id); const a=l?sessAgo(l.date):999;
       if(a>wa){ wa=a; worst=p; } });
     k=tr("Today · "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][gymNow().getDay()],"النهارده · "+WEEK_AR[gymNow().getDay()]);
     h2=tr("Rest day","يوم راحة"); rest=" rest";
@@ -12073,7 +12077,7 @@ const API={
     if(k!=="day") return API.go(k);
     /* today's day, or on a rest day the one that has waited longest, as Home shows it */
     let id=todayDayId();
-    if(!id){ let wa=-1; P.forEach(p=>{ const l=lastReal(p.id), a=l?daysAgo(l.date):999; if(a>wa){ wa=a; id=p.id; } }); }
+    if(!id){ let wa=-1; P.forEach(p=>{ const l=lastReal(p.id), a=l?sessAgo(l.date):999; if(a>wa){ wa=a; id=p.id; } }); }
     API.go(id||P[0].id);
   },
   settings(){
