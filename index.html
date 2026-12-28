@@ -2004,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-3";
+const APP_V="2026.12.29-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2449,7 +2449,15 @@ function myLvl(){
   if(a&&b) return (+est.at||0)>(+store.wiz.t||0)?b:a;
   return a||b||"i";
 }
-const tgt=k=>(TARGET_LV[myLvl()]||TARGET)[k];
+/* the muscles he picked to focus on in «Make me a program» (up to two; "bal" = none) */
+const TG_FOC={chest:["chest"],back:["back"],delts:["delts"],arms:["biceps","triceps"],legs:["quads","hams"],glutes:["glutes"],abs:["abs"]};
+function myFocus(){
+  const f=(store&&store.wiz&&store.wiz.a&&store.wiz.a.focus)||[], out=new Set();
+  (Array.isArray(f)?f:[]).forEach(x=>(TG_FOC[x]||[]).forEach(m=>out.add(m)));
+  return out;
+}
+/* a focus muscle asks a little more: 2 sets more at the bottom, 4 more at the top */
+const tgt=k=>{ const t=(TARGET_LV[myLvl()]||TARGET)[k]; return t&&myFocus().has(k)?[t[0]+2,t[1]+4]:t; };
 function klass(e){
   if(e.m==="delts") return e.h==="rear"?"pull":"push";
   return CLASS[e.m]||"other";

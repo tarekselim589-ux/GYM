@@ -607,6 +607,12 @@ module.exports = async (a, t) => {
       store.wiz.t=3000; const older=c()==="12-22";
       store.wiz={a:{}}; delete store.diet.est.lvl; const back=c()==="10-20";
       return none&&b&&ad&&newer&&older&&back; })()`));
+    t.ok("muscle targets: a focus muscle asks 2 more at the bottom and 4 more at the top, balanced changes nothing", await a.T(`(()=>{ mk();
+      store.wiz={a:{lvl:"i",focus:["arms","glutes"]},t:1000}; const m=mzState();
+      const up=m.biceps.t.join("-")==="10-20"&&m.triceps.t.join("-")==="10-20"&&m.glutes.t.join("-")==="8-18"&&m.chest.t.join("-")==="10-20";
+      store.wiz={a:{lvl:"b",focus:["legs"]},t:1000}; const b=mzState().quads.t.join("-")==="8-16"&&mzState().hams.t.join("-")==="6-14";
+      store.wiz={a:{lvl:"i",focus:["bal"]},t:1000}; const bal=mzState().glutes.t.join("-")==="6-14";
+      store.wiz={a:{}}; return up&&b&&bal; })()`));
     /* "last time": a session's gym day counted from today's gym day, at 2am as at 10am; weights keep the calendar */
     t.ok("last time: counted by the gym day, so 2am does not add a day", await a.T(`(()=>{ const real=Date.now; try{
       Date.now=()=>new Date(2026,11,29,2,0).getTime(); const night=sessAgo("2026-12-26")===2&&sessAgo("2026-12-28")===0;
