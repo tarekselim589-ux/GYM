@@ -143,7 +143,7 @@ module.exports = async (a, t) => {
   {
     const r = await a.T("(" + flow + ")('client')");
     t.ok("wizard screens: every question in order up to the program page", r.shown && r.onLast && r.planned === 3 &&
-      /sex>wdays>lvl>split>focus>int>inj>sum>prev/.test(r.seen), r);
+      /^who>wdays>lvl>split>focus>int>inj>sum>prev$/.test(r.seen), r);   /* his sex is known already: not asked again */
     t.ok("wizard start: nothing is asked, even with logged weights", !r.asked, r);
     t.ok("wizard: «Start this program» is the one start button, at the top of the page", r.add && r.top, r);
     t.ok("wizard start: the new program is in, on the days picked", r.days === 3 && r.wd === "0,2,4" && r.newIds && !r.wizOpen, r);
@@ -233,6 +233,42 @@ module.exports = async (a, t) => {
     await a.T('mk(); delete store.wiz; store.wzBy="c"; !wzNeed()'));
   t.ok("a new subscriber gets the wizard",
     await a.T('mk(); delete store.wiz; delete store.wzBy; wzNeed()'));
+  {
+    /* the questions he must answer: nothing asked twice, the step line, and a closed app
+       starts again at the same question (store.wzDraft), gone once the program is made */
+    const r = await a.T(`(async()=>{ const st0=window.setTimeout; window.setTimeout=(f,ms,...x)=>st0(f,Math.min(+ms||0,20),...x);
+      try{ const W=ms=>new Promise(r=>st0(r,ms)), idle=async()=>{ await W(30); for(let i=0;i<60&&WZS.busy;i++) await W(25); };
+      const keepL=LANG; LANG="ar";
+      const fresh=()=>{ mk(); delete store.wiz; delete store.wzBy; delete store.askLang; delete store.rsF; delete store.wzDraft;
+        store.sex="m"; store.dietSet=1; store.diet=Object.assign(store.diet||{},{est:{sex:"m",age:30,h:177,act:1.55,lvl:"i",at:Date.now()}}); SY.at=Date.now(); };
+      fresh(); const out={must:wzMust()};
+      document.querySelectorAll("#g4wiz").forEach(x=>x.remove()); WZS.a=null; API.wzOpen(1); await idle();
+      out.food=wzQs().indexOf("lvl")<0&&wzQs().indexOf("sex")<0&&WZS.a.lvl==="i";
+      out.line=/الخطوة 2 من 2/.test($("g4wzstep").textContent)&&/فاضل/.test($("g4wzstep").textContent);
+      API.wzPick("by","app"); await W(60); await idle();
+      [0,1,3,4].forEach(d=>API.wzPick("wd",d)); API.wzNext(); await idle();
+      out.at=wzQs()[WZS.i];
+      const d=store.wzDraft; out.kept=!!d&&d.i===WZS.i&&d.from===1&&d.kL===1&&d.a.wd.length===4;
+      /* the app closed and opened again */
+      API.wzClose(); WZS.a=null; WZS.food=0; API.wzOpen(0); await idle();
+      out.back=wzQs()[WZS.i]===out.at&&WZS.a.wd.length===4&&/كمّلنا من مكان ما وقفت/.test($("g4wzstep").textContent)&&wzQs().indexOf("lvl")<0;
+      API.wzBack(); await idle(); out.backKept=store.wzDraft.i===WZS.i;
+      /* made on another phone: the place goes */
+      API.wzClose(); store.wiz={a:jcp(WZS.a),at:gymIso(),t:Date.now()}; wzAsk(); out.gone=!("wzDraft" in store);
+      /* no step line and no draft when he opens it himself later */
+      API.wzOpen(0); await idle(); out.self=$("g4wzstep").textContent===""&&!("wzDraft" in store); API.wzClose();
+      /* the food questions show they are part 1 of 2 */
+      fresh(); const w=document.createElement("div"); w.id="g4diet"; document.body.appendChild(w); DS.i=1; dsDraw();
+      out.dsline=/الخطوة 1 من 2/.test($("g4dsstep").textContent); w.remove();
+      /* the coach still sees the experience page */
+      mk({acc:{mode:"view",uid:"s1",name:"Sam"}}); delete store.wiz; delete store.wzBy; store.diet=Object.assign(store.diet||{},{est:{sex:"m",age:30,lvl:"i"}});
+      WZS.a=null; API.wzOpen(0); await idle(); out.coach=wzQs().indexOf("lvl")>=0&&!("wzDraft" in store); API.wzClose();
+      LANG=keepL; return out; } finally { window.setTimeout=st0; } })()`);
+    t.ok("wizard after the food questions: experience and sex not asked again, step line shown", r.must && r.food && r.line && r.dsline, r);
+    t.ok("wizard: a closed app opens at the same question, with what he picked", r.at === "split" && r.kept && r.back && r.backKept, r);
+    t.ok("wizard: the place he reached goes once the program is made; none when he opens it himself", r.gone && r.self, r);
+    t.ok("wizard: the coach still sees the experience page", r.coach, r);
+  }
 
   /* ---------- 3. a ready program from the coach arrives ---------- */
   {

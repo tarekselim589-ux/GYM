@@ -533,6 +533,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4wiz .dsbk.off{visibility:hidden}
   #g4wiz .dsbar{flex:1;height:5px;border-radius:5px;background:#2f5a72;overflow:hidden}
   #g4wiz .dsbar i{display:block;height:100%;width:0;background:#4CDCD6;border-radius:5px;transition:width .3s}
+  .wzstep{text-align:center;font-size:13px;color:#5EEAD4;margin:2px 0 4px;line-height:1.6} .wzstep:empty{display:none}
   #g4wiz .dscnt{font-size:12px;color:#A9C1CD;min-width:44px;text-align:end}
   #g4wiz .dsst{position:relative;overflow:hidden;margin:0 -20px;padding:0 20px}
   #g4wiz .dsq{position:relative;background:#1D3B4C;padding-bottom:4px}
@@ -2003,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.26-7";
+const APP_V="2026.12.29-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4511,10 +4512,12 @@ function dsDraw(dir){
   if(!$("g4dsst")) el.innerHTML='<div class="dsin"><div class="dstop">'+
     '<button type="button" class="dsbk" id="g4dsbk" onclick="GYM4.dsBack()"></button>'+
     '<div class="dsbar"><i id="g4dsbar"></i></div><span class="dscnt" id="g4dscnt"></span></div>'+
-    '<div class="dsst" id="g4dsst"></div></div>';
+    '<div class="wzstep" id="g4dsstep"></div><div class="dsst" id="g4dsst"></div></div>';
   const k=Q[DS.i], tot=Q.length-1, bk=$("g4dsbk");
   bk.textContent=rtl?"\u2192":"\u2190"; bk.setAttribute("aria-label",dtr("Back","رجوع")); bk.classList.toggle("off",!DS.i);
   $("g4dsbar").style.width=Math.round(Math.min(DS.i,tot)/tot*100)+"%";
+  /* the program questions come after these: he sees there are two parts */
+  { const sp=$("g4dsstep"); if(sp) sp.textContent=wzNeed()&&k!=="res"?dtr("Step 1 of 2: your food","الخطوة 1 من 2: أكلك"):""; }
   $("g4dscnt").innerHTML=k==="res"?"":dtr(AN(DS.i+1)+" of "+AN(tot),AN(DS.i+1)+" من "+AN(tot));
   const st=$("g4dsst");
   st.querySelectorAll(".dsq.gone").forEach(x=>x.remove());
@@ -4833,7 +4836,7 @@ return {S:S,SPLITS:SPL,DAYS:DAYS,HS:HS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort
    program change: the one he is on is kept in the history, his logged weights
    stay, and he picks carry on or afresh. The answers are kept in store.wiz, so
    after 10 weeks the same answers can give him fresh exercises. */
-const WZS={i:0,a:null,from:0,P:null,sig:"",swp:{},rot:0,busy:false,age:"",alts:null,food:0,forced:0};
+const WZS={i:0,a:null,from:0,P:null,sig:"",swp:{},rot:0,busy:false,age:"",alts:null,food:0,forced:0,kS:false,kL:false,back:0};
 const wzOk=()=>(ACC.mode==="user"||wzCo())&&!Store.readonly&&!!store&&Array.isArray(store.program);
 /* the coach (or the owner) with a subscriber open, not a ready program: makes it for him */
 const wzCo=()=>ACC.mode==="view"&&!ACC.tpl;
@@ -4853,6 +4856,10 @@ const wzNeed=()=>wzOk()&&ACC.mode==="user"&&!wzByC()&&(!(store.wiz&&(store.wiz.a
 /* the name the coach sees in the questions */
 const wzWho=()=>ACC.name||dtr("the subscriber","المشترك");
 const wzY=(you,coach)=>wzCo()?coach:you;
+/* sex and experience already answered in the food questions: those pages are left out.
+   Decided once when the questions open (WZS.kS / WZS.kL), so no page comes or goes half-way. */
+const wzKnSex=()=>{ const x=store.sex||(((store.diet||{}).est||{}).sex); return x==="m"||x==="f"?x:""; };
+const wzKnLvl=()=>{ const l=(((store.diet||{}).est||{}).lvl); return l==="b"||l==="i"||l==="a"?l:""; };
 const wzEstAge=()=>{ const a=+(((store.diet||{}).est||{}).age); return a>=12&&a<=80?a:0; };
 const wzAge=()=>wzEstAge()||(+WZS.age>=12&&+WZS.age<=80?+WZS.age:0);
 const wzMinor=()=>wzAge()<18;
@@ -4865,6 +4872,8 @@ const wzGoal=()=>{ const g=(store.diet||{}).goal; return ["lose","hold","gain","
    program of his own starts (store.wiz). Settings can open it again any time. */
 const wzMust=()=>wzNeed()&&!store.askLang&&!dietNeeds();
 function wzAsk(){
+  /* the program is made (here, on another phone, or by the coach): the place he had reached goes */
+  if(store&&store.wzDraft&&ACC.mode==="user"&&!Store.readonly&&SY.at&&!wzNeed()){ delete store.wzDraft; save(); }
   /* opened because it had to be, and the account copy now says he did it on another phone */
   if(WZS.forced&&!wzMust()){ if($("g4wiz")) API.wzClose(); WZS.forced=0; return; }
   if(!wzMust()||$("g4wiz")||$("g4diet")||$("g4lang")||$("g4sure")||document.querySelector("#g4 .fsheet.pga")) return;
@@ -4894,8 +4903,8 @@ function wzQs(){
   const A=WZS.a, who=wzOwnOk()?["who"]:[];
   if(who.length&&A.by==="own") return ["who","wdays","osplit","own"];
   const hp=wzAge()>=50;
-  if(hp&&A.hp==="h") return who.concat(WZS.from===1?[]:["sex"],wzEstAge()?[]:["age"],["hp","wdays","inj","sum","prev"]);
-  return who.concat(WZS.from===1?[]:["sex"],wzEstAge()?[]:["age"],hp?["hp"]:[],["wdays","lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
+  if(hp&&A.hp==="h") return who.concat(WZS.from===1||WZS.kS?[]:["sex"],wzEstAge()?[]:["age"],["hp","wdays","inj","sum","prev"]);
+  return who.concat(WZS.from===1||WZS.kS?[]:["sex"],wzEstAge()?[]:["age"],hp?["hp"]:[],["wdays"],WZS.kL?[]:["lvl"],A.wd.length!==2?["split"]:[],["focus","int","inj","sum","prev"]);
 }
 /* his own program: the exercises of each weekday, {n,m,s,r,rest[,cardio]} */
 const wzOwnL=wd=>{ const D=WZS.own||(WZS.own={}); return D[wd]||(D[wd]=[]); };
@@ -5099,10 +5108,15 @@ function wzDraw(dir){
     '<button type="button" class="dsbk" id="g4wzbk" onclick="GYM4.wzBack()"></button>'+
     '<div class="dsbar"><i id="g4wzbar"></i></div><span class="dscnt" id="g4wzcnt"></span>'+
     (wzMust()?'':'<button type="button" class="wzx" onclick="GYM4.wzClose()" aria-label="'+dtr("Close","اقفل")+'">×</button>')+'</div>'+
-    '<div class="dsst" id="g4wzst"></div></div>';
+    '<div class="wzstep" id="g4wzstep"></div><div class="dsst" id="g4wzst"></div></div>';
   const k=Q[WZS.i], tot=Q.filter(x=>x!=="sum"&&x!=="prev"&&x!=="own").length||1, bk=$("g4wzbk");
   bk.textContent=rtl?"→":"←"; bk.setAttribute("aria-label",dtr("Back","رجوع")); bk.classList.toggle("off",!WZS.i);
   $("g4wzbar").style.width=Math.round(Math.min(WZS.i,tot)/tot*100)+"%";
+  /* the questions he must answer: the second part, and how many are left */
+  { const sp=$("g4wzstep"), left=tot-WZS.i;
+    if(sp) sp.innerHTML=!(wzMust()||WZS.from===1)?"":(WZS.back?'<b>'+dtr("Picked up where you stopped","كمّلنا من مكان ما وقفت")+'</b><br>':'')+
+      (left>0?dtr("Step 2 of 2: your program · "+left+" left","الخطوة 2 من 2: برنامج تمرينك · فاضل "+(left===1?"سؤال واحد":left===2?"سؤالين":AN(left)+" أسئلة"))
+        :dtr("Step 2 of 2: questions done","الخطوة 2 من 2: خلصت الأسئلة")); }
   $("g4wzcnt").innerHTML=WZS.i<tot?dtr(AN(WZS.i+1)+" of "+AN(tot),AN(WZS.i+1)+" من "+AN(tot)):"";
   const st=$("g4wzst");
   st.querySelectorAll(".dsq.gone").forEach(x=>x.remove());
@@ -5130,6 +5144,9 @@ function wzDraw(dir){
   if(inp&&dir) try{ inp.focus({preventScroll:true}); }catch(e){}
 }
 /* one tap answers and moves on, after a beat to see it light up */
+/* where he is in the questions he must answer, kept in his account (store.wzDraft)
+   until the program is made, so a closed app starts again at the same question */
+function wzKeep(){ if(!wzMust()||!WZS.a) return; store.wzDraft={a:jcp(WZS.a),i:WZS.i,from:WZS.from,kS:WZS.kS?1:0,kL:WZS.kL?1:0}; save(); }
 function wzAuto(){ WZS.busy=true; setTimeout(()=>{ WZS.busy=false; API.wzNext(); },220); }
 function wzShow(){
   if(!wzOk()||$("g4diet")||$("g4lang")) return false;
@@ -5216,7 +5233,7 @@ function giveIn(){
   progKeep(); progPut(P,String(g.n||"").trim().slice(0,80)||tr("Coach program","برنامج الكوتش"),null);
   const w=store.wiz&&store.wiz.a?{a:store.wiz.a,rot:+store.wiz.rot||0}:{};
   store.wiz=Object.assign(w,{at:gymIso(),t:+g.t||Date.now(),by:"c"});
-  delete store.rsW; delete store.give;
+  delete store.rsW; delete store.give; delete store.wzDraft;
   save();
 }
 
@@ -10047,6 +10064,16 @@ const API={
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
     if(wzEstAge()&&wzEstAge()<50) delete WZS.a.hp;
     WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0; WZS.own={};
+    /* answered in the food questions: on his phone those pages are left out (the coach still sees them) */
+    WZS.kS=ACC.mode==="user"&&!!wzKnSex()&&WZS.a.sex===wzKnSex();
+    WZS.kL=ACC.mode==="user"&&!!wzKnLvl()&&WZS.a.lvl===wzKnLvl();
+    WZS.back=0;
+    /* the app was closed half-way: back at the question he left, with what he had picked */
+    const dr=store.wzDraft;
+    if(wzMust()&&+from!==1&&dr&&dr.a&&typeof dr.a==="object"&&+dr.i>0){
+      WZS.a=jcp(dr.a); ["wd","focus","inj"].forEach(k=>{ if(!Array.isArray(WZS.a[k])) WZS.a[k]=[]; });
+      WZS.from=+dr.from===1?1:0; WZS.kS=!!dr.kS; WZS.kL=!!dr.kL; WZS.i=+dr.i; WZS.back=1;
+    }
     wzShow();
   },
   /* 10 weeks on: the same answers, the next exercises in each list */
@@ -10093,12 +10120,14 @@ const API={
     if(WZS.busy||!$("g4wiz")) return;
     const Q=wzQs(), k=Q[WZS.i], bad=wzBad(k);
     if(bad){ const m=$("g4wzmiss"); if(m&&bad!=="x") m.textContent=bad; return; }
-    if(WZS.i<Q.length-1){ WZS.i++; wzDraw(1); }
+    if(WZS.i<Q.length-1){ WZS.i++; WZS.back=0; wzDraw(1); wzKeep(); }
   },
-  wzBack(){ if(WZS.busy||!WZS.i) return; WZS.i--; wzDraw(-1); },
+  wzBack(){ if(WZS.busy||!WZS.i) return; WZS.i--; WZS.back=0; wzDraw(-1); wzKeep(); },
   wzAgain(){
     if(WZS.busy||!WZS.a) return;
     Object.assign(WZS.a,{wd:[],split:null,lvl:null,focus:[],int:null,inj:[]}); WZS.swp={};
+    /* its page is left out, so the answer from the food questions stays */
+    if(WZS.kL) WZS.a.lvl=wzKnLvl();
     WZS.i=wzQs().indexOf("wdays"); wzDraw(-1);
   },
   wzClose(){ const el=$("g4wiz"); if(el) el.remove(); WZS.busy=false; },
@@ -10184,7 +10213,7 @@ const API={
       return {wd:wd,label:wzOwnLab(L,i,wd),ex:L.map(e=>({n:e.n,m:e.m,s:e.s,r:e.r,rest:e.rest,why:"",cardio:e.cardio}))}; })};
     const P=wzProg(PR), n=dtr("My program","برنامجي");
     progKeep(); progPut(P,n,{});
-    store.wiz={own:1,at:gymIso(),t:Date.now()}; delete store.rsW;
+    store.wiz={own:1,at:gymIso(),t:Date.now()}; delete store.rsW; delete store.wzDraft;
     if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
     save(); API.wzClose(); closeAll(); home=true; render();
     note(tr("You are on: ","انت دلوقتي على: ")+n);
@@ -10220,7 +10249,7 @@ const API={
       /* fresh exercises on the same answers: one made lighter (or longer) stays so */
       const hl=again&&hlV()?jcp(hlNow()):null;
       progKeep(); progPut(P,n,fr);
-      store.wiz={a:a,at:gymIso(),rot:rot,t:Date.now()}; delete store.rsW;
+      store.wiz={a:a,at:gymIso(),rot:rot,t:Date.now()}; delete store.rsW; delete store.wzDraft;
       if(hl&&hlOn()){ hlDo(store.program,+hl.v); store.hl=Object.assign(hl,{p:store.progFrom,ask:gymIso(),t:Date.now()}); }
       /* made by the coach: his phone says so, and he is not asked to make his own */
       if(wzCo()) store.wiz.by="c";

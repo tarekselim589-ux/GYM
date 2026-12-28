@@ -611,7 +611,7 @@ module.exports = async (a, t) => {
       out.lit=pth("f","forearms").length===6&&pth("f","forearms").every(x=>x.classList.contains("tod"))&&pth("f","adductors").length===6&&pth("f","adductors")[0].classList.contains("tod");
       out.back=pth("k","forearms").length===8&&pth("k","abductors").length===2&&pth("k","glutes").length===2&&pth("k","adductors").length===2&&pth("k","abductors")[0].classList.contains("tod");
       bhMoved=0; API.bhPick("forearms"); let pn=(document.querySelector(".bhpan")||{}).textContent||"";
-      out.fore=/الساعد/.test(pn)&&/ساعد دمبل/.test(pn)&&/2 ست الأسبوع ده/.test(pn)&&!/المطلوب/.test(pn)&&/يومين/.test(pn)&&!!document.querySelector('#g4main path.bhm[stroke="#FFFFFF"]');
+      out.fore=/الساعد/.test(pn)&&/ساعد دمبل/.test(pn)&&/2 ست الأسبوع ده/.test(pn)&&!/المطلوب/.test(pn)&&/آخر مرة من/.test(pn)&&!!document.querySelector('#g4main path.bhm[stroke="#FFFFFF"]');
       bhMoved=0; API.bhPick("adductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";
       out.add=/الضامة/.test(pn)&&/ضم/.test(pn)&&!/فتح/.test(pn)&&/لسه متمرّنتش/.test(pn);
       bhMoved=0; API.bhPick("abductors"); pn=(document.querySelector(".bhpan")||{}).textContent||"";
