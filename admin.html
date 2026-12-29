@@ -149,6 +149,16 @@
       <input id="search" type="search" placeholder="Search by name or email" autocomplete="off" style="flex:2 1 200px">
       <select id="filter" style="flex:1 1 140px"><option value="all">Everyone</option><option value="me">My subscribers</option></select>
     </div>
+    <!-- a notification to everyone who turned them on (push.js); hidden until the service is set up -->
+    <div class="card" id="ntfBox" hidden>
+      <button class="ghost" id="ntfTog" aria-expanded="false" style="width:100%">🔔 Notify everyone</button>
+      <div id="ntfForm" hidden>
+        <p class="msg">For a new version or news. It goes to every phone that turned notifications on.</p>
+        <label>Message<textarea id="ntfText" maxlength="160"></textarea></label>
+        <div style="margin-top:10px"><button class="go" id="ntfSend" style="width:100%">Send notification</button></div>
+        <p class="msg" id="ntfMsg"></p>
+      </div>
+    </div>
     <div id="flwTop" hidden></div>
     <div id="list"><p class="empty">Loading…</p></div>
     <div id="coaches"></div>
@@ -163,6 +173,7 @@
 </div>
 
 <script src="follow.js?v=5"></script>
+<script src="push.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -612,6 +623,7 @@ async function deleteUser(u){
   for(const h of await list(U+"/hold")) await deleteDoc(D(U+"/hold/"+h.id));
   await deleteDoc(D(U+"/meta/seen"));
   await deleteDoc(D("devlock/"+u.uid));
+  noRing(u.uid);
   /* notes go; the record that holds the payment log stays, marked deleted */
   await setDoc(D("admin/"+u.uid),{deleted:true,name:u.p.name||"",email:u.p.email||"",deletedAt:Date.now()});
   await deleteDoc(D(U));
@@ -643,6 +655,7 @@ async function resetDevice(u,b){
     for(const x of snaps) await deleteDoc(D(B+"/snap/"+x.id));
     if(cur) await deleteDoc(D(B));
     await deleteDoc(D("devlock/"+u.uid));
+    noRing(u.uid);
     await setDoc(D("users/"+u.uid),{resets:increment(1)},{merge:true});
     b.textContent="Done ✓";
     await load();
@@ -651,6 +664,22 @@ async function resetDevice(u,b){
     setTimeout(()=>{ b.textContent="Reset device"; },4000);
   }
 }
+
+/* ---------- notifications (push.js) ---------- */
+if(window.VP) VP.tok=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error("signed out"));
+/* deleted, or moved to another phone: the old phone stops getting their notifications */
+function noRing(uid){ if(window.VP&&VP.ready()) VP.call("/drop",{uid:uid}).catch(()=>{}); }
+$("ntfBox").hidden=!(window.VP&&VP.ready());
+$("ntfTog").onclick=()=>{ const f=$("ntfForm"); f.hidden=!f.hidden; $("ntfTog").setAttribute("aria-expanded",String(!f.hidden)); };
+$("ntfSend").onclick=async()=>{
+  const b=$("ntfSend"), m=$("ntfMsg"), t=$("ntfText").value.trim(), say=(x,c)=>{ m.className="msg "+c; m.textContent=x; };
+  if(!t) return say("Write the message first.","err");
+  if(!armed(b,"Send to everyone? Tap again")) return;
+  b.disabled=true;
+  try{ const r=await VP.call("/all",{text:t}); $("ntfText").value=""; say(+r.n?"Sending ✓ Phones: "+r.n:"No phone has notifications on yet.",+r.n?"ok":"err"); }
+  catch(e){ say("Could not send. Check your internet.","err"); }
+  b.disabled=false; b.textContent="Send notification"; b.removeAttribute("data-arm");
+};
 
 /* ---------- add user ---------- */
 /* The starter log, made from yours: your program, or four empty days (Day 1 to
@@ -777,6 +806,10 @@ $("addForm").addEventListener("submit",async e=>{
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
   /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
+  var AR3={"🔔 Notify everyone":"🔔 إشعار للكل","For a new version or news. It goes to every phone that turned notifications on.":"لتحديث جديد أو خبر. بيوصل لكل موبايل مشغّل الإشعارات.",
+    "Message":"الرسالة","Send notification":"ابعت الإشعار","Write the message first.":"اكتب الرسالة الأول.","Send to everyone? Tap again":"تبعت للكل؟ دوس تاني",
+    "No phone has notifications on yet.":"لسه مفيش موبايل مشغّل الإشعارات.","Could not send. Check your internet.":"معرفش يبعت. شوف النت."};
+  for(var k3 in AR3) if(AR[k3]===undefined) AR[k3]=AR3[k3];
   var AR2={"Remove from this page":"شيله من الصفحة","Old subscriptions":"اشتراكات قديمة","+1 month":"شهر زيادة","+3 months":"3 شهور زيادة","+6 months":"6 شهور زيادة","Account":"الحساب","On":"شغال","Type":"اكتب","to confirm":"عشان تأكد",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل.",
   "A backup file downloads first. Their log, restore points and your notes are removed. The payment log is kept. Their subscribers move to you, and their ready programs are removed.":"ملف نسخة احتياطية بينزل الأول، وبعدين سجلهم ونقط الاسترجاع وملاحظاتك بيتمسحوا. سجل المدفوعات بيفضل. مشتركينه هيتنقلوا ليك، وبرامجه الجاهزة هتتمسح."};
@@ -786,6 +819,7 @@ $("addForm").addEventListener("submit",async e=>{
     [/^· Last opened: (.+)$/,"· آخر فتح: $1"],[/^Last opened: (.+)$/,"آخر فتح: $1"],[/^Copy of: (.+)$/,"نسخة من: $1"],[/^Program of: (.+)$/,"برنامج: $1"],[/^Day (\d+)$/,"يوم $1"],
     [/^Delete (.+)$/,"امسح $1"],[/^Give "(.+)"$/,"اديه “$1”"],[/^Coach added ✓ Send them the coach page link: (.*)$/,"الكوتش اتضاف ✓ ابعتله لينك صفحة الكوتش: $1"],
     [/^Deleted ✓ (.*)$/,"اتمسح ✓ $1"]];
+  RX.push([/^Sending ✓ Phones: (\d+)$/,"بيتبعت ✓ عدد الموبايلات: $1"]);
   RX.push([/^(\d+) days? · (\d+) exercises? · saved (.+)$/,function(a,d,e,s){ return d+" "+(d==="1"?"يوم":"أيام")+" · "+e+" تمرين · اتحفظ "+s.replace(DT,function(z,x,m,y){ return x+" "+AR[m]+" "+y; }); }]);
   var DT=/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/g, LINE=/Last day: |Last opened: |Free account|in the app ·|device resets: |phone linked|^\d+ subscribers? ·/i;
   /* a card line is several parts with · between them: each part on its own */

@@ -29,6 +29,28 @@ self.addEventListener("activate", e => {
 // الدخول وفايرستور لازم يروحوا للنت على طول — مالهمش كاش
 const LIVE = /identitytoolkit|securetoken|firestore\.googleapis|firebaseinstallations|google-analytics|googleapis\.com\/(?!css)/;
 
+/* الإشعارات: بتيجي من خدمة Cloudflare (الكود في Apps/VENTOR-PUSH).
+   لازم كل إشعار يظهر، وإلا الموبايل بيقفلها لوحده. */
+self.addEventListener("push", e => {
+  let n = {}; try { n = e.data.json() || {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(String(n.t || "Ventor"), {
+    body: String(n.b || ""), icon: "icon-192.png?v=2", tag: String(n.g || "ventor"), renotify: true, dir: "auto",
+    data: { o: n.o === "bell" ? "bell" : "home" }
+  }));
+});
+// دوسة على الإشعار: ترجع للتطبيق المفتوح، أو تفتحه. صفحات الأدمن والكوتش وحساب مشترك مفتوح مابتتلمسش
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const o = (e.notification.data && e.notification.data.o) || "home";
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const app = all.find(c => { const u = new URL(c.url);
+      return u.href.startsWith(self.registration.scope) && /\/(index\.html)?$/.test(u.pathname) && !u.searchParams.has("as") && !u.searchParams.has("tpl"); });
+    if (app) { try { await app.focus(); app.postMessage({ ntf: o }); return; } catch (x) {} }
+    await self.clients.openWindow("./?ntf=" + o);
+  })());
+});
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;

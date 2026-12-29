@@ -645,6 +645,56 @@ module.exports = async (a, t) => {
     t.ok("muscle page: still the eleven muscles", r.mu, r); }
   }
 
+  /* ---------- notifications on the phone (push.js), with a pretend service ---------- */
+  { const r = await a.T(`(async()=>{ const out={}, W=ms=>new Promise(r=>setTimeout(r,ms)), V=window.VP, keep=Object.assign({},V), C=[];
+      const fb=window.FB, st=started, hold=Store.hold; const H=()=>document.querySelector("#g4main").textContent, card=()=>!!document.querySelector(".pnc");
+      const srow=()=>{ closeAll(); API.settings(); const x=[...document.querySelectorAll(".sgr")].find(b=>/إشعارات الموبايل/.test(b.textContent)); const v=x?x.textContent:""; closeAll(); return v; };
+      try{
+        localStorage.removeItem("vpush"); localStorage.removeItem("vpush.no");
+        window.FB={user:{uid:"t"},OWNER:"own",token:async()=>"tk"}; started=true; Store.hold=false;
+        V.URL=""; mk(); API.home(); out.off=!V.ready()&&!card()&&!srow();            /* not set up: nothing shows */
+        V.URL="https://x"; V.KEY="k"; V.can=()=>true; V.denied=()=>false; let on=false, info=null; V.on=u=>on&&u==="t"; V.uid=()=>on?"t":null;
+        V.OPEN=false; API.home(); out.mine=!card()&&!srow();               /* a subscriber, before it opens */
+        ACC.mode="owner"; API.home(); out.owner=card()&&/مقفولة/.test(srow());
+        ACC.mode="user"; V.TRY=["t"]; API.home(); out.tri=card(); V.TRY=[];
+        V.OPEN=true; API.home(); out.open=card();
+        Store.readonly=true; API.home(); out.ro=!card(); Store.readonly=false;
+        store.weights=[{d:"2026-12-20",v:80}]; store.wrep=[{d:"2026-12-26",seen:1},{d:"2027-01-02"}]; ACC.free=false; ACC.until=777;
+        V.turnOn=async(u,i)=>{ info=i; on=true; return "on"; }; await API.pnOn();
+        out.info=info.wd==="2026-12-23"&&info.rs==="2026-12-26"&&info.until===777&&info.lang==="ar"&&Object.keys(info).sort().join()==="lang,rs,tz,until,wd";
+        out.turned=!card()&&/شغالة/.test(srow());
+        store.wOff=1; out.noWeigh=pnInfo().wd===""; delete store.wOff; store.weights=[]; out.never=pnInfo().wd==="0";
+        V.sync=async(u,i)=>{ C.push(["sync",u,i.wd]); }; clearTimeout(pnT); pnSync(); out.sync=C.length===1&&C[0][1]==="t"; C.length=0;
+        let off=0; V.turnOff=async()=>{ off++; on=false; }; await API.pnOff(); out.offd=off===1&&!on&&!card()&&/مقفولة/.test(srow());
+        localStorage.removeItem("vpush.no"); API.home(); const c1=card(); API.pnNo(); out.no=c1&&!card();
+        /* signing out stops the phone first */
+        let order=[]; on=true; const ob=window.FB.signOut; window.FB.signOut=()=>order.push("out"); V.turnOff=async()=>{ order.push("off"); on=false; };
+        const b=document.createElement("button"); b.setAttribute("data-arm","1"); API.signOut(b); await W(30); out.signout=order.join()==="off,out"; outHand=false;
+        /* a tap on a notification */
+        pnGo("bell"); out.bell=!!document.querySelector(".ntl"); closeAll();
+        /* the coach's save: only what this save changed */
+        V.call=async(p,x)=>{ C.push([p,x.uid,x.text]); return {n:1}; };
+        ACC={mode:"view",uid:"S9",name:"Sam"}; pnHas=null; API.home(); await W(30); out.stat=C.length===1&&C[0][0]==="/stat"&&/(إشعاراته شغالة|Notifications are on)/.test(H()); C.length=0;
+        const J=f=>{ const o=JSON.parse(JSON.stringify(store)); if(f) f(o); return JSON.stringify(o); }, was=J();
+        const ask=(a,b)=>{ C.length=0; pnAfter(a,b); return C.map(x=>x[0]+(x[2]||"")).join(); };
+        out.same=ask(was,J(o=>{ o.ts=9; o.diet.k=2100; }))==="";
+        out.msg=ask(was,J(o=>{ o.cnote={n:"شد حيلك",at:5,seen:0}; }))==="/msgشد حيلك";
+        out.msgOnce=ask(J(o=>{ o.cnote={n:"x",at:5,seen:0}; }),J(o=>{ o.cnote={n:"x",at:5,seen:0}; o.ts=9; }))===""&&ask(J(o=>{ o.cnote={n:"x",at:5,seen:0}; }),J())==="";
+        out.prog=ask(was,J(o=>{ o.program[0].ex[0].s=(+o.program[0].ex[0].s||3)+1; }))==="/prog";
+        out.give=ask(J(o=>{ o.give={n:"p"}; }),J(o=>{ o.program=[]; }))==="";
+        ACC={mode:"user",uid:"t"}; out.self=ask(was,J(o=>{ o.program=[]; o.cnote={n:"x",at:7}; }))==="";
+        ACC={mode:"view",uid:"C",tpl:true}; out.tpl=ask(was,J(o=>{ o.program=[]; }))==="";
+      } finally { Object.assign(V,keep); if(fb===undefined) delete window.FB; else window.FB=fb; started=st; Store.hold=hold; pnHas=null; clearTimeout(pnT);
+        localStorage.removeItem("vpush"); localStorage.removeItem("vpush.no"); mk(); }
+      return out; })()`);
+    t.ok("phone notifications: hidden until set up, then the owner only, then everyone", r.off && r.mine && r.owner && r.tri && r.open && r.ro, r);
+    t.ok("phone notifications: turned on and off from Home and Settings, «not now» stays", r.turned && r.offd && r.no, r);
+    t.ok("phone notifications: the service gets dates only, never a weight", r.info && r.noWeigh && r.never && r.sync, r);
+    t.ok("phone notifications: signing out stops them first", r.signout, r);
+    t.ok("phone notifications: a tap opens the bell", r.bell, r);
+    t.ok("phone notifications: the coach's note and program edit are sent once, nothing else is", r.stat && r.same && r.msg && r.msgOnce && r.prog && r.give, r);
+    t.ok("phone notifications: a client's own changes and ready programs send nothing", r.self && r.tpl, r); }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };

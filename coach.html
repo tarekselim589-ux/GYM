@@ -117,6 +117,7 @@
 </div>
 
 <script src="follow.js?v=5"></script>
+<script src="push.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -124,6 +125,8 @@ import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, quer
 
 const app=initializeApp({apiKey:"AIzaSyCLxD-fduSa6kgqnk8pJj8HwtzY3AYfhIg",authDomain:"tarek-74842.firebaseapp.com",projectId:"tarek-74842",storageBucket:"tarek-74842.firebasestorage.app",messagingSenderId:"179196785540",appId:"1:179196785540:web:d4604f645dbbcc6e5f23d1"});
 const auth=getAuth(app);
+/* notifications (push.js) */
+if(window.VP) VP.tok=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error("signed out"));
 const db=getFirestore(app);
 const GRACE=3*864e5, DAY=864e5;
 const $=id=>document.getElementById(id);
@@ -343,6 +346,7 @@ async function applyTpl(uid,t){
   o.give={n:String(t.data.name||""),days:freshDays(days),t:Date.now()};
   o.ts=Date.now();
   await setDoc(D(w.path),{s:JSON.stringify(o),ts:o.ts});
+  if(window.VP&&VP.ready()) VP.call("/prog",{uid:uid}).catch(()=>{});
 }
 </script>
 <script>

@@ -57,7 +57,7 @@ const seed = now => {
 module.exports = async (t, root) => {
   /* GYM_COACH_SRC: run on another copy of coach.html (to check that a planted bug is caught) */
   const src = process.env.GYM_COACH_SRC ? path.resolve(process.env.GYM_COACH_SRC) : path.join(root, "coach.html");
-  const a = await openBrowser(src, { build: coachCopy, files: [path.join(root, "follow.js")] });
+  const a = await openBrowser(src, { build: coachCopy, files: [path.join(root, "follow.js"), path.join(root, "push.js")] });
   try {
     /* the page loads once; each sign-in after that is the page's own sign-in change */
     let loaded = false;
@@ -113,6 +113,7 @@ module.exports = async (t, root) => {
       box.querySelector("[data-give]").click(); await W(50);
       box.querySelectorAll('.panel input[type="checkbox"]').forEach(c=>{ if(c.value==="S2"||c.value==="S3") c.checked=true; });
       const before2=JSON.parse(FAKE.docs["users/S2/v/K2"].s), before3=JSON.parse(FAKE.docs["users/S3/hold/state"].s);
+      window.CALLS=[]; VP.URL="x"; VP.KEY="k"; VP.call=async(p,b)=>{ CALLS.push([p,b.uid]); return {}; };
       box.querySelector("[data-apply]").click(); await W(300);
       const s2=JSON.parse(FAKE.docs["users/S2/v/K2"].s), s3=JSON.parse(FAKE.docs["users/S3/hold/state"].s);
       return {msg:box.querySelector(".panel p.msg:last-child").textContent,
@@ -121,6 +122,7 @@ module.exports = async (t, root) => {
         untouched:JSON.stringify(s2.days)===JSON.stringify(before2.days)&&JSON.stringify(s2.program)===JSON.stringify(before2.program)&&JSON.stringify(s3.days)===JSON.stringify(before3.days),
         nothingElse:!FAKE.writes.some(w=>/^users\\/(S1|S4|S5|S6|X1)/.test(w))}; })()`);
     t.ok("giving a program: it reaches the linked phone and the one not linked yet", /Given to 2/.test(G.msg) && G.linked && G.waiting, G);
+    t.ok("giving a program: both are told on their phones, nobody else", await a.ev('CALLS.map(c=>c.join(":")).sort().join()') === "/prog:S2,/prog:S3", await a.ev("CALLS"));
     t.ok("giving a program: each gets new ids", G.fresh, G);
     t.ok("giving a program: their program and logged numbers are not touched (the app takes it in later)", G.untouched, G);
     t.ok("giving a program: nobody else is written to", G.nothingElse, G);

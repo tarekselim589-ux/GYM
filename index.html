@@ -76,6 +76,8 @@ window.FB={
   put:(p,v)=>setDoc(doc(fs,p),v),
   del:(p)=>deleteDoc(doc(fs,p)),
   now:()=>serverTimestamp(),
+  /* who is signed in, for the notification service (push.js) */
+  token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error("signed out")),
   async changePass(oldp,newp){
     const u=auth.currentUser;
     await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,oldp));
@@ -221,6 +223,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .hdr .gear[data-on="1"]{background:var(--aqua);border-color:var(--aqua);color:#0A3B39;font-weight:650}
   #g4 .hdr .bell{position:relative;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;color:var(--chalk)}
   #g4 .hdr .bell[hidden]{display:none}
+  #g4 .askc .pns{display:block;margin:7px 0 0;line-height:1.6}
   #g4 .hdr .bell b{position:absolute;top:-7px;left:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#FF4D5E;color:#fff;font-size:11px;font-weight:800;line-height:15px;text-align:center;border:2px solid var(--deep)}
 
   #g4 main{padding:8px 16px 40px}
@@ -2004,7 +2007,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-6";
+const APP_V="2026.12.30-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -3338,6 +3341,7 @@ function save(){
   const en=store.eatNow;
   if(en&&Array.isArray(en.rows)&&en.rows.length&&!en.start) en.start=Date.now();
   store.ts=Date.now();
+  pnSoon();
   Store.write(JSON.stringify(store)).then(ok=>{
     if(!ok) return;
     const el=$("g4saved"); if(!el) return;
@@ -6111,9 +6115,9 @@ function noteCard(){
     if(cnEdit||(!txt)) return '<div class="askc cn"><b>'+tr("A note to ","رسالة لـ ")+who+'</b>'+
       (cnEdit?'<textarea id="g4cn" maxlength="1000" placeholder="'+tr("He sees it on his home screen","هيشوفها في الشاشة الرئيسية عنده")+'">'+esc(txt)+'</textarea>'+
         '<div class="row"><button class="yes" onclick="GYM4.cnSave()">'+tr("Send","ابعت")+'</button><button onclick="GYM4.cnOpen(0)">'+tr("Cancel","إلغاء")+'</button></div>'
-       :'<div class="row"><button onclick="GYM4.cnOpen(1)">✎ '+tr("Write a note","اكتب رسالة")+'</button></div>')+'</div>';
+       :pnState()+'<div class="row"><button onclick="GYM4.cnOpen(1)">✎ '+tr("Write a note","اكتب رسالة")+'</button></div>')+'</div>';
     return '<div class="askc cn"><b>'+tr("Your note to ","رسالتك لـ ")+who+'</b><p class="cnt">'+esc(txt)+'</p>'+
-      '<small>'+(c.at?fmt(iso(new Date(+c.at)))+' · ':'')+(c.seen?tr("Read ","قراها ")+fmt(iso(new Date(+c.seen)))+' ✓':tr("Not read yet","لسه مقراهاش"))+'</small>'+
+      '<small>'+(c.at?fmt(iso(new Date(+c.at)))+' · ':'')+(c.seen?tr("Read ","قراها ")+fmt(iso(new Date(+c.seen)))+' ✓':tr("Not read yet","لسه مقراهاش"))+'</small>'+pnState()+
       '<div class="row"><button onclick="GYM4.cnOpen(1)">'+tr("Change it","غيّرها")+'</button><button onclick="GYM4.cnClear()">'+tr("Remove it","شيلها")+'</button></div></div>';
   }
   if(ACC.mode!=="user"||!txt||(c.seen&&Date.now()-(+c.seen)>7*864e5)) return "";
@@ -6262,6 +6266,71 @@ function ntfCount(){
   return rpList().filter(r=>!r.seen).length+(w&&store.wseen!==w?1:0);
 }
 const BELL='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+/* ---------- notifications on the phone (push.js, sent by the Worker in Apps/VENTOR-PUSH) ----------
+   Off until he turns them on himself; the switch lives on this phone only, nothing in the log.
+   The service is told: language, clock, the day the next weigh-in falls due, the last report
+   opened, the subscription's end. Never a weight or an exercise. */
+const pnVP=()=>window.VP&&window.VP.ready()?window.VP:null;
+const pnUid=()=>{ const u=window.FB&&window.FB.user; return u&&u.uid||null; };
+/* may this account have them: the owner now, every subscriber once VP.OPEN */
+function pnMay(){
+  const V=pnVP(); if(!V||Store.readonly||ACC.tpl||!rpMine()||!pnUid()) return false;
+  return V.OPEN||ACC.mode==="owner"||V.TRY.indexOf(pnUid())>=0;
+}
+function pnInfo(){
+  const L=(store.weights||[]).filter(w=>w&&typeof w.d==="string"&&+w.v>0).map(w=>w.d).sort().pop();
+  let tz=""; try{ tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""; }catch(e){}
+  return {lang:LANG==="ar"?"ar":"en", tz:tz, wd:store.wOff?"":L?isoPlus(L,3):"0",
+    rs:rpList().filter(r=>r.seen).map(r=>r.d).sort().pop()||"", until:ACC.mode==="user"&&!ACC.free?(+ACC.until||0):0};
+}
+/* on this phone: keep the service up to date. After a save, and when the app opens */
+let pnT=null;
+function pnSoon(ms){ if(!pnVP()||!window.VP.uid()) return; clearTimeout(pnT); pnT=setTimeout(pnSync,ms||4000); }
+function pnSync(){
+  if(!started||!store||Store.hold||!rpMine()||ACC.tpl||Store.readonly||!pnUid()||!pnVP()) return;
+  window.VP.sync(pnUid(),pnInfo()).catch(function(){});
+}
+/* one card on Home, until he answers it */
+function pnCard(){
+  if(!pnMay()||!window.VP.can()||window.VP.denied()||window.VP.on(pnUid())) return "";
+  try{ if(localStorage.getItem("vpush.no")) return ""; }catch(e){ return ""; }
+  return '<div class="askc cn pnc"><b>🔔 '+tr("Turn on notifications?","تشغّل الإشعارات؟")+'</b><p class="cnt">'+
+    tr("Your coach's messages, changes to your program, the weekly report and the weigh-in reminder reach your phone even when the app is closed.",
+      "رسايل الكوتش، وأي تعديل في برنامجك، وتقرير الأسبوع، وتذكير الوزن يوصلوك على الموبايل حتى والتطبيق مقفول.")+'</p>'+
+    '<div class="row"><button class="yes" onclick="GYM4.pnOn()">'+tr("Turn on","شغّل")+'</button><button onclick="GYM4.pnNo()">'+tr("Not now","مش دلوقتي")+'</button></div></div>';
+}
+/* the coach with a client open: will a message ring there */
+let pnHas=null;
+function pnState(){
+  const V=pnVP(); if(!V||ACC.mode!=="view"||ACC.tpl) return "";
+  if(pnHas===null){ pnHas=-1; V.call("/stat",{uid:ACC.uid}).then(function(r){ pnHas=+r.n||0; if(home&&!syHands()) render(); }).catch(function(){}); }
+  if(pnHas<0||(!pnHas&&!V.OPEN)) return "";
+  return '<small class="pns">'+(pnHas?"🔔 "+tr("Notifications are on: your note rings on their phone","إشعاراته شغالة: رسالتك هتوصله على الموبايل")
+    :"🔕 "+tr("Notifications are off: they see your note when they open the app","مش مشغّل الإشعارات: هيشوف رسالتك لما يفتح التطبيق"))+'</small>';
+}
+/* after the coach's save reached the account: what this very save changed, against the
+   account's copy before it (so what the client changed himself is never announced) */
+function pnAfter(was,raw){
+  const V=pnVP(); if(!V||ACC.mode!=="view"||ACC.tpl||!ACC.uid) return;
+  let a={}, b; try{ a=was?JSON.parse(was):{}; b=JSON.parse(raw); }catch(e){ return; }
+  const n=jObj(b.cnote)?b.cnote:null, o=jObj(a.cnote)?a.cnote:{};
+  if(n&&!n.seen&&String(n.n||"").trim()&&+n.at!==+o.at)
+    V.call("/msg",{uid:ACC.uid,text:String(n.n)}).then(function(r){ if(+r.n>0) note(tr("It rang on their phone too","ووصلتله إشعار على الموبايل")); }).catch(function(){});
+  /* a ready program going in was announced when it was given (coach.html) */
+  if(!Array.isArray(a.program)||(a.give&&!b.give)) return;
+  try{ if(!jEq(normOf(a).program,normOf(b).program)) V.call("/prog",{uid:ACC.uid}).catch(function(){}); }catch(e){}
+}
+/* opened from a notification: the report and the weigh-in are in the bell, the rest on Home */
+function pnGo(w){
+  if(!started||!store||!store.program||ACC.mode==="view") return;
+  API.home(); if(w==="bell") API.ntfOpen();
+}
+function pnCold(){
+  const w=new URLSearchParams(location.search).get("ntf"); if(!w) return;
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  setTimeout(function(){ pnGo(w); },300);
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",function(e){ if(e.data&&e.data.ntf) pnGo(e.data.ntf); });
 function ntfPaint(){
   const b=$("g4bell"); if(!b) return;
   const on=!!store&&!!store.program&&!ACC.tpl&&(rpMine()||wzCo());
@@ -6511,7 +6580,7 @@ function homeView(){
       (d===null?'':'<p class="wkvs">'+(WS.full?tr("against last week","مقارنة بالأسبوع اللي فات"):tr("against the same days last week","مقارنة بنفس الأيام من الأسبوع اللي فات"))+'</p>');
   }
 
-  return '<div class="hw">'+noteCard()+wzCoCard()+openDayCard()+hlCoach()+(hlCard()||hlReady()||hpCard()||gdCard())+(NL()?heroX:hero)+dlCard()+wzCard()+
+  return '<div class="hw">'+noteCard()+pnCard()+wzCoCard()+openDayCard()+hlCoach()+(hlCard()||hlReady()||hpCard()||gdCard())+(NL()?heroX:hero)+dlCard()+wzCard()+
     '<h3 class="hh hhd">'+tr("Training","التمرين")+(Store.readonly?'':'<button type="button" class="hhb" onclick="GYM4.daysOpen()">'+tr("✎ Days","✎ الأيام")+'</button>')+'</h3>'+
     '<div class="hgrid">'+prog.map(dayCard).join("")+'</div>'+
     '<button class="addex" onclick="GYM4.dayNew()">'+tr("+ Add a training day","+ ضيف يوم تمرين")+'</button>'+dayArchView()+
@@ -9210,6 +9279,7 @@ function guideOpen(){
       tr("«Open» on the coach page opens the subscriber's app. Avoid editing while they are using it.","«افتح» في صفحة الكوتش بيفتح تطبيق المشترك. متعدّلش وهو فاتحه."),
       tr("«✎ Write a note» on Home sends them a message, and you see when they read it.","«✎ اكتب رسالة» في الرئيسية بتبعتله رسالة، وبتعرف لما يقراها."),
       tr("Settings → «Make a program for …»: answer the questions, then «Send to …».","الإعدادات ← «اعمل برنامج لـ …»: جاوب الأسئلة وبعدين «ابعته لـ …»."),
+      ...(pnVP()&&pnVP().OPEN?[tr("If they turned notifications on, your note and your program edits ring on their phone.","لو مشغّل الإشعارات، رسالتك وتعديلاتك في برنامجه بتوصله على الموبايل.")]:[]),
       tr("«Who makes the program»: they do, or the coach. When it is the coach, they wait for yours.","«مين بيعمل البرنامج»: هو بنفسه، أو الكوتش. لو الكوتش، هو بيستنى برنامجك."),
       tr("Ready programs on the coach page: make one once, then «Give to subscribers». Their old program is kept in Program history.","البرامج الجاهزة في صفحة الكوتش: اعمل البرنامج مرة، وبعدين «اديه للمشتركين». برنامجهم القديم بيتحفظ في سجل البرامج.")
     ],""):"")+
@@ -11852,6 +11922,28 @@ const API={
     save(); closeAll(); render(); API.settings();
     note(wzByC()?tr("Their program: you make it","برنامجه: انت اللي بتعمله"):tr("Their program: they make it","برنامجه: هو اللي بيعمله"));
   },
+  /* notifications on this phone: on (from the Home card or Settings), off, not now */
+  async pnOn(set){
+    if(!pnMay()) return;
+    let r; try{ r=await window.VP.turnOn(pnUid(),pnInfo()); }catch(e){ r="err"; }
+    if(set){ closeAll(); API.settings(); }
+    if(home&&!cnEdit) render();
+    note(r==="on"?tr("Notifications are on","الإشعارات اشتغلت")
+      :r==="denied"?tr("The phone is blocking them. Allow notifications for Ventor in the phone's settings.","الموبايل مانعها. اسمح بالإشعارات لـ Ventor من إعدادات الموبايل.")
+      :r==="none"?tr("This phone or browser cannot show them. Update the phone and open Ventor from its icon.","الموبايل أو المتصفح ده مش بيدعمها. حدّث الموبايل وافتح Ventor من الأيقونة.")
+      :r==="later"?tr("Not turned on","متشغّلتش")
+      :tr("Could not turn them on. Check your internet and try again.","معرفتش أشغّلها. شوف النت وجرّب تاني."));
+  },
+  async pnOff(){
+    try{ await window.VP.turnOff(); }catch(e){}
+    try{ localStorage.setItem("vpush.no","1"); }catch(e){}
+    closeAll(); API.settings(); if(home) render();
+    note(tr("Notifications are off","الإشعارات اتقفلت"));
+  },
+  pnNo(){
+    try{ localStorage.setItem("vpush.no","1"); }catch(e){}
+    render(); note(tr("You can turn them on from Settings any time.","تقدر تشغّلها من الإعدادات في أي وقت."));
+  },
   /* the bell: what is new, the weekly reports, the weigh-in */
   ntfOpen(){
     closeAll();
@@ -12251,6 +12343,7 @@ const API={
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.spark,tr("App look","شكل التطبيق"),NL()?tr("New","الجديد"):tr("Classic","القديم"),"GYM4.lookSheet()")+
+        (pnMay()?row(I.bell,tr("Notifications on the phone","إشعارات الموبايل"),window.VP.on(pnUid())?tr("On","شغالة"):window.VP.denied()?tr("Blocked by the phone","الموبايل مانعها"):tr("Off","مقفولة"),window.VP.on(pnUid())?"GYM4.pnOff()":"GYM4.pnOn(1)"):'')+
         /* the bell's weigh-in reminder: on for everyone unless he turns it off */
         (rpMine()&&!Store.readonly?row(I.bell,tr("Weigh-in reminder","تذكير الوزن"),store.wOff?tr("Off","مقفول"):tr("Every 3 days","كل 3 أيام"),"GYM4.wOffT()"):'')+
         /* his coach makes the program: the lighter week is the coach's, from admin */
@@ -12787,7 +12880,9 @@ const API={
   },
   signOut(btn){
     if(btn.getAttribute("data-arm")!=="1"){ btn.setAttribute("data-arm","1"); btn.textContent="Sure? Tap again"; setTimeout(function(){ btn.removeAttribute("data-arm"); btn.textContent="Sign out"; },3000); return; }
-    outByHand("btn");
+    const V=pnVP();
+    if(V&&V.uid()) Promise.race([V.turnOff().catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(function(){ outByHand("btn"); });
+    else outByHand("btn");
   },
   /* Settings > Sign-in log: when and why the sign-in screen showed, on this phone */
   authLogSheet(){
@@ -13237,6 +13332,8 @@ async function startTpl(me,id){
 
 async function startUser(u){
   const uid=u.uid, U="users/"+uid;
+  if(mustInstall()&&/[?&]ntf=/.test(location.search))
+    return gate(itr("Open Ventor","افتح Ventor"),P_(itr("Open <b>Ventor</b> from its icon on your home screen.","افتح <b>Ventor</b> من الأيقونة على الشاشة الرئيسية.")),{noCoach:true});
   if(mustInstall()){ outByHand("inst"); return; }
   $("lg").hidden=true;
   let prof=null, offline=false;
@@ -13685,7 +13782,7 @@ async function pushCloud(){
   if(!Store.noLocal) try{ localStorage.setItem(KEY+".sent",JSON.stringify(SY.sent)); }catch(e){}
   SY.fly=t;
   try{ await window.FB.write(raw,t); } finally{ if(SY.fly===t) SY.fly=0; }
-  if(t>SY.ts) sySet(raw);
+  if(t>SY.ts){ const was=SY.raw; sySet(raw); pnAfter(was,raw); }
   if((+store.ts||0)<=t) SY.due=false;
 }
 const syRetry=()=>{ if(SY.due&&started&&!document.hidden) pushCloud().catch(function(x){ if(x&&x.code==="permission-denied"&&Store.onDenied) Store.onDenied(); }); };
@@ -13763,6 +13860,7 @@ async function openLog(o){
   pushCloud().catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
   setTimeout(function(){ bkAuto(); },4000);
+  pnSoon(3000); pnCold();
 }
 txLogin();
 instPaint();
@@ -14325,7 +14423,9 @@ Object.assign(API,FILL_API);
 return API;
 })();
 </script>
+<script src="push.js?v=1"></script>
 <script>
+if(window.VP) VP.tok=function(){ return window.FB?window.FB.token():Promise.reject(new Error("no sign-in yet")); };
 if("serviceWorker" in navigator) addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 /* An older service worker answered admin.html or coach.html with this page.
    Update it once and load again, so that page comes from the network. */

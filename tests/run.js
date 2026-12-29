@@ -18,7 +18,7 @@ const ok = (name, passed, detail) => {
 
 /* ---------- quick checks, no browser ---------- */
 function syntax() {
-  const files = ["index.html", "coach.html", "admin.html", "follow.js", "sw.js"];
+  const files = ["index.html", "coach.html", "admin.html", "follow.js", "push.js", "sw.js"];
   for (const f of files) {
     const src = fs.readFileSync(path.join(ROOT, f), "utf8");
     const parts = f.endsWith(".js") ? [{ code: src, mod: false }]
@@ -34,6 +34,23 @@ function syntax() {
     });
     ok("syntax: " + f + " (" + parts.length + " script" + (parts.length === 1 ? "" : "s") + ")", !bad, bad);
   }
+}
+/* sw.js: every push shows a notification, and a tap goes to the right place */
+async function pushWorker() {
+  const H = {}, shown = [], opened = [], got = []; let wins = [];
+  const self = { addEventListener: (n, f) => H[n] = f, registration: { scope: "https://x.io/GYM/", showNotification: async (t, o) => { shown.push([t, o]); } },
+    clients: { matchAll: async () => wins, openWindow: async u => { opened.push(u); } } };
+  require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), { self, URL, console });
+  const fire = async (n, e) => { let p; H[n](Object.assign({ waitUntil: x => { p = x; } }, e)); await p; };
+  await fire("push", { data: { json: () => ({ t: "A", b: "B", g: "msg", o: "bell" }) } });
+  await fire("push", { data: { json: () => { throw new Error("not json"); } } }); await fire("push", { data: null });
+  ok("push: every push shows a notification, a broken one too", shown.length === 3 && shown[0][0] === "A" && shown[0][1].body === "B" && shown[0][1].data.o === "bell" && shown[2][0] === "Ventor", shown);
+  const win = url => ({ url, focus: async () => {}, postMessage: m => got.push([url, m.ntf]) });
+  const tap = () => fire("notificationclick", { notification: { close() {}, data: { o: "bell" } } });
+  wins = [win("https://x.io/GYM/admin.html"), win("https://x.io/GYM/index.html?as=U1"), win("https://x.io/GYM/")]; await tap();
+  ok("push: a tap goes back to the open app, not to an admin page or a client's log", got.length === 1 && got[0].join() === "https://x.io/GYM/,bell" && !opened.length, [got, opened]);
+  wins = [win("https://x.io/GYM/coach.html"), win("https://x.io/SAFWA/")]; await tap();
+  ok("push: with the app closed, a tap opens it", got.length === 1 && opened.join() === "./?ntf=bell", [got, opened]);
 }
 /* What a phone downloads the first time (GitHub sends it gzipped). About 300 KB on
    2026-12-23; past 400 KB something heavy got in by mistake (a picture, a video, data). */
@@ -59,6 +76,7 @@ function appVersion() {
   const t0 = Date.now();
   console.log("GYM tests\n");
   syntax();
+  await pushWorker();
   appVersion();
   appSize();
 
@@ -83,7 +101,7 @@ function appVersion() {
 
   let app = null;
   try {
-    app = await openBrowser(SRC);
+    app = await openBrowser(SRC, { files: [path.join(ROOT, "push.js")] });
     app.src = SRC;
     await require("./app.test.js")(app, { ok, same });
     await require("./wizard.test.js")(app, { ok, same });
