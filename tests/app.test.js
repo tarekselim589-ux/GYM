@@ -730,10 +730,14 @@ module.exports = async (a, t) => {
         updAt=Date.now(); await lookUpdate(); out.soon=!n.length&&!bar();
         updAt=Date.now()-6e5; await lookUpdate(); out.same=n.length===1&&n[0].join()==="./,no-cache"&&!bar();
         v="9999.1.1-1"; updAt=Date.now()-6e5; document.dispatchEvent(new Event("visibilitychange")); await W(100); out.bar=n.length===2&&bar();
+        const st=started, lg=LANG, ls=localStorage.getItem("ventor.lang"), say=async(s,l,p)=>{ $("g4upd").remove(); started=s; LANG=l; localStorage.setItem("ventor.lang",p); await checkUpdate(); return $("g4upd").textContent; };
+        try{ out.lang=[await say(true,"ar","en"),await say(true,"en","ar"),await say(false,"mix","ar"),await say(false,"mix","en")].map(x=>/حدّث/.test(x)?"ar":/Update/.test(x)?"en":"?").join(); }
+        finally{ started=st; LANG=lg; if(ls===null) localStorage.removeItem("ventor.lang"); else localStorage.setItem("ventor.lang",ls); }
         $("g4upd").remove(); window.fetch=async()=>{ throw new Error("offline"); }; v=APP_V; updAt=0; await lookUpdate(); out.off=!bar();
       } finally { window.fetch=of; caches.match=oc; delete navigator.serviceWorker; if(bar()) $("g4upd").remove(); }
       return out; })()`);
-    t.ok("a new version: the Update bar shows on coming back to an app left open, not more than every 5 minutes", r.soon && r.same && r.bar && r.off, r); }
+    t.ok("a new version: the Update bar shows on coming back to an app left open, not more than every 5 minutes", r.soon && r.same && r.bar && r.off, r);
+    t.ok("a new version: the Update bar speaks the app's language, and before sign-in the phone's last one", r.lang === "ar,en,ar,en", r); }
 
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);

@@ -2009,7 +2009,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-4";
+const APP_V="2026.12.30-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -13848,7 +13848,10 @@ async function checkUpdate(){
     const m=(await r.text()).match(/const APP_V="([^"]+)"/);
     if(m&&m[1]!==APP_V&&!$("g4upd")){
       const d=document.createElement("div"); d.id="g4upd";
-      d.innerHTML='<span>New version available</span><button type="button">Update</button>';
+      /* outside the app's own box, so nothing translates it; before the log opens, the phone's last language */
+      let ar=isAR(); if(!started) try{ ar=localStorage.getItem("ventor.lang")==="ar"; }catch(e){}
+      d.dir=ar?"rtl":"ltr";
+      d.innerHTML=ar?'<span>في نسخة جديدة</span><button type="button">حدّث</button>':'<span>New version available</span><button type="button">Update</button>';
       d.querySelector("button").onclick=function(){ location.reload(); };
       document.body.appendChild(d);
     }
