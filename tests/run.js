@@ -49,6 +49,9 @@ async function pushWorker() {
   const tap = () => fire("notificationclick", { notification: { close() {}, data: { o: "bell" } } });
   wins = [win("https://x.io/GYM/admin.html"), win("https://x.io/GYM/index.html?as=U1"), win("https://x.io/GYM/")]; await tap();
   ok("push: a tap goes back to the open app, not to an admin page or a client's log", got.length === 1 && got[0].join() === "https://x.io/GYM/,bell" && !opened.length, [got, opened]);
+  const tapAd = () => fire("notificationclick", { notification: { close() {}, data: { o: "admin" } } });
+  await tapAd(); ok("push: the renewals notice goes to the open admin page", got.length === 1 && !opened.length, [got, opened]);
+  wins = [win("https://x.io/GYM/")]; await tapAd(); ok("push: or opens it", got.length === 1 && opened.splice(0).join() === "./admin.html", [got, opened]);
   wins = [win("https://x.io/GYM/coach.html"), win("https://x.io/SAFWA/")]; await tap();
   ok("push: with the app closed, a tap opens it", got.length === 1 && opened.join() === "./?ntf=bell", [got, opened]);
 }
@@ -115,6 +118,11 @@ function appVersion() {
     await require("./coach.test.js")({ ok, same }, ROOT);
   } catch (e) {
     ok("the coach page tests ran to the end", false, e.message);
+  }
+  try {
+    await require("./admin.test.js")({ ok, same }, ROOT);
+  } catch (e) {
+    ok("the admin page tests ran to the end", false, e.message);
   }
 
   if (UPDATE) {

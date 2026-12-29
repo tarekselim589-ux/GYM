@@ -35,7 +35,7 @@ self.addEventListener("push", e => {
   let n = {}; try { n = e.data.json() || {}; } catch (x) {}
   e.waitUntil(self.registration.showNotification(String(n.t || "Ventor"), {
     body: String(n.b || ""), icon: "icon-192.png?v=2", tag: String(n.g || "ventor"), renotify: true, dir: "auto",
-    data: { o: n.o === "bell" ? "bell" : "home" }
+    data: { o: n.o === "bell" || n.o === "admin" ? n.o : "home" }
   }));
 });
 // دوسة على الإشعار: ترجع للتطبيق المفتوح، أو تفتحه. صفحات الأدمن والكوتش وحساب مشترك مفتوح مابتتلمسش
@@ -44,6 +44,12 @@ self.addEventListener("notificationclick", e => {
   const o = (e.notification.data && e.notification.data.o) || "home";
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // إشعار الاشتراكات لصاحب التطبيق: يفتح صفحة الأدمن
+    if (o === "admin") {
+      const ad = all.find(c => new URL(c.url).pathname === new URL("admin.html", self.registration.scope).pathname);
+      if (ad) { try { await ad.focus(); return; } catch (x) {} }
+      await self.clients.openWindow("./admin.html"); return;
+    }
     const app = all.find(c => { const u = new URL(c.url);
       return u.href.startsWith(self.registration.scope) && /\/(index\.html)?$/.test(u.pathname) && !u.searchParams.has("as") && !u.searchParams.has("tpl"); });
     if (app) { try { await app.focus(); app.postMessage({ ntf: o }); return; } catch (x) {} }

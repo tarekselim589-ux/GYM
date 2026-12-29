@@ -187,3 +187,5 @@ module.exports = async (t, root) => {
     await a.close();
   }
 };
+
+module.exports.FAKE = FAKE;

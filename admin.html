@@ -256,7 +256,7 @@ async function load(){
       get("admin/"+uid).catch(()=>null)]);
     return {uid:uid,p:r.data||{},lock:lock,seen:seen?ms(seen.t):0,hold:hold.length,notes:(note&&note.notes)||"",hidden:+(note&&note.hidden)||0};
   }));
-  paint();
+  paint(); tellSubs();
   if(window.FLW) FLW.run(USERS.filter(follows).map(u=>({uid:u.uid,name:u.p.name||""})),async uid=>{
     const w=await whereIs({uid:uid});
     try{ CHK[uid]=w.data&&w.data.s?goalCheck(JSON.parse(w.data.s)):[]; }catch(x){ delete CHK[uid]; }
@@ -678,6 +678,13 @@ async function resetDevice(u,b){
 
 /* ---------- notifications (push.js) ---------- */
 if(window.VP) VP.tok=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error("signed out"));
+/* the last days, each time the list loads (a renewal loads it too): the service reminds them
+   3 days before and the day after, and tells you who. 0 = free, 1 = switched off */
+function tellSubs(){
+  if(!window.VP||!VP.ready()) return;
+  const l=USERS.filter(u=>!isCoach(u)&&!isOld(u)).map(u=>({uid:u.uid,name:String(u.p.name||"").slice(0,40),until:u.p.active!==true?1:u.p.free?0:ms(u.p.until)||1}));
+  if(l.length) VP.call("/subs",{l:l}).catch(()=>{});
+}
 /* deleted, or moved to another phone: the old phone stops getting their notifications */
 function noRing(uid){ if(window.VP&&VP.ready()) VP.call("/drop",{uid:uid}).catch(()=>{}); }
 $("ntfBox").hidden=!(window.VP&&VP.ready());
