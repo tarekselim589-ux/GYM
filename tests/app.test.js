@@ -690,6 +690,10 @@ module.exports = async (a, t) => {
         V.sync=async(u,i)=>{ C.push(["sync",u,i.wd]); }; clearTimeout(pnT); pnSync(); out.sync=C.length===1&&C[0][1]==="t"; C.length=0;
         let off=0; V.turnOff=async()=>{ off++; on=false; }; await API.pnOff(); out.offd=off===1&&!on&&!card()&&/مقفولة/.test(srow());
         localStorage.removeItem("vpush.no"); API.home(); const c1=card(); API.pnNo(); out.no=c1&&!card();
+        { const no=x=>{ if(x!==undefined) localStorage.setItem("vpush.no",x); API.home(); return card(); }, D=864e5, t=Date.now();
+          out.again=Math.abs(localStorage.getItem("vpush.no")-t)<5e3&&!no(String(t-6*D))&&no(String(t-7*D)); API.pnNo();
+          out.again=out.again&&localStorage.getItem("vpush.no")==="1"&&!no();
+          localStorage.removeItem("vpush.no"); await API.pnOff(); closeAll(); out.again=out.again&&localStorage.getItem("vpush.no")==="1"&&!no(); }
         /* signing out stops the phone first */
         let order=[]; on=true; const ob=window.FB.signOut; window.FB.signOut=()=>order.push("out"); V.turnOff=async()=>{ order.push("off"); on=false; };
         const b=document.createElement("button"); b.setAttribute("data-arm","1"); API.signOut(b); await W(30); out.signout=order.join()==="off,out"; outHand=false;
@@ -714,6 +718,7 @@ module.exports = async (a, t) => {
     t.ok("phone notifications: hidden until set up, then the owner only, then everyone", r.off && r.mine && r.owner && r.tri && r.open && r.ro, r);
     t.ok("phone notifications: the card also comes when the sign-in is known after Home was drawn, never while he types", r.lateNo && r.lateBusy && r.late, r);
     t.ok("phone notifications: turned on and off from Home and Settings, «not now» stays", r.turned && r.offd && r.no, r);
+    t.ok("phone notifications: after «not now» the card comes back once, a week later; never after a second no or after turning them off", r.again, r);
     t.ok("phone notifications: the service gets dates only, never a weight", r.info && r.noWeigh && r.never && r.sync, r);
     t.ok("phone notifications: signing out stops them first", r.signout, r);
     t.ok("phone notifications: a tap opens the bell", r.bell, r);

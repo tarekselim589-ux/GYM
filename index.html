@@ -2009,7 +2009,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-5";
+const APP_V="2026.12.30-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6296,10 +6296,11 @@ function pnSync(){
   if(!started||!store||Store.hold||!rpMine()||ACC.tpl||Store.readonly||!pnUid()||!pnVP()) return;
   window.VP.sync(pnUid(),pnInfo()).catch(function(){});
 }
-/* one card on Home, until he answers it */
+/* one card on Home, until he answers it. vpush.no: the time of his first «not now», and the
+   card comes back once, a week later; "1" = never again (a second no, or turned off in Settings) */
 function pnCard(){
   if(!pnMay()||!window.VP.can()||window.VP.denied()||window.VP.on(pnUid())) return "";
-  try{ if(localStorage.getItem("vpush.no")) return ""; }catch(e){ return ""; }
+  try{ const no=localStorage.getItem("vpush.no"); if(no&&(no==="1"||!(Date.now()-no>=7*864e5))) return ""; }catch(e){ return ""; }
   return '<div class="askc cn pnc"><b>🔔 '+tr("Turn on notifications?","تشغّل الإشعارات؟")+'</b><p class="cnt">'+
     tr("Your coach's messages, changes to your program, the weekly report and the weigh-in reminder reach your phone even when the app is closed.",
       "رسايل الكوتش، وأي تعديل في برنامجك، وتقرير الأسبوع، وتذكير الوزن يوصلوك على الموبايل حتى والتطبيق مقفول.")+'</p>'+
@@ -11962,7 +11963,7 @@ const API={
     note(tr("Notifications are off","الإشعارات اتقفلت"));
   },
   pnNo(){
-    try{ localStorage.setItem("vpush.no","1"); }catch(e){}
+    try{ localStorage.setItem("vpush.no",localStorage.getItem("vpush.no")?"1":String(Date.now())); }catch(e){}
     render(); note(tr("You can turn them on from Settings any time.","تقدر تشغّلها من الإعدادات في أي وقت."));
   },
   /* the bell: what is new, the weekly reports, the weigh-in */
