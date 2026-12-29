@@ -744,6 +744,29 @@ module.exports = async (a, t) => {
     t.ok("a new version: the Update bar shows on coming back to an app left open, not more than every 5 minutes", r.soon && r.same && r.bar && r.off, r);
     t.ok("a new version: the Update bar speaks the app's language, and before sign-in the phone's last one", r.lang === "ar,en,ar,en", r); }
 
+  /* the review of 30 Dec 2026 */
+  { const r = await a.T(`(()=>{ const out={}, lg=LANG; try{
+      const D=(o)=>{ Object.assign(DS,{lvl:"b",act:1.2,t:""},o); store.diet={}; return dsCalc(); };
+      const hv=D({sex:"f",age:35,h:162,w:110,goal:"hold"}), ok=D({sex:"f",age:35,h:162,w:70,goal:"hold"});
+      out.fat=[hv.f,ok.f]; out.teen=[Math.round(bmrOf("m",16,65,175)),Math.round(bmrOf("f",15,55,160)),bmrOf("m",18,65,175)===10*65+6.25*175-90+5];
+      const see=(lang,k,g,from,to,wa,wb,days)=>{ mk({lang:lang,acc:{mode:"user",free:true}}); store.sex="m"; store.height=175; Object.assign(store.diet,{goal:g,k:k,rate:g==="gain"?.25:.5});
+        store.weights=[{d:isoAgo(days),v:from},{d:isoAgo(0),v:to}]; const c=x=>({d:isoAgo(x),neck:38}); const A=c(0),B=c(days); if(wa){ A.waist=wb; B.waist=wa; } return measureReport(A,B,days); };
+      out.floor=["en","ar"].map(l=>see(l,1500,"lose",80,80,90,90,28)); out.near=see("ar",1650,"lose",80,80,90,90,28); out.far=see("ar",2200,"lose",80,80,90,90,28);
+      out.wait=see("en",2200,"lose",80,79.5,90,90,28); out.quick=see("en",2200,"lose",80,76,90,90,28); out.track=see("en",2200,"lose",80,79.5,90,88,28);
+      out.fatg=see("en",2800,"gain",80,80.5,90,92,28); out.fastg=see("en",2800,"gain",80,83,90,90,28);
+      mk({lang:"ar",acc:{mode:"user",free:true}}); store.sex="m"; Object.assign(store.diet,{goal:"lose",k:1500,rate:.5}); store.weights=[0,2,4].map(i=>({d:isoAgo(i),v:80})).concat([8,10,12].map(i=>({d:isoAgo(i),v:80}))); out.body=bodyView();
+      const B=(inj,hp)=>WZ.build({sex:"m",wd:[6,1,3],split:null,lvl:"b",focus:["bal"],int:"m",inj:inj,hp:hp},hp?60:30,"hold",0).days.reduce((a,d)=>a.concat(d.ex.map(e=>e.n)),[]);
+      out.back=B(["back"]); out.back50=B(["back"],"h"); out.ar=["No match for “zz”.","3 items in the open day, biggest first","100g · 45% of today’s protein","Look it up","· 5 sets · target 10-20"].map(txFind);
+    } finally { mk(); } return out; })()`);
+    const cut = x => (x.match(/[Cc]ut (about )?\d|قلّل/g) || []).length, add = x => /Add (about )?\d/.test(x);
+    t.ok("fat follows a weight that suits the height past a BMI of 30, and only then", r.fat[0] === 71 && r.fat[1] === 70, r.fat);
+    t.ok("under 18 the burn uses the teens' equation, from 18 the adults' one", r.teen[0] === 1812 && r.teen[1] === 1404 && r.teen[2], r.teen);
+    t.ok("nobody on the lowest safe number is told to eat less", r.floor.every(x => !cut(x)) && /1500 calories is the least/.test(r.floor[0]) && /1500 سعر أقل رقم آمن/.test(r.floor[1]) && /1500 سعر أقل رقم آمن/.test(r.body) && !cut(r.body), [r.floor, r.body.slice(0, 300)]);
+    t.ok("close to it the cut is smaller, far from it the cut is as before", /قلّل حوالي 150 سعر/.test(r.near) && /قلّل حوالي 300 سعر/.test(r.far), [r.near, r.far]);
+    t.ok("the measurement report never says two opposite things", /two more weeks/.test(r.wait) && !cut(r.wait) && add(r.quick) && !/two more weeks/.test(r.quick) && /on track/.test(r.track) && !cut(r.track) && cut(r.fatg) === 1 && !add(r.fatg) && cut(r.fastg) === 1 && !/Keep the same intake/.test(r.fastg), r);
+    t.ok("a back injury still gets its abs, with the back straight", r.back.includes("Pallof Press") && r.back50.includes("Pallof Press") && !r.back50.includes("Abdominal Machine"), [r.back, r.back50]);
+    t.ok("food details and the barcode page are in Arabic", r.ar.every(x => x && /[\u0600-\u06ff]/.test(x)), r.ar); }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };

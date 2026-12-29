@@ -6,8 +6,10 @@
    the app may add to its list, but nothing here may ever come back for that injury. */
 const NO_FIXED = {
   knee: ["Back Squat", "Front Squat", "Narrow Hack Squat", "Smith Squat", "Goblet Squat", "Landmine Squat", "Dumbbell Sumo Squat", "Bulgarian Split Squat", "Walking Lunge", "Step-up", "Leg Extension"],
-  back: ["Romanian Deadlift", "Dumbbell RDL", "Barbell Row", "T-Bar Row", "Back Squat", "Front Squat", "Deadlift", "One-Arm Dumbbell Row", "Barbell Overhead Press", "Goblet Squat"],
-  shoulder: ["Barbell Overhead Press", "Seated Dumbbell Press", "Smith Shoulder Press", "Machine Shoulder Press", "Arnold Press", "Pull-up", "Wide Grip Pull-up / Lat Pulldown", "Upright Row", "Dips (Machine)", "Dips (Chest)", "Flat Bench Press", "Incline Bench Press", "Skull Crusher", "Close Grip Bench Press"],
+  back: ["Romanian Deadlift", "Dumbbell RDL", "Barbell Row", "T-Bar Row", "Back Squat", "Front Squat", "Deadlift", "One-Arm Dumbbell Row", "Barbell Overhead Press", "Goblet Squat",
+    /* added 2026-12-30 */ "Abdominal Machine", "Kneeling Cable Crunch", "Cable Woodchop", "Ab Wheel Rollout", "Captain's Chair Knee"],
+  shoulder: ["Barbell Overhead Press", "Seated Dumbbell Press", "Smith Shoulder Press", "Machine Shoulder Press", "Arnold Press", "Pull-up", "Wide Grip Pull-up / Lat Pulldown", "Upright Row", "Dips (Machine)", "Dips (Chest)", "Flat Bench Press", "Incline Bench Press", "Skull Crusher", "Close Grip Bench Press",
+    /* added 2026-12-30 */ "Overhead Rope Extension", "Overhead Cable Triceps", "Overhead Dumbbell Extension", "One-Arm Overhead Extension", "Dumbbell Pullover"],
 };
 
 module.exports = async (a, t) => {

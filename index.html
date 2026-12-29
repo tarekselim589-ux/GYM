@@ -2009,7 +2009,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-6";
+const APP_V="2026.12.30-7";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2253,6 +2253,13 @@ const TX_AR={"+ Add a food":"+ ضيف أكلة",
 "Nothing logged yet.":"لسه مسجلتش حاجة.",
 "Nothing in it yet. Tap":"لسه فاضي. دوس",
 "No match for":"مفيش حاجة اسمها",
+"Add a new food":"ضيف أكلة جديدة","and enter it yourself.":"واكتبها بنفسك.","Tap":"دوس","Today":"النهارده","or":"أو",
+"What made your calories":"سعراتك جت منين","What made your protein":"بروتينك جه منين","What made your fat":"دهونك جت منين","What made your carbs":"كاربك جه منين","Per kg of bodyweight":"لكل كيلو من وزنك",
+"Starting the camera…":"الكاميرا بتفتح…","The number printed under the barcode":"الرقم المكتوب تحت الباركود","Look it up":"دوّر عليه","Type the food in by hand":"اكتب الأكلة بإيدك",
+"Looking up":"بدوّر على","is not in the database. Copy the numbers off the pack.":"مش موجود في قاعدة البيانات. انقل الأرقام من على العبوة.","From Open Food Facts for":"من Open Food Facts للباركود",
+", per 100 g. Check it against the pack.":"، لكل 100 جم. راجعه على العبوة.",", per 100 ml. Check it against the pack.":"، لكل 100 مل. راجعه على العبوة.","Saved as one pack:":"هتتحفظ كعبوة واحدة:",
+"Backup saved. Keep it in Files or iCloud.":"النسخة اتحفظت. خليها في الملفات أو iCloud.","Sure? This cannot be undone":"متأكد؟ مش هينفع ترجع فيها","This day is empty now.":"اليوم ده بقى فاضي.",
+"Restored":"رجع","Replaced":"اتبدّل","Reading your restore points…":"بيقرا نقط الاسترجاع…","Sure?":"متأكد؟","Failed":"فشل","New exercise":"تمرين جديد",
 "Nothing logged yet. Once you log a couple of sessions this tab shows your records, weekly volume per muscle, push/pull balance and month-on-month change.":"لسه مفيش تسجيل. أول ما تسجّل كام تمرين هتلاقي هنا أرقامك القياسية، وستات كل عضلة في الأسبوع، وتوازن الدفع والسحب، والتغيير من شهر لشهر.",
 "Month-on-month comparison needs about 8 weeks of logs. It will appear here on its own.":"المقارنة من شهر لشهر محتاجة حوالي 8 أسابيع تسجيل. هتظهر هنا لوحدها.",
 "Nothing on the bench for this day yet. Anything you swap out or take out waits here.":"لسه مفيش حاجة على الجنب في اليوم ده. أي تمرين تبدّله أو تشيله بيستنى هنا.",
@@ -2372,6 +2379,15 @@ const TX_EN={"أنشّف وأبني":"Recomp","تنشيف وبناء":"Recomp","
 "· بينهم":"· apart","أيام كتير ناقصة بين وزنتين —":"Too many days missing between two weigh-ins —","مسجلة من":"logged out of",
 "كمل قفل أيامك وهيقرا الاتجاه.":"Keep closing your days and it will read the trend.","مسجلة":"logged","من":"from","صباح الخير":"Good morning","مساء الخير":"Good evening"};
 const TXRX_AR=[
+ [/^No match for “(.*)”\.$/,"مفيش حاجة اسمها “$1”."],[/^(\d+) items? in the open day, biggest first$/,"$1 صنف في اليوم المفتوح، الأكبر الأول"],
+ [/^(.+) · (\d+)% of today’s (calories|protein|fat|carbs)$/,m=>m[1]+" · "+m[2]+"% من "+({calories:"سعرات",protein:"بروتين",fat:"دهون",carbs:"كارب"})[m[3]]+" النهارده"],
+ [/^· (\d+) sets? · target ([\d-]+)$/,"· $1 ست · المطلوب $2"],
+ [/^, ([\d.]+) kcal · ([\d.]+)P · ([\d.]+)F · ([\d.]+)C per piece\.$/,"، $1 سعر · $2 بروتين · $3 دهون · $4 كارب للقطعة."],
+ [/^, ([\d.]+) kcal · ([\d.]+)P · ([\d.]+)F · ([\d.]+)C\.$/,"، $1 سعر · $2 بروتين · $3 دهون · $4 كارب."],
+ [/^The database has a wrong number for (.+), so it is left empty\. Copy it off the pack\.$/,"قاعدة البيانات فيها رقم غلط ($1)، فسيبناه فاضي. انقله من على العبوة."],
+ [/^Nothing was missing\. ([\d/]+) already matches what you have\.$/,"مفيش حاجة ناقصة. يوم $1 زي اللي عندك بالظبط."],
+ [/^Your data is back to exactly how it was on ([\d/]+)\.$/,"بياناتك رجعت زي ما كانت بالظبط يوم $1."],
+ [/^Added (.+) from ([\d/]+)\. Nothing was changed or deleted\.$/,"اتضاف من يوم $2 اللي كان ناقص. مفيش حاجة اتغيرت ولا اتمسحت."],
  [/^The (\d+) items? in the open day, kept together under one name$/,"الـ $1 صنف اللي في اليوم المفتوح، محفوظين باسم واحد"],
  [/^Editing, (\d+) items?$/,"تعديل، $1 صنف"],[/^Food list, (\d+) items?$/,"قايمة الأكل، $1 صنف"],[/^Combos, (\d+)$/,"وجبات مجمّعة، $1"],
  [/^Quick row, (\d+)$/,"الصف السريع، $1"],[/^([\d.]+)P · ([\d.]+)F · ([\d.]+)C · (\d+) items?$/,"$1 بروتين · $2 دهون · $3 كارب · $4 صنف"],
@@ -3213,14 +3229,16 @@ function planBurn(){
   }
   return {v:typed, src:"typed", typed:typed, measured:c.ok?c.maint:0, ready:!!c.ok};
 }
-/* Protein is counted on a weight that makes sense for his height: past a BMI of
-   30 the extra kilos are not muscle, so it counts the weight at a BMI of 27.
+/* Protein and fat are counted on a weight that makes sense for his height: past a BMI of
+   30 the extra kilos are not muscle, so they count the weight at a BMI of 27.
    Without a height, or below 30, it is his weight as before. */
 function protKg(kg,h){
   if(!(h>=120&&h<=230)||!(kg>0)) return kg;
   const m2=Math.pow(h/100,2);
   return kg/m2>30?Math.min(kg,27*m2):kg;
 }
+/* said in Plan when the grams are not on his full weight */
+const plFit=pc=>pc.kg&&protKg(pc.kg,+store.height||0)<pc.kg?dtr("<br>Counted on a weight that suits your height, not your full weight.","<br>محسوبين على وزن مناسب لطولك، مش وزنك كله."):"";
 /* the weight a BMI of 18.5 comes to: the bottom of the healthy range */
 const thinKg=h=>h>=120&&h<=230?18.5*Math.pow(h/100,2):0;
 /* losing weight is not for a body still growing, nor for one already too light */
@@ -3240,7 +3258,7 @@ function planCalc(){
   /* losing fat and building muscle: 250 under the burn, or 10% of it if that is less */
   out.kcal=rc?Math.round((B.v-Math.min(250,B.v*0.1))/10)*10:Math.round((B.v+dir*rate*7700/7)/10)*10;
   out.p=Math.round(protKg(kg,+store.height||0)*out.ppk/5)*5;
-  out.f=Math.round(kg*(goal==="lose"?0.8:rc?0.9:1.0));
+  out.f=Math.round(protKg(kg,+store.height||0)*(goal==="lose"?0.8:rc?0.9:1.0));
   out.b=Math.round((out.kcal-out.p*4-out.f*9)/4);
   out.ok=true;
   out.risk=goal==="lose"||rc?loseRisk(kg):"";
@@ -4445,13 +4463,20 @@ function dsBad(){
 /* Building: muscle comes slower the longer he has trained, and what it cannot use is
    stored as fat, so the pace follows his experience (kg a week; the second if carbs run short) */
 const GAINR={b:[0.25,0.125],i:[0.175,0.1],a:[0.1,0.05]};
+/* What the body burns at rest. Adults: Mifflin-St Jeor. Under 18 it reads low, because a growing
+   body burns more: Schofield's weight-and-height equation for 10 to 18, on the same fitted weight
+   as the protein, and never under the adult number. */
+function bmrOf(sex,a,w,h){
+  const m=10*w+6.25*h-5*a+(sex==="f"?-161:5); if(!(a<18)) return m;
+  const kg=protKg(w,h); return Math.max(m,sex==="f"?8.365*kg+4.65*h+200:16.25*kg+1.372*h+515.5);
+}
 function dsCalc(){
   const w=+DS.w, h=+DS.h, a=+DS.age, goal=DS.goal, rc=goal==="recomp", F=kFloor(DS.sex);
-  const burn=Math.round((10*w+6.25*h-5*a+(DS.sex==="f"?-161:5))*DS.act/10)*10;
+  const burn=Math.round(bmrOf(DS.sex,a,w,h)*DS.act/10)*10;
   const dir=goal==="gain"?1:goal==="lose"?-1:0;
   const rates=goal==="gain"?(GAINR[DS.lvl]||GAINR.b):goal==="lose"?[0.5,0.25]:[0];
   const d0=store.diet||{};
-  const f=Math.round(w*(goal==="lose"?0.8:rc?0.9:1.0)), P0=d0.ppkSet?planPpk():ppkDef(goal);
+  const f=Math.round(protKg(w,h)*(goal==="lose"?0.8:rc?0.9:1.0)), P0=d0.ppkSet?planPpk():ppkDef(goal);
   /* a gentler pace first; if that still leaves too few carbs, a little less protein.
      Losing fat and building muscle: 250 under the burn, or 10% of it if that is
      less, and protein comes down one step at most */
@@ -4606,14 +4631,21 @@ const S={
  gluteIso:{m:"glutes",c:0,b:["Hip Abduction","Cable Kickback"],i:["Cable Kickback","Hip Abduction","Cable Hip Abduction"],a:["Cable Kickback","Cable Hip Abduction","Hip Abduction"]},
  calves:{m:"calves",c:0,b:["Calf Raise","Seated Calf Raise"],i:["Calf Raise","Seated Calf Raise","Leg Press Calf Raise"],a:["Calf Raise","Seated Calf Raise","Smith Calf Raise"]},
  traps:{m:"traps",c:0,b:["Shrugs"],i:["Shrugs","Barbell Shrug"],a:["Barbell Shrug","Shrugs"]},
- abs:{m:"abs",c:0,b:["Abdominal Machine","Kneeling Cable Crunch"],i:["Kneeling Cable Crunch","Captain's Chair Knee","Cable Woodchop"],a:["Captain's Chair Knee","Kneeling Cable Crunch","Ab Wheel Rollout"]}
+ abs:{m:"abs",c:0,b:["Abdominal Machine","Kneeling Cable Crunch"],i:["Kneeling Cable Crunch","Captain's Chair Knee","Cable Woodchop"],a:["Captain's Chair Knee","Kneeling Cable Crunch","Ab Wheel Rollout"]},
+ /* only where an injury empties a slot (INSTEAD); never picked on their own */
+ core:{m:"abs",c:0,alt:1,b:["Pallof Press"],i:["Pallof Press"],a:["Pallof Press"]},
+ triLow:{m:"triceps",c:0,alt:1,b:["One-Arm Cable Pushdown","Triceps Cable Pushdown"],i:["One-Arm Cable Pushdown","Triceps Cable Pushdown"],a:["One-Arm Cable Pushdown","Triceps Cable Pushdown"]}
 };
 /* what an injury takes out, and what a slot turns into when nothing in it is left */
 const NOPE={
  knee:["Back Squat","Front Squat","Narrow Hack Squat","Smith Squat","Goblet Squat","Landmine Squat","Dumbbell Sumo Squat","Bulgarian Split Squat","Walking Lunge","Step-up","Leg Extension"],
- back:["Romanian Deadlift","Dumbbell RDL","Barbell Row","T-Bar Row","Back Squat","Front Squat","Deadlift","One-Arm Dumbbell Row","Barbell Overhead Press","Goblet Squat","Barbell Shrug"],
- shoulder:["Barbell Overhead Press","Seated Dumbbell Press","Smith Shoulder Press","Machine Shoulder Press","Arnold Press","Pull-up","Wide Grip Pull-up / Lat Pulldown","Upright Row","Dips (Machine)","Dips (Chest)","Flat Bench Press","Incline Bench Press","Skull Crusher","Close Grip Bench Press"]};
-const INSTEAD={squat:"legPress",lunge:"glute",quadIso:"hamCurl",hinge:"hamCurl",ohPress:"rearDelt"};
+ back:["Romanian Deadlift","Dumbbell RDL","Barbell Row","T-Bar Row","Back Squat","Front Squat","Deadlift","One-Arm Dumbbell Row","Barbell Overhead Press","Goblet Squat","Barbell Shrug",
+  /* bending or twisting the spine under a load */
+  "Abdominal Machine","Kneeling Cable Crunch","Cable Woodchop","Ab Wheel Rollout","Captain's Chair Knee"],
+ shoulder:["Barbell Overhead Press","Seated Dumbbell Press","Smith Shoulder Press","Machine Shoulder Press","Arnold Press","Pull-up","Wide Grip Pull-up / Lat Pulldown","Upright Row","Dips (Machine)","Dips (Chest)","Flat Bench Press","Incline Bench Press","Skull Crusher","Close Grip Bench Press",
+  /* the arm overhead under a load */
+  "Overhead Rope Extension","Overhead Cable Triceps","Overhead Dumbbell Extension","One-Arm Overhead Extension","Dumbbell Pullover"]};
+const INSTEAD={squat:"legPress",lunge:"glute",quadIso:"hamCurl",hinge:"hamCurl",ohPress:"rearDelt",abs:"core",triceps:"triLow",tricepsB:"triLow"};
 /* 50 and over, "health & fitness" (A.hp "h"): machines and cables only, easy to set up, no free weights */
 const HS={
  hLeg:{m:"quads",c:1,b:["Leg Press"]},
@@ -4630,9 +4662,10 @@ const HS={
  hBi:{m:"biceps",c:0,b:["Cable Curl","Preacher Curl"]},
  hTri:{m:"triceps",c:0,b:["Triceps Cable Pushdown"]},
  hCalf:{m:"calves",c:0,b:["Seated Calf Raise"]},
- hCore:{m:"abs",c:0,b:["Abdominal Machine"],x:["Pallof Press"]}
+ hCore:{m:"abs",c:0,b:["Abdominal Machine"],x:["Pallof Press"]},
+ hCore2:{m:"abs",c:0,b:["Pallof Press"]}
 };
-const HINSTEAD={hQuad:"hHam",hPress:"hSide",hPull:"hRow"};
+const HINSTEAD={hQuad:"hHam",hPress:"hSide",hPull:"hRow",hCore:"hCore2"};
 /* five a day; the slots past the fifth only step in when an injury takes one out */
 const HDAYS={
  HA:[()=>dtr("Full Body A","الجسم كله أ"),["hLeg","hChest","hPull","hHam","hCore","hSide","hBi"]],
@@ -4778,7 +4811,7 @@ function fillMin(days,lv,fm,pick,num,cap,used){
   /* traps last: what is left of the days goes to them */
   MZ.filter(m=>m!=="traps").concat(["traps"]).forEach(m=>{
     const t=T[m]; if(!t) return;
-    const need=t[0]+(fm.has(m)?2:0), slots=Object.keys(S).filter(k=>S[k].m===m).sort((a,b)=>S[a].c-S[b].c);
+    const need=t[0]+(fm.has(m)?2:0), slots=Object.keys(S).filter(k=>S[k].m===m&&!S[k].alt).sort((a,b)=>S[a].c-S[b].c);
     for(let g=0;g<40&&have(m)<need;g++){
       const c=[]; days.forEach(d=>{ if(dS(d)>=bud) return; d.ex.forEach(e=>{ if(e.m===m&&(+e.s||0)<(e.lead?5:4)) c.push(e); }); });
       if(c.length){ c.sort((a,b)=>((+a.s||0)-(+b.s||0))||((b.c||0)-(a.c||0))); c[0].s=(+c[0].s||0)+1; n++; continue; }
@@ -7903,13 +7936,13 @@ function planView(){
         '<div class="f"><b>'+pc.f+'</b><span>دهون جم</span></div>'+
         '<div class="c"><b>'+pc.b+'</b><span>كارب جم</span></div></div>'+
       (cl?'<p class="plnote">'+dtr("Protein "+AN(pc.ppk.toFixed(1))+" g per kg, fat "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" g per kg, and carbs take the rest.",
-          "البروتين "+AN(pc.ppk.toFixed(1))+" جم لكل كيلو، والدهون "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" جم لكل كيلو، والكارب بياخد الباقي.")+'</p>':
+          "البروتين "+AN(pc.ppk.toFixed(1))+" جم لكل كيلو، والدهون "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" جم لكل كيلو، والكارب بياخد الباقي.")+plFit(pc)+'</p>':
       '<div class="plpkl">البروتين لكل كيلو من وزنك</div><div class="plpk">'+
         PPKS.map(v=>'<button aria-pressed="'+(Math.abs(v-pc.ppk)<0.001)+
           '" onclick="GYM4.plSet(\'ppk\','+v+')">'+v.toFixed(1)+'</button>').join("")+'</div>'+
       '<p class="plnote">الدهون ثابتة '+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+
         ' جم لكل كيلو — حد أدنى للهرمونات. والكارب بياخد الباقي. '+
-        'الرقم الوحيد اللي ليك فيه رأي هو البروتين.</p>');
+        'الرقم الوحيد اللي ليك فيه رأي هو البروتين.'+plFit(pc)+'</p>');
     if(pc.warn==="floor")
       h+='<p class="plwarn">'+(pc.goal==="recomp"
         ?dtr('That goes below '+AN(pc.floorK)+' kcal, which is not doable. Pick Hold.','كده هينزل تحت '+AN(pc.floorK)+' كالوري، وده مبقاش كلام ينفذ. اختار أثبت.')
@@ -8264,6 +8297,16 @@ async function dailySnap(){
   save();
 }
 
+/* "Cut about N calories" never takes his target under the safe floor: a smaller cut when
+   there is only a little room, and none at all on the floor. */
+function cutSafe(h){
+  const k=+(store.diet||{}).k||0, fl=myFloor(), room=Math.floor((k-fl)/50)*50; if(!k||room>=300) return h;
+  const no=room<100;
+  return String(h).replace(/([Cc])ut (about )?(?:200-300|(\d+)) calories (a|per) day(, or add walking| if you want it to move|, or drop 50 g[^.<]*)?/g,(s,c,ab,n,per,z)=>
+      no?(c==="C"?"D":"d")+"o not eat less: "+fl+" calories is the least that is safe. Walk more instead":+n>room?c+"ut about "+room+" calories "+per+" day"+(z&&z.indexOf("drop")<0?z:""):s)
+    .replace(/قلّل (?:حوالي )?(\d+) سعر في اليوم(، أو زوّد مشي| لو عايزه يتحرك|، أو شيل 50 جم[^.<]*)?/g,(s,n,z)=>
+      no?"متقللش الأكل: "+fl+" سعر أقل رقم آمن. زوّد مشي بدالها":+n>room?"قلّل حوالي "+room+" سعر في اليوم"+(z&&z.indexOf("شيل")<0?z:""):s);
+}
 function measureReport(cur,ref,days){
   if(!cur) return "";
   if(!ref) return '<div class="rep"><p>'+tr('First set saved. The report needs a second measurement to compare against.',
@@ -8291,6 +8334,7 @@ function measureReport(cur,ref,days){
     P.push('<p class="warn">'+tr('<b>The waist moved a lot.</b> More than 1.2 cm a week is water, a different tape position, or '+(dWa<0?'a very aggressive deficit.':'a lot of extra food.'),
       '<b>الوسط اتغيّر كتير.</b> أكتر من 1.2 سم في الأسبوع يبقى مية، أو المازورة اتحطت في مكان تاني، أو '+(dWa<0?'عجز سعرات كبير قوي.':'أكل زيادة كتير.'))+'</p>');
 
+  const pi=P.length;                 /* the waist and scale line starts here; the pace line below must not argue with it */
   if(dWa!==null&&dKg!==null){
     const wD=dWa<=-0.3, wF=Math.abs(dWa)<0.3, wU=dWa>=0.3;
     const kD=dKg<=-0.3, kF=Math.abs(dKg)<0.3, kU=dKg>=0.3;
@@ -8336,22 +8380,24 @@ function measureReport(cur,ref,days){
       '<b>الوسط '+(dWa<0?"نزل ":"زاد ")+Math.abs(dWa).toFixed(1)+' سم.</b> سجّل وزنك يوم القياس والتقرير يقدر يقولك ده دهون ولا مية.')+'</p>');
   }
 
+  const pair=dWa!==null&&dKg!==null;
   if(dKg!==null&&wk>=0.8&&goal==="gain"){
-    const gw=Math.round((dKg/wk)*1000);
-    if(gw>rt*1300) P.push('<p class="warn">'+tr('<b>Gaining too fast.</b> '+gw+' g a week is more than your plan, and the extra is mostly fat. Cut about 200 calories a day.',
-      '<b>بتزيد بسرعة زيادة.</b> '+gw+' جم في الأسبوع أكتر من خطتك، والزيادة معظمها دهون. قلّل حوالي 200 سعر في اليوم.')+'</p>');
+    const gw=Math.round((dKg/wk)*1000), fat=pair&&dWa>=0.3&&dWa/dKg>1;      /* that line already says cut */
+    if(gw>rt*1300&&!fat&&pair) P.length=pi;
+    if(gw>rt*1300){ if(!fat) P.push('<p class="warn">'+tr('<b>Gaining too fast.</b> '+gw+' g a week is more than your plan, and the extra is mostly fat. Cut about 200 calories a day.',
+      '<b>بتزيد بسرعة زيادة.</b> '+gw+' جم في الأسبوع أكتر من خطتك، والزيادة معظمها دهون. قلّل حوالي 200 سعر في اليوم.')+'</p>'); }
     else if(gw>=rt*700) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+gw+' g a week, in line with your plan.',
       '<b>السرعة مظبوطة.</b> '+gw+' جم في الأسبوع، ماشي مع خطتك.')+'</p>');
-    else if(gw>0&&dKg>=0.3) P.push('<p>'+tr('<b>Slow.</b> '+gw+' g a week. Add about 200 calories a day if you want it to move.',
+    else if(gw>0&&dKg>=0.3&&!pair) P.push('<p>'+tr('<b>Slow.</b> '+gw+' g a week. Add about 200 calories a day if you want it to move.',
       '<b>بطيء.</b> '+gw+' جم في الأسبوع. زوّد حوالي 200 سعر في اليوم لو عايزه يتحرك.')+'</p>');
   }
   if(dKg!==null&&wk>=0.8&&goal==="lose"){
     const gw=Math.round((dKg/wk)*1000), fast=Math.max(700,Math.round(rt*1300));
     if(gw<=-rt*700&&gw>=-fast) P.push('<p class="good">'+tr('<b>The rate is right.</b> '+Math.abs(gw)+' g a week'+(rt>0.75?', in line with your plan.':' is the band that keeps muscle.'),
       '<b>السرعة مظبوطة.</b> '+Math.abs(gw)+' جم في الأسبوع'+(rt>0.75?'، ماشي مع خطتك.':' ده المعدل اللي بيحافظ على العضل.'))+'</p>');
-    else if(gw<-fast) P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past '+fast+' g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
-      '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد '+fast+' جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>');
-    else if(gw<0) P.push('<p>'+tr('<b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.',
+    else if(gw<-fast){ if(pair&&dWa>-0.3) P.length=pi; P.push('<p class="warn">'+tr('<b>Too fast.</b> '+Math.abs(gw)+' g a week. Past '+fast+' g you pay in muscle, more so on short sleep. Add 200-300 calories a day.',
+      '<b>سريع زيادة.</b> '+Math.abs(gw)+' جم في الأسبوع. بعد '+fast+' جم بتدفع التمن من عضلك، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.')+'</p>'); }
+    else if(gw<0&&!pair) P.push('<p>'+tr('<b>Slow.</b> '+Math.abs(gw)+' g a week. Cut about 200 calories a day if you want it to move.',
       '<b>بطيء.</b> '+Math.abs(gw)+' جم في الأسبوع. قلّل حوالي 200 سعر في اليوم لو عايزه يتحرك.')+'</p>');
   }
 
@@ -8379,7 +8425,7 @@ function measureReport(cur,ref,days){
     P.push('<p>'+tr('Body fat estimate moved from <b>'+b0.toFixed(1)+'%</b> to <b>'+b1.toFixed(1)+'%</b>. The number itself can be off by 3-4 points, but it is the same formula every time, so the direction is reliable.',
       'نسبة الدهون التقريبية اتحركت من <b>'+b0.toFixed(1)+'%</b> لـ <b>'+b1.toFixed(1)+'%</b>. الرقم نفسه ممكن يبعد 3-4 درجات عن الحقيقة، بس نفس المعادلة كل مرة، فالاتجاه مضمون.')+'</p>');
 
-  return '<div class="rep">'+P.join("")+'</div>';
+  return '<div class="rep">'+cutSafe(P.join(""))+'</div>';
 }
 
 function bodyView(){
@@ -8424,10 +8470,12 @@ function bodyView(){
       if(g<=-lo&&g>=-hi)v="<b>On target.</b> You are losing "+Math.abs(g)+" g a week, in line with your plan. Keep the same intake.";
       else if(g<-hi)v=tr("<b>Losing too fast.</b> "+Math.abs(g)+" g a week is faster than your plan, and you start giving up muscle, more so on short sleep. Add 200-300 calories per day.",
         "<b>بتخس بسرعة زيادة.</b> "+Math.abs(g)+" جم في الأسبوع أسرع من خطتك، وكده بتبدأ تخسر عضل، خصوصاً لو نومك قليل. زوّد 200-300 سعر في اليوم.");
-      else if(g<0)v="<b>Losing too slowly.</b> Cut about 200 calories per day"+(ACC.mode==="owner"?", or drop 50 g of rice from the post-gym meal":"")+".";
+      else if(g<0)v=tr("<b>Losing too slowly.</b> Cut about 200 calories per day"+(ACC.mode==="owner"?", or drop 50 g of rice from the post-gym meal":"")+".",
+        "<b>بتخس ببطء.</b> قلّل حوالي 200 سعر في اليوم"+(ACC.mode==="owner"?"، أو شيل 50 جم رز من وجبة بعد الجيم":"")+".");
       else v=tr("<b>Not losing.</b> You are at or above maintenance. Cut 300 calories per day.",
         "<b>مش بتخس.</b> إنت على سعرات الثبات أو أكتر. قلّل 300 سعر في اليوم.");
     }
+    v=cutSafe(v);
   }
   const wrows=w.slice(0,14).map(e=>'<div class="hrow"><span class="d">'+fmt(e.d)+'</span>'+
     '<span class="v">'+e.v.toFixed(1)+' kg</span>'+
