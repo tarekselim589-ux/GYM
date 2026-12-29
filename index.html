@@ -2007,7 +2007,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-1";
+const APP_V="2026.12.30-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6298,6 +6298,12 @@ function pnCard(){
     tr("Your coach's messages, changes to your program, the weekly report and the weigh-in reminder reach your phone even when the app is closed.",
       "رسايل الكوتش، وأي تعديل في برنامجك، وتقرير الأسبوع، وتذكير الوزن يوصلوك على الموبايل حتى والتطبيق مقفول.")+'</p>'+
     '<div class="row"><button class="yes" onclick="GYM4.pnOn()">'+tr("Turn on","شغّل")+'</button><button onclick="GYM4.pnNo()">'+tr("Not now","مش دلوقتي")+'</button></div></div>';
+}
+/* Home is drawn from this phone's copy before Firebase says who is signed in, and the card
+   needs to know: once it does, Home is drawn again if the card is missing */
+function pnLate(){
+  if(!started||!store||!store.program||!home||syHands()||document.querySelector("#g4 .pnc")||!pnCard()) return;
+  render();
 }
 /* the coach with a client open: will a message ring there */
 let pnHas=null;
@@ -13860,7 +13866,7 @@ async function openLog(o){
   pushCloud().catch(function(){});
   setTimeout(function(){ dailySnap(); },1500);
   setTimeout(function(){ bkAuto(); },4000);
-  pnSoon(3000); pnCold();
+  pnSoon(3000); pnCold(); pnLate();
 }
 txLogin();
 instPaint();
@@ -13873,6 +13879,7 @@ window.addEventListener("fbauth",function(e){
     if(early&&u.uid!==earlyUid){ location.reload(); return; }
     if(early&&earlyUid!==window.FB.OWNER){ verifyEarly(u.uid); return; }
     start();
+    pnLate();
   }else{
     let last=null; try{ last=localStorage.getItem(LASTUID); localStorage.removeItem(LASTUID); }catch(x){}
     if(started){ if(!outHand) authLog("gone"); location.reload(); return; }

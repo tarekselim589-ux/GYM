@@ -658,6 +658,12 @@ module.exports = async (a, t) => {
         ACC.mode="owner"; API.home(); out.owner=card()&&/مقفولة/.test(srow());
         ACC.mode="user"; V.TRY=["t"]; API.home(); out.tri=card(); V.TRY=[];
         V.OPEN=true; API.home(); out.open=card();
+        /* the owner opens early: Home is there before the sign-in is known, the card comes with it */
+        { const e0=early, u0=earlyUid, a0=authSeen, l0=localStorage.getItem(LASTUID), own={uid:"own"}, sign=()=>window.dispatchEvent(new CustomEvent("fbauth",{detail:own}));
+          ACC.mode="owner"; early=true; earlyUid="own"; authSeen=true; window.FB.user=undefined; API.home(); out.lateNo=!card();
+          window.FB.user=own; cnEdit=true; sign(); out.lateBusy=!card(); cnEdit=false; sign(); out.late=card();
+          early=e0; earlyUid=u0; authSeen=a0; if(l0===null) localStorage.removeItem(LASTUID); else localStorage.setItem(LASTUID,l0);
+          window.FB.user={uid:"t"}; ACC.mode="user"; API.home(); }
         Store.readonly=true; API.home(); out.ro=!card(); Store.readonly=false;
         store.weights=[{d:"2026-12-20",v:80}]; store.wrep=[{d:"2026-12-26",seen:1},{d:"2027-01-02"}]; ACC.free=false; ACC.until=777;
         V.turnOn=async(u,i)=>{ info=i; on=true; return "on"; }; await API.pnOn();
@@ -688,6 +694,7 @@ module.exports = async (a, t) => {
         localStorage.removeItem("vpush"); localStorage.removeItem("vpush.no"); mk(); }
       return out; })()`);
     t.ok("phone notifications: hidden until set up, then the owner only, then everyone", r.off && r.mine && r.owner && r.tri && r.open && r.ro, r);
+    t.ok("phone notifications: the card also comes when the sign-in is known after Home was drawn, never while he types", r.lateNo && r.lateBusy && r.late, r);
     t.ok("phone notifications: turned on and off from Home and Settings, «not now» stays", r.turned && r.offd && r.no, r);
     t.ok("phone notifications: the service gets dates only, never a weight", r.info && r.noWeigh && r.never && r.sync, r);
     t.ok("phone notifications: signing out stops them first", r.signout, r);
