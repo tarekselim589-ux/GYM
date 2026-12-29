@@ -2004,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-4";
+const APP_V="2026.12.29-5";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4725,15 +4725,11 @@ const SPL=Object.assign({},SPLITS,HSPLITS);
 const wkSort=L=>L.slice().sort((a,b)=>((a+1)%7)-((b+1)%7));
 const FOCUS_OF={chest:["chest"],back:["back"],delts:["delts"],arms:["biceps","triceps"],legs:["quads","hams"],glutes:["glutes"],abs:["abs"]};
 const MAIN_OF={chest:["inclinePress"],back:["hRow"],delts:["lateral"],arms:["biceps","triceps"],legs:["legPress"],glutes:["glute"],abs:["abs"]};
-const SEXW={f:{quads:3,hams:3,glutes:4,abs:2,delts:0,chest:-3,biceps:-3,triceps:-3,back:0,calves:0},m:{chest:1,back:1,delts:1,biceps:1,triceps:1}};
+/* Men and women get the same program (29 Dec 2026): the research finds the same gains on the
+   same work. Where someone wants more of a muscle, the Focus question gives it. */
 
-function build(){
-  if(health()) return hbuild();
-  const L=A.lvl, lv=minor()?"b":L, int=minor()&&A.int==="h"?"m":A.int;
-  const no=new Set([].concat(...A.inj.map(k=>NOPE[k]||[])));
-  const FO=A.focus.filter(f=>FOCUS_OF[f]), fm=new Set([].concat(...FO.map(f=>FOCUS_OF[f])));
-  const used={}, ids=split(), capOf=id=>lv==="b"?5:/^U/.test(id)?7:6;
-  const pick=(slot,seen)=>{
+/* a slot's move: the level's list minus the injuries and what the day already has, least used first */
+const mkPick=(lv,no,used)=>(slot,seen)=>{
     let k=slot;
     for(let hop=0;hop<3;hop++){
       let c=(S[k][lv]||S[k].b).filter(n=>!no.has(n)&&!seen.has(n));
@@ -4742,11 +4738,84 @@ function build(){
       k=INSTEAD[k]; if(!k) return null;
     }
     return null;
+};
+/* a move's numbers: sets, reps, rest and its note, from the experience and the intensity */
+const mkNum=(lv,int)=>{
+  const base={b:{c:3,i:2},i:{c:3,i:3},a:{c:4,i:3}}[lv]||{c:3,i:3};
+  return e=>{
+    let s=e.c?base.c:base.i;
+    if(int==="l") s-=1; if(int==="h"&&!e.c) s+=1;
+    /* never under 3 sets, whatever the intensity: light is lighter in its reps and weights */
+    s=Math.max(3,Math.min(4,s)); if(e.lead) s+=1;
+    e.s=s;
+    e.r=int==="l"||e.m==="abs"?"12-15":e.c?(lv==="b"?"10-12":"8-12"):"10-15";
+    e.rest=int==="l"?(e.c?90:60):(e.c?150:90);
+    e.why=int==="l"?dtr("Stop 3 reps before failure","وقّف قبل الفشل بـ 3 تكرارات"):int==="m"?dtr("Stop 2 reps before failure","وقّف قبل الفشل بتكرارين"):e.c?dtr("Stop 1 rep before failure","وقّف قبل الفشل بتكرار"):dtr("Last set to failure","آخر ست للفشل");
+    const ni=NOTE_INJ[e.n]; if(ni) A.inj.forEach(k=>{ if(ni[k]) e.why+=" · "+ni[k](); });
   };
+};
+/* Every muscle up to the bottom of its weekly range (TARGET_LV for the experience, a focus muscle
+   2 more), as the muscle map counts it. First a set more on its own moves (up to 4, the day's
+   leading move 5), then a move of its own on a day that trains that half of the body. A day never
+   goes past cap(d) moves nor its sets (beginner 20, intermediate 26, advanced 28), so on 2 or 3 days
+   a week some muscles can stay under. Traps have no slot, so none is added for them.
+   Returns how many changes were made. */
+const UPM=new Set(["chest","back","delts","biceps","triceps","traps"]);
+const half=m=>m==="abs"?"abs":UPM.has(m)?"up":"lo";
+const tailM=e=>e.m==="abs"||e.m==="calves"||e.m==="cardio";
+function fillMin(days,lv,fm,pick,num,cap,used){
+  const T=TARGET_LV[lv]||TARGET_LV.i, bud=lv==="b"?20:lv==="a"?28:26;
+  const dS=d=>d.ex.reduce((a,e)=>a+(e.m==="cardio"?0:(+e.s||0)),0);
+  const have=m=>days.reduce((a,d)=>a+d.ex.reduce((x,e)=>x+(e.m===m?(+e.s||0):0),0),0);
+  let n=0;
+  MZ.forEach(m=>{
+    const t=T[m]; if(!t) return;
+    const need=t[0]+(fm.has(m)?2:0), slots=Object.keys(S).filter(k=>S[k].m===m).sort((a,b)=>S[a].c-S[b].c);
+    for(let g=0;g<40&&have(m)<need;g++){
+      const c=[]; days.forEach(d=>{ if(dS(d)>=bud) return; d.ex.forEach(e=>{ if(e.m===m&&(+e.s||0)<(e.lead?5:4)) c.push(e); }); });
+      if(c.length){ c.sort((a,b)=>((+a.s||0)-(+b.s||0))||((b.c||0)-(a.c||0))); c[0].s=(+c[0].s||0)+1; n++; continue; }
+      /* abs and calves are short moves: one past the day's size, as abs always were */
+      const room=d=>d.ex.length<cap(d)+(m==="abs"||m==="calves"?1:0);
+      const ds=days.filter(d=>room(d)&&dS(d)+3<=bud&&(m==="abs"||d.ex.some(e=>half(e.m)===half(m))))
+        .sort((a,b)=>(a.ex.some(e=>e.m===m)-b.ex.some(e=>e.m===m))||(dS(a)-dS(b)));
+      let put=null;
+      for(const d of ds){
+        const seen=new Set(d.ex.map(e=>e.n));
+        for(const k of slots){ const p=pick(k,seen); if(!p||S[p.k].m!==m) continue;
+          const e={k:p.k,n:p.n,m:m,c:S[p.k].c,p:0,fill:1}; num(e); if(dS(d)+e.s>bud) continue;
+          let at=d.ex.length; if(!tailM(e)) while(at>0&&tailM(d.ex[at-1])) at--;
+          d.ex.splice(at,0,e); used[p.n]=(used[p.n]||0)+1; put=e; break; }
+        if(put) break;
+      }
+      if(!put) break; n++;
+    }
+  });
+  return n;
+}
+/* an old program from «Make me a program» (store.program), filled once by the same rules:
+   only a set more or a move added, nothing taken away. Added moves come back as {n,m,s,r,rest,why}. */
+function fillOld(a,age,P){
+  set(a,age,"hold",0); if(!Array.isArray(A.inj)) A.inj=[]; if(!Array.isArray(A.focus)) A.focus=[];
+  const lv=minor()?"b":(A.lvl==="a"||A.lvl==="i"?A.lvl:"b"), int=minor()&&A.int==="h"?"m":(A.int==="l"||A.int==="h"?A.int:"m");
+  const no=new Set([].concat(...(A.inj||[]).map(k=>NOPE[k]||[]))), fm=new Set([].concat(...(A.focus||[]).filter(f=>FOCUS_OF[f]).map(f=>FOCUS_OF[f])));
+  const used={}, big=n=>Object.keys(S).some(k=>S[k].c&&[].concat(S[k].b||[],S[k].i||[],S[k].a||[]).indexOf(n)>=0)?1:0;
+  const days=P.filter(p=>p&&Array.isArray(p.ex)).map(p=>({p:p,ex:p.ex.map(e=>{ used[e.n]=(used[e.n]||0)+1;
+    return {src:e,n:e.n,m:e&&e.m,s:+(e&&e.s)||0,c:big(e&&e.n)}; })}));
+  const n=fillMin(days,lv,fm,mkPick(lv,no,used),mkNum(lv,int),d=>Math.max(8,d.ex.length),used);
+  return {n:n,int:int,days:days};
+}
+
+function build(){
+  if(health()) return hbuild();
+  const L=A.lvl, lv=minor()?"b":L, int=minor()&&A.int==="h"?"m":A.int;
+  const no=new Set([].concat(...A.inj.map(k=>NOPE[k]||[])));
+  const FO=A.focus.filter(f=>FOCUS_OF[f]), fm=new Set([].concat(...FO.map(f=>FOCUS_OF[f])));
+  const used={}, ids=split(), capOf=id=>lv==="b"?5:/^U/.test(id)?7:6;
+  const pick=mkPick(lv,no,used);
   const days=ids.map((id,di)=>{
     const D=DAYS[id], seen=new Set(), cap=capOf(id);
     let rows=D[1].map(([k,p],i)=>{ const m=S[k].m, f=fm.has(m);
-      return {k:k,bp:p,p:p+((SEXW[A.sex]||{})[m]||0)+(A.sex==="f"&&k==="rearDelt"?3:0)+(f?20:0),f:f,i:i}; });
+      return {k:k,bp:p,p:p+(f?20:0),f:f,i:i}; });
     rows.sort((a,b)=>b.p-a.p);
     const out=[], mus={};
     for(const r of rows){
@@ -4795,18 +4864,10 @@ function build(){
     d.ex.push({k:"abs",n:g.n,m:"abs",c:0,p:1}); used[g.n]=(used[g.n]||0)+1; absN++;
   }
   /* the numbers */
-  const base={b:{c:3,i:2},i:{c:3,i:3},a:{c:4,i:3}}[lv];
-  days.forEach(d=>d.ex.forEach(e=>{
-    let s=e.c?base.c:base.i;
-    if(int==="l") s-=1; if(int==="h"&&!e.c) s+=1;
-    /* never under 3 sets, whatever the intensity: light is lighter in its reps and weights */
-    s=Math.max(3,Math.min(4,s)); if(e.lead) s+=1;
-    e.s=s;
-    e.r=int==="l"||e.m==="abs"?"12-15":e.c?(lv==="b"?"10-12":"8-12"):"10-15";
-    e.rest=int==="l"?(e.c?90:60):(e.c?150:90);
-    e.why=int==="l"?dtr("Stop 3 reps before failure","وقّف قبل الفشل بـ 3 تكرارات"):int==="m"?dtr("Stop 2 reps before failure","وقّف قبل الفشل بتكرارين"):e.c?dtr("Stop 1 rep before failure","وقّف قبل الفشل بتكرار"):dtr("Last set to failure","آخر ست للفشل");
-    const ni=NOTE_INJ[e.n]; if(ni) A.inj.forEach(k=>{ if(ni[k]) e.why+=" · "+ni[k](); });
-  }));
+  const num=mkNum(lv,int);
+  days.forEach(d=>d.ex.forEach(num));
+  /* then every muscle up to the bottom of its weekly range */
+  fillMin(days,lv,fm,pick,num,d=>capOf(d.id)+1,used);
   /* pairs and drops: only on the hardest setting, never for a beginner or under 18 */
   const can=int==="h"&&lv!=="b"&&!minor();
   if(can) days.forEach(d=>{
@@ -4850,6 +4911,7 @@ function build(){
 const set=(a,age,goal,rot)=>{ A=a; AGE=+age||25; GOAL=goal||"hold"; ROT=+rot||0; };
 return {S:S,SPLITS:SPL,DAYS:DAYS,HS:HS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort,
   build:(a,age,goal,rot)=>{ set(a,age,goal,rot); return build(); },
+  fillOld:fillOld,
   opts:(a,age)=>{ set(a,age); return splitOpts(); }};
 })();
 
@@ -7057,6 +7119,34 @@ function set3(){
     latCache={};
   }
   save(); if(mine) render();
+}
+/* ---- 29 Dec 2026: a program from «Make me a program» (by him or the coach) gets every muscle up
+   to the bottom of its weekly range, once, on his own phone, by the same rules as a new one
+   (WZ.fillOld): a set more on a move, or a move of its own. Nothing is taken away, nothing logged
+   is touched. The 50+ program is left as it is. */
+function fill1(){
+  store.mig=store.mig||{};
+  if(ACC.mode!=="user"||Store.readonly||store.mig.fill1||!Array.isArray(store.program)) return;
+  store.mig.fill1=1;
+  const w=store.wiz, P=store.program;
+  const mine=!!(w&&w.a&&w.at===store.progFrom&&WZ_NAME.test(String(store.progName||"")))&&w.a.hp!=="h"&&!P.some(p=>p&&p.hp);
+  let n=0;
+  if(mine){
+    const r=WZ.fillOld(jcp(w.a),wzEstAge()||25,P), ids=new Set(P.reduce((a,p)=>a.concat((p&&p.ex||[]).map(e=>e&&e.id)),[]));
+    r.days.forEach(d=>{
+      d.p.ex=d.ex.map(x=>{
+        if(x.src){ if(+x.src.s!==+x.s){ x.src.s=x.s; n++; } return x.src; }
+        const L=EXLIB.find(q=>exKey(q[0])===exKey(x.n))||[x.n,x.m,"general"];
+        let id=uid(); while(ids.has(id)) id=uid(); ids.add(id);
+        const e={id:id,n:L[0],s:x.s,r:x.r,rest:x.rest,why:x.why||"",m:L[1],h:L[2]};
+        if(r.int==="l") e.sl=1;
+        n++; return e;
+      });
+    });
+    latCache={};
+  }
+  save();
+  if(n){ render(); note(tr("Your program got a few more sets, so every muscle gets enough each week","برنامجك اتظبط: زوّدنا شوية مجموعات عشان كل عضلة تاخد كفايتها في الأسبوع")); }
 }
 let pgA=null;                 /* the change he is being asked about */
 /* P takes the place of the program. Nothing logged is touched. fr: the ones that
@@ -13658,7 +13748,7 @@ async function openLog(o){
   }else if(Store.seen) SY.at=Date.now();
   liveOn();
   /* his own program changes, once the account was seen */
-  if(!o.ro&&!o.view&&SY.at){ tweak1(); set3(); }
+  if(!o.ro&&!o.view&&SY.at){ tweak1(); set3(); fill1(); }
   /* the account was just read: everything from the start again shows now, not at the first tap */
   if(!o.ro&&!o.view&&SY.at&&ACC.mode==="user"&&(+store.rsN||0)<RS_N) render();
   /* read-only keeps this copy to go back to; viewing sends nothing on open */

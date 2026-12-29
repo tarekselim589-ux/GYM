@@ -269,6 +269,48 @@ module.exports = async (a, t) => {
     t.ok("wizard: the place he reached goes once the program is made; none when he opens it himself", r.gone && r.self, r);
     t.ok("wizard: the coach still sees the experience page", r.coach, r);
   }
+  {
+    /* 29 Dec 2026: the same program for men and women; every muscle up to the bottom of its weekly
+       range within the day's size and sets; old wizard programs filled once, only by adding */
+    const r = await a.T(`(()=>{ mk(); const out={}, WD={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
+      const ser=P=>P.days.map(d=>d.wd+":"+d.ex.map(e=>e.n+"/"+e.s+"/"+e.r).join(",")).join(";");
+      const sets=P=>{ const c={}; P.days.forEach(d=>d.ex.forEach(e=>{ if(e.m!=="cardio") c[e.m]=(c[e.m]||0)+e.s; })); return c; };
+      let same=true, full=true, inDay=true; const miss=[];
+      ["b","i","a"].forEach(lvl=>[2,3,4,5,6].forEach(nd=>[["bal"],["glutes"],["arms","chest"]].forEach(focus=>{
+        const a={sex:"m",wd:WD[nd],split:null,lvl:lvl,focus:focus,int:"m",inj:["none"]};
+        WZ.opts(jcp(a),30).forEach(sp=>{ a.split=sp;
+          const M=WZ.build(jcp(a),30,"hold",0), Fm=WZ.build(Object.assign(jcp(a),{sex:"f"}),30,"hold",0);
+          if(ser(M)!==ser(Fm)) same=false;
+          const bud=lvl==="b"?20:lvl==="a"?28:26;
+          M.days.forEach(d=>{ const ds=d.ex.reduce((x,e)=>x+(e.m==="cardio"?0:e.s),0); if(ds>bud||d.ex.length>8) inDay=false; });
+          if(nd>=5){ const c=sets(M), T=TARGET_LV[lvl], fm=new Set([].concat(...focus.map(f=>WZ.FOCUS_OF[f]||[])));
+            MZ.forEach(m=>{ if(m==="traps") return; if((c[m]||0)<T[m][0]+(fm.has(m)?2:0)&&!(lvl!=="b"&&nd===5)) { full=false; miss.push(lvl+nd+sp+m); } }); }
+        }); })));
+      out.same=same; out.full=full; out.inDay=inDay; out.miss=miss.slice(0,5);
+      /* an old program (made before, without calves and with less chest), filled once */
+      mk(); delete store.mig.fill1; const a={sex:"f",wd:[0,1,3,4],split:"UL4",lvl:"i",focus:["bal"],int:"m",inj:["none"]};
+      const P=wzProg(WZ.build(jcp(a),30,"hold",0)); P.forEach(p=>{ p.ex=p.ex.filter(e=>e.m!=="calves"); });
+      const ch=P.find(p=>p.ex.some(e=>e.m==="chest")); ch.ex=ch.ex.filter((e,i)=>!(e.m==="chest"&&i>0));
+      store.program=P; store.progFrom=gymIso(); store.progName="برنامجي · Upper / Lower"; store.wiz={a:a,at:store.progFrom,t:Date.now()};
+      const e0=P[0].ex[0]; logs(P[0].id).sessions.push({date:isoAgo(2),ex:{[e0.id]:[["40","10",""],["40","9",""],["40","8",""]]}});
+      const before=JSON.stringify(store.days), ids=P.map(p=>p.ex.map(e=>e.id).join()).join(";");
+      const c0=sets({days:store.program}); fill1(); const c1=sets({days:store.program});
+      out.added=(c1.calves||0)>=4&&(c1.chest||0)>(c0.chest||0)&&!c0.calves;
+      out.kept=store.program.every((p,i)=>ids.split(";")[i].split(",").every(id=>p.ex.some(e=>e.id===id)))&&JSON.stringify(store.days)===before;
+      out.newOk=store.program.every(p=>p.ex.every(e=>e.id&&e.n&&e.m&&+e.s>=3&&e.r&&e.rest));
+      const snap=JSON.stringify(store.program); fill1(); out.once=store.mig.fill1===1&&JSON.stringify(store.program)===snap;
+      /* not his own hand-made one, not a ready one from the coach */
+      mk(); delete store.mig.fill1; store.program=jcp(P); store.wiz={own:1,at:gymIso(),t:Date.now()}; store.progFrom=gymIso(); store.progName="برنامجي · Upper / Lower";
+      let sn=JSON.stringify(store.program); fill1(); out.own=JSON.stringify(store.program)===sn;
+      mk(); delete store.mig.fill1; store.program=jcp(P); store.wiz={a:a,at:gymIso(),t:Date.now(),by:"c"}; store.progFrom=gymIso(); store.progName="Coach plan";
+      sn=JSON.stringify(store.program); fill1(); out.ready=JSON.stringify(store.program)===sn;
+      return out; })()`);
+    t.ok("wizard: men and women with the same answers get the same program", r.same, r);
+    t.ok("wizard: on 6 days (5 for a beginner) every muscle reaches the bottom of its weekly range (traps have no slot)", r.full, r);
+    t.ok("wizard: no day past its sets (20 / 26 / 28) or 8 moves", r.inDay, r);
+    t.ok("old wizard program: filled once, only by adding (calves, more chest), logged numbers and moves kept", r.added && r.kept && r.newOk && r.once, r);
+    t.ok("old program fill: not a hand-made one, not a ready one from the coach", r.own && r.ready, r);
+  }
 
   /* ---------- 3. a ready program from the coach arrives ---------- */
   {
