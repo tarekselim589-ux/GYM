@@ -2004,7 +2004,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.29-5";
+const APP_V="2026.12.29-6";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -4599,12 +4599,13 @@ const S={
  glute:{m:"glutes",c:1,b:["Machine Hip Thrust","Glute Bridge"],i:["Hip Thrust","Machine Hip Thrust"],a:["Hip Thrust","Machine Hip Thrust"]},
  gluteIso:{m:"glutes",c:0,b:["Hip Abduction","Cable Kickback"],i:["Cable Kickback","Hip Abduction","Cable Hip Abduction"],a:["Cable Kickback","Cable Hip Abduction","Hip Abduction"]},
  calves:{m:"calves",c:0,b:["Calf Raise","Seated Calf Raise"],i:["Calf Raise","Seated Calf Raise","Leg Press Calf Raise"],a:["Calf Raise","Seated Calf Raise","Smith Calf Raise"]},
+ traps:{m:"traps",c:0,b:["Shrugs"],i:["Shrugs","Barbell Shrug"],a:["Barbell Shrug","Shrugs"]},
  abs:{m:"abs",c:0,b:["Abdominal Machine","Kneeling Cable Crunch"],i:["Kneeling Cable Crunch","Captain's Chair Knee","Cable Woodchop"],a:["Captain's Chair Knee","Kneeling Cable Crunch","Ab Wheel Rollout"]}
 };
 /* what an injury takes out, and what a slot turns into when nothing in it is left */
 const NOPE={
  knee:["Back Squat","Front Squat","Narrow Hack Squat","Smith Squat","Goblet Squat","Landmine Squat","Dumbbell Sumo Squat","Bulgarian Split Squat","Walking Lunge","Step-up","Leg Extension"],
- back:["Romanian Deadlift","Dumbbell RDL","Barbell Row","T-Bar Row","Back Squat","Front Squat","Deadlift","One-Arm Dumbbell Row","Barbell Overhead Press","Goblet Squat"],
+ back:["Romanian Deadlift","Dumbbell RDL","Barbell Row","T-Bar Row","Back Squat","Front Squat","Deadlift","One-Arm Dumbbell Row","Barbell Overhead Press","Goblet Squat","Barbell Shrug"],
  shoulder:["Barbell Overhead Press","Seated Dumbbell Press","Smith Shoulder Press","Machine Shoulder Press","Arnold Press","Pull-up","Wide Grip Pull-up / Lat Pulldown","Upright Row","Dips (Machine)","Dips (Chest)","Flat Bench Press","Incline Bench Press","Skull Crusher","Close Grip Bench Press"]};
 const INSTEAD={squat:"legPress",lunge:"glute",quadIso:"hamCurl",hinge:"hamCurl",ohPress:"rearDelt"};
 /* 50 and over, "health & fitness" (A.hp "h"): machines and cables only, easy to set up, no free weights */
@@ -4758,7 +4759,7 @@ const mkNum=(lv,int)=>{
    2 more), as the muscle map counts it. First a set more on its own moves (up to 4, the day's
    leading move 5), then a move of its own on a day that trains that half of the body. A day never
    goes past cap(d) moves nor its sets (beginner 20, intermediate 26, advanced 28), so on 2 or 3 days
-   a week some muscles can stay under. Traps have no slot, so none is added for them.
+   a week some muscles can stay under. Traps come only from here (no day has a traps slot).
    Returns how many changes were made. */
 const UPM=new Set(["chest","back","delts","biceps","triceps","traps"]);
 const half=m=>m==="abs"?"abs":UPM.has(m)?"up":"lo";
@@ -4768,15 +4769,18 @@ function fillMin(days,lv,fm,pick,num,cap,used){
   const dS=d=>d.ex.reduce((a,e)=>a+(e.m==="cardio"?0:(+e.s||0)),0);
   const have=m=>days.reduce((a,d)=>a+d.ex.reduce((x,e)=>x+(e.m===m?(+e.s||0):0),0),0);
   let n=0;
-  MZ.forEach(m=>{
+  /* traps last: what is left of the days goes to them */
+  MZ.filter(m=>m!=="traps").concat(["traps"]).forEach(m=>{
     const t=T[m]; if(!t) return;
     const need=t[0]+(fm.has(m)?2:0), slots=Object.keys(S).filter(k=>S[k].m===m).sort((a,b)=>S[a].c-S[b].c);
     for(let g=0;g<40&&have(m)<need;g++){
       const c=[]; days.forEach(d=>{ if(dS(d)>=bud) return; d.ex.forEach(e=>{ if(e.m===m&&(+e.s||0)<(e.lead?5:4)) c.push(e); }); });
       if(c.length){ c.sort((a,b)=>((+a.s||0)-(+b.s||0))||((b.c||0)-(a.c||0))); c[0].s=(+c[0].s||0)+1; n++; continue; }
-      /* abs and calves are short moves: one past the day's size, as abs always were */
-      const room=d=>d.ex.length<cap(d)+(m==="abs"||m==="calves"?1:0);
-      const ds=days.filter(d=>room(d)&&dS(d)+3<=bud&&(m==="abs"||d.ex.some(e=>half(e.m)===half(m))))
+      /* abs, calves and shrugs are short moves: one past the day's size, as abs always were;
+         abs and shrugs go on any day (shrugs fit a leg day as well as a pull day) */
+      const short=m==="abs"||m==="calves"||m==="traps", any=m==="abs"||m==="traps";
+      const room=d=>d.ex.length<cap(d)+(short?1:0);
+      const ds=days.filter(d=>room(d)&&dS(d)+3<=bud&&(any||d.ex.some(e=>half(e.m)===half(m))))
         .sort((a,b)=>(a.ex.some(e=>e.m===m)-b.ex.some(e=>e.m===m))||(dS(a)-dS(b)));
       let put=null;
       for(const d of ds){
@@ -5029,7 +5033,7 @@ const wzSlotN=k=>({chestPress:dtr("Chest press","ضغط صدر"),inclinePress:dt
   biceps:dtr("Biceps","باي"),bicepsB:dtr("Biceps · hammer","باي · هامر"),triceps:dtr("Triceps","تراي"),tricepsB:dtr("Triceps, second","تراي تاني"),
   squat:dtr("Squat","سكوات"),legPress:dtr("Leg press","ليج برس"),lunge:dtr("Lunge","لانج"),quadIso:dtr("Quads isolation","فخذ أمامي · عزل"),
   hinge:dtr("Hinge · hamstrings","رومانيان · خلفية"),hamCurl:dtr("Leg curl · hamstrings","ليج كيرل · خلفية"),glute:dtr("Glutes","مؤخرة"),gluteIso:dtr("Glutes isolation","مؤخرة · عزل"),
-  calves:dtr("Calves","سمانة"),abs:dtr("Abs","بطن")})[k]||k;
+  calves:dtr("Calves","سمانة"),traps:dtr("Traps","ترابيس"),abs:dtr("Abs","بطن")})[k]||k;
 /* one exercise as the builder keeps it: the big movements 8-12 with 2:00 rest, the small ones 10-15 with 1:30 */
 const wzOwnNew=(n,m,c)=>m==="cardio"?{n:n,m:"cardio",s:1,r:"8-13",rest:60,cardio:15}:c?{n:n,m:m,s:3,r:"8-12",rest:120}:{n:n,m:m,s:3,r:"10-15",rest:90};
 const wzOwnNew0=x=>{ const S=Object.keys(WZ.S).find(k=>WZ.S[k].c&&wzSlotEx(k).indexOf(x[0])>=0); return x[1]==="cardio"?wzOwnNew(x[0],"cardio"):wzOwnNew(x[0],x[1],S?1:0); };
@@ -7126,8 +7130,9 @@ function set3(){
    is touched. The 50+ program is left as it is. */
 function fill1(){
   store.mig=store.mig||{};
-  if(ACC.mode!=="user"||Store.readonly||store.mig.fill1||!Array.isArray(store.program)) return;
-  store.mig.fill1=1;
+  /* fill2: the same once more after the traps got their move (29 Dec 2026) */
+  if(ACC.mode!=="user"||Store.readonly||store.mig.fill2||!Array.isArray(store.program)) return;
+  store.mig.fill2=1;
   const w=store.wiz, P=store.program;
   const mine=!!(w&&w.a&&w.at===store.progFrom&&WZ_NAME.test(String(store.progName||"")))&&w.a.hp!=="h"&&!P.some(p=>p&&p.hp);
   let n=0;
