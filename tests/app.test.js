@@ -700,12 +700,13 @@ module.exports = async (a, t) => {
         ACC={mode:"view",uid:"S9",name:"Sam"}; pnHas=null; API.home(); await W(30); out.stat=C.length===1&&C[0][0]==="/stat"&&/(إشعاراته شغالة|Notifications are on)/.test(H()); C.length=0;
         const J=f=>{ const o=JSON.parse(JSON.stringify(store)); if(f) f(o); return JSON.stringify(o); }, was=J();
         const ask=(a,b)=>{ C.length=0; pnAfter(a,b); return C.map(x=>x[0]+(x[2]||"")).join(); };
-        out.same=ask(was,J(o=>{ o.ts=9; o.diet.k=2100; }))==="";
+        out.same=ask(was,J(o=>{ o.ts=9; o.diet.tgtkg=70; }))==="";
+        out.food=ask(was,J(o=>{ o.diet.k=(+o.diet.k||0)+150; }))==="/food"&&ask(was,J(o=>{ o.diet.p=(+o.diet.p||0)+10; o.program[0].ex[0].s=(+o.program[0].ex[0].s||3)+1; }))==="/prog,/food";
         out.msg=ask(was,J(o=>{ o.cnote={n:"شد حيلك",at:5,seen:0}; }))==="/msgشد حيلك";
         out.msgOnce=ask(J(o=>{ o.cnote={n:"x",at:5,seen:0}; }),J(o=>{ o.cnote={n:"x",at:5,seen:0}; o.ts=9; }))===""&&ask(J(o=>{ o.cnote={n:"x",at:5,seen:0}; }),J())==="";
         out.prog=ask(was,J(o=>{ o.program[0].ex[0].s=(+o.program[0].ex[0].s||3)+1; }))==="/prog";
         out.give=ask(J(o=>{ o.give={n:"p"}; }),J(o=>{ o.program=[]; }))==="";
-        ACC={mode:"user",uid:"t"}; out.self=ask(was,J(o=>{ o.program=[]; o.cnote={n:"x",at:7}; }))==="";
+        ACC={mode:"user",uid:"t"}; out.self=ask(was,J(o=>{ o.diet.k=999; o.program=[]; o.cnote={n:"x",at:7}; }))==="";
         ACC={mode:"view",uid:"C",tpl:true}; out.tpl=ask(was,J(o=>{ o.program=[]; }))==="";
       } finally { Object.assign(V,keep); if(fb===undefined) delete window.FB; else window.FB=fb; started=st; Store.hold=hold; pnHas=null; clearTimeout(pnT);
         localStorage.removeItem("vpush"); localStorage.removeItem("vpush.no"); mk(); }
@@ -717,7 +718,22 @@ module.exports = async (a, t) => {
     t.ok("phone notifications: signing out stops them first", r.signout, r);
     t.ok("phone notifications: a tap opens the bell", r.bell, r);
     t.ok("phone notifications: the coach's note and program edit are sent once, nothing else is", r.stat && r.same && r.msg && r.msgOnce && r.prog && r.give, r);
+    t.ok("phone notifications: the coach's change of the food targets is told, on its own or with the program", r.food, r);
     t.ok("phone notifications: a client's own changes and ready programs send nothing", r.self && r.tpl, r); }
+
+  /* a new version while the app stayed open */
+  { const r = await a.T(`(async()=>{ const out={}, of=window.fetch, oc=caches.match, sw=navigator.serviceWorker, n=[]; let v=APP_V;
+      const W=ms=>new Promise(y=>setTimeout(y,ms)), bar=()=>!!$("g4upd"), txt=()=>'const APP_V="'+v+'"';
+      Object.defineProperty(navigator,"serviceWorker",{configurable:true,value:{controller:{}}});
+      try{ if(bar()) $("g4upd").remove();
+        window.fetch=async(u,o)=>{ n.push([u,o&&o.cache]); return new Response(txt()); }; caches.match=async()=>new Response(txt());
+        updAt=Date.now(); await lookUpdate(); out.soon=!n.length&&!bar();
+        updAt=Date.now()-6e5; await lookUpdate(); out.same=n.length===1&&n[0].join()==="./,no-cache"&&!bar();
+        v="9999.1.1-1"; updAt=Date.now()-6e5; document.dispatchEvent(new Event("visibilitychange")); await W(100); out.bar=n.length===2&&bar();
+        $("g4upd").remove(); window.fetch=async()=>{ throw new Error("offline"); }; v=APP_V; updAt=0; await lookUpdate(); out.off=!bar();
+      } finally { window.fetch=of; caches.match=oc; delete navigator.serviceWorker; if(bar()) $("g4upd").remove(); }
+      return out; })()`);
+    t.ok("a new version: the Update bar shows on coming back to an app left open, not more than every 5 minutes", r.soon && r.same && r.bar && r.off, r); }
 
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);

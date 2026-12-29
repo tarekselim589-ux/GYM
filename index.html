@@ -2009,7 +2009,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-3";
+const APP_V="2026.12.30-4";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6328,9 +6328,14 @@ function pnAfter(was,raw){
   const n=jObj(b.cnote)?b.cnote:null, o=jObj(a.cnote)?a.cnote:{};
   if(n&&!n.seen&&String(n.n||"").trim()&&+n.at!==+o.at)
     V.call("/msg",{uid:ACC.uid,text:String(n.n)}).then(function(r){ if(+r.n>0) note(tr("It rang on their phone too","ووصلتله إشعار على الموبايل")); }).catch(function(){});
-  /* a ready program going in was announced when it was given (coach.html) */
-  if(!Array.isArray(a.program)||(a.give&&!b.give)) return;
-  try{ if(!jEq(normOf(a).program,normOf(b).program)) V.call("/prog",{uid:ACC.uid}).catch(function(){}); }catch(e){}
+  if(!Array.isArray(a.program)) return;
+  try{
+    const gave=a.give&&!b.give; a=normOf(a); b=normOf(b);
+    /* a ready program going in was announced when it was given (coach.html) */
+    if(!gave&&!jEq(a.program,b.program)) V.call("/prog",{uid:ACC.uid}).catch(function(){});
+    /* his food targets: the numbers he eats by */
+    if(["k","p","f","b","shift"].some(k=>(+(a.diet||{})[k]||0)!==(+(b.diet||{})[k]||0))) V.call("/food",{uid:ACC.uid}).catch(function(){});
+  }catch(e){}
 }
 /* opened from a notification: the report and the weigh-in are in the bell, the rest on Home */
 async function pnGo(w){
@@ -13076,7 +13081,7 @@ const API={
   }
 })();
 
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ API.awake(); recheck(); checkUpdate(); syncCloud(); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ API.awake(); recheck(); lookUpdate(); syncCloud(); } });
 let started=false;
 /* Sign-in log: when and why the sign-in screen showed, the last 20 on this phone.
    The four apps share one list (fbAuthLog), each line marked with its app. */
@@ -13850,6 +13855,16 @@ async function checkUpdate(){
   }catch(e){}
 }
 setTimeout(checkUpdate,6000);
+/* Coming back to an app that stayed open: nothing was fetched since it opened, so ask
+   for the page again (sw.js keeps it), at most every 5 minutes. Unchanged = a tiny answer. */
+let updAt=Date.now();
+async function lookUpdate(){
+  if(Date.now()-updAt>=3e5&&navigator.onLine!==false&&navigator.serviceWorker&&navigator.serviceWorker.controller){
+    updAt=Date.now();
+    try{ const r=await fetch("./",{cache:"no-cache"}); if(r.ok) await r.text(); }catch(e){}
+  }
+  return checkUpdate();
+}
 
 async function openLog(o){
   o=o||{};

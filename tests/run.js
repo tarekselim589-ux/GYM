@@ -55,6 +55,19 @@ async function pushWorker() {
   wins = [win("https://x.io/GYM/coach.html"), win("https://x.io/SAFWA/")]; await tap();
   ok("push: with the app closed, a tap opens it", got.length === 1 && opened.join() === "./?ntf=bell", [got, opened]);
 }
+/* sw.js: the app asking for a newer page gets the net's copy, and it is kept; the rest still comes from the cache */
+async function newVersion() {
+  const H = {}, store = {}, net = []; let ok1 = true;
+  const res = (t, k = true) => ({ ok: k, redirected: false, t, clone() { return this; } });
+  const c = { match: async q => store[q.url || q], put: async (q, r) => { store[q.url || q] = r; } };
+  const S = "https://x.io/GYM/", self = { addEventListener: (n, f) => H[n] = f, registration: { scope: S } };
+  require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), { self, URL, console, Request: class {}, caches: { open: async () => c }, fetch: async q => { net.push(q.url); return res("new", ok1); } });
+  const get = async (url, cache) => { let p; H.fetch({ request: { url, cache, method: "GET", mode: "cors" }, respondWith: x => { p = x; }, waitUntil() {} }); return p; };
+  store["./index.html"] = res("old"); store[S] = res("old"); store[S + "push.js?v=1"] = res("js");
+  ok1 = false; await get(S, "no-cache"); const bad = store["./index.html"].t; ok1 = true;
+  const r = await get(S, "no-cache"), f = await get(S + "push.js?v=1", "no-cache");
+  ok("sw: a newer page is fetched and kept, an error page never is, other files stay cached", bad === "old" && r.t === "new" && store["./index.html"].t === "new" && f.t === "js" && net.length === 2, [bad, net]);
+}
 /* What a phone downloads the first time (GitHub sends it gzipped). About 300 KB on
    2026-12-23; past 400 KB something heavy got in by mistake (a picture, a video, data). */
 const GZ_MAX = 400 * 1024;
@@ -80,6 +93,7 @@ function appVersion() {
   console.log("GYM tests\n");
   syntax();
   await pushWorker();
+  await newVersion();
   appVersion();
   appSize();
 

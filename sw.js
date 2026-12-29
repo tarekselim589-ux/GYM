@@ -81,6 +81,15 @@ self.addEventListener("fetch", e => {
     return;
   }
 
+  // التطبيق فضل مفتوح ورجعله: بيسأل النت عن آخر نسخة، وتتحفظ عشان شريط «حدّث» يظهر
+  if (req.cache === "no-cache" && req.url === self.registration.scope) {
+    e.respondWith(fetch(req).then(async r => {
+      if (r.ok && !r.redirected) await caches.open(V).then(c => c.put("./index.html", r.clone())).catch(() => {});
+      return r;
+    }));
+    return;
+  }
+
   // باقي الملفات (فايربيز، الأيقونات...): الكاش الأول وبعدين النت
   e.respondWith(
     caches.open(V).then(c => c.match(req, { ignoreVary: true }).then(hit => {
