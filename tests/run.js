@@ -18,7 +18,7 @@ const ok = (name, passed, detail) => {
 
 /* ---------- quick checks, no browser ---------- */
 function syntax() {
-  const files = ["index.html", "coach.html", "admin.html", "follow.js", "push.js", "sw.js"];
+  const files = ["index.html", "coach.html", "admin.html", "follow.js", "push.js", "msgs.js", "sw.js"];
   for (const f of files) {
     const src = fs.readFileSync(path.join(ROOT, f), "utf8");
     const parts = f.endsWith(".js") ? [{ code: src, mod: false }]

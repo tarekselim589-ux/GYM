@@ -18,6 +18,9 @@ const snap=p=>({id:p.split("/").pop(),exists:()=>p in FK.docs,data:()=>cl(FK.doc
 const getDoc=async r=>snap(r.p);
 const setDoc=async(r,v)=>{ FK.writes.push(r.p); FK.docs[r.p]=cl(v); };
 const deleteDoc=async r=>{ FK.writes.push("delete "+r.p); delete FK.docs[r.p]; };
+/* FK.race: something his phone saves in the middle; the real one then starts over, and so does this */
+const runTransaction=async(db,f)=>{ for(;;){ let w=null; const r=await f({get:getDoc,set:(d,v)=>{ w=[d,v]; }});
+  if(FK.race){ const g=FK.race; FK.race=null; g(); continue; } if(w) await setDoc(w[0],w[1]); return r; } };
 const getDocs=async q=>{ const pre=q.p+"/", out=[];
   Object.keys(FK.docs).forEach(k=>{ if(k.indexOf(pre)===0&&k.slice(pre.length).indexOf("/")<0&&(q.w||[]).every(w=>FK.docs[k][w.f]===w.v)) out.push(snap(k)); });
   return {forEach:f=>out.forEach(f)}; };
@@ -57,7 +60,7 @@ const seed = now => {
 module.exports = async (t, root) => {
   /* GYM_COACH_SRC: run on another copy of coach.html (to check that a planted bug is caught) */
   const src = process.env.GYM_COACH_SRC ? path.resolve(process.env.GYM_COACH_SRC) : path.join(root, "coach.html");
-  const a = await openBrowser(src, { build: coachCopy, files: [path.join(root, "follow.js"), path.join(root, "push.js")] });
+  const a = await openBrowser(src, { build: coachCopy, files: [path.join(root, "follow.js"), path.join(root, "push.js"), path.join(root, "msgs.js")] });
   try {
     /* the page loads once; each sign-in after that is the page's own sign-in change */
     let loaded = false;
@@ -131,6 +134,31 @@ module.exports = async (t, root) => {
       box.querySelector("[data-give]").click(); await new Promise(r=>setTimeout(r,50)); const n=FAKE.writes.length;
       box.querySelector("[data-apply]").click(); await new Promise(r=>setTimeout(r,100));
       return /Tick at least one/.test(box.querySelector(".panel p.msg:last-child").textContent)&&FAKE.writes.length===n; })()`));
+
+    /* ---------- messages: the bell on a subscriber's card (msgs.js) ---------- */
+    const M = await a.ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
+      const P="users/S2/v/K2", log=()=>JSON.parse(FAKE.docs[P].s), rest=x=>{ const y=Object.assign({},x); delete y.msgs; delete y.ts; return JSON.stringify(y); };
+      const card=n=>[...document.querySelectorAll("#list .user")].find(x=>x.textContent.includes(n)); window.CALLS=[]; VP.call=async(p,b)=>{ CALLS.push([p,b]); return {n:1}; };
+      const c=card("Ten Days"), pn=c.querySelector(".panel"), g=k=>pn.querySelector('[data-m="'+k+'"]'), before=rest(log()), n0=FAKE.writes.length;
+      c.querySelector("[data-ring]").click(); await W(60); g("send").click(); await W(40); o.empty=/Write the message/.test(g("say").textContent)&&FAKE.writes.length===n0;
+      g("t").value=" <b>hi</b> "; g("send").click(); await W(80); let m=log().msgs;
+      o.sent=m.length===1&&m[0].n==="<b>hi</b>"&&CALLS.length===1&&CALLS[0][0]==="/msg"&&CALLS[0][1].uid==="S2"&&CALLS[0][1].id===m[0].id&&/rang on their phone/.test(g("say").textContent);
+      o.safe=!g("list").querySelector("b")&&/Not read yet/.test(g("list").textContent); o.same=rest(log())===before&&FAKE.docs[P].ts===log().ts;
+      /* his phone saves a set and reads the first message while the second is on its way */
+      FAKE.race=()=>{ const x=log(); x.days.d2.sessions[0].ex.e2.push(["60","8",""]); x.msgSeen=m[0].at; x.ts=9e12; FAKE.docs[P]={s:JSON.stringify(x),ts:9e12}; };
+      g("t").value="two"; g("send").click(); await W(120); m=log().msgs;
+      o.race=m.length===2&&log().days.d2.sessions[0].ex.e2.length===2&&log().ts>9e12&&/Not read yet[\\s\\S]*Read ✓/.test(g("list").textContent);
+      const d=()=>g("list").querySelector("[data-del]"); d().click(); await W(30); o.arm=log().msgs.length===2; d().click(); await W(80);
+      o.del=log().msgs.length===1&&log().msgs[0].n==="<b>hi</b>"&&log().days.d2.sessions[0].ex.e2.length===2;
+      d().click(); d().click(); await W(80); o.gone=!("msgs" in log())&&!d();
+      const x={msgSeen:9e15}; for(let i=0;i<25;i++) MSGS.add(x,"i"+i,"n"+i); o.cap=x.msgs.length===20&&x.msgs[19].n==="n24"&&x.msgs.every(z=>z.at>9e15);
+      const c1=card("Free Sam"); c1.querySelector("[data-ring]").click(); await W(60); const q=k=>c1.querySelector('[data-m="'+k+'"]'); q("t").value="x"; q("send").click(); await W(60);
+      o.nolog=/Nothing is saved/.test(q("say").textContent)&&!Object.keys(FAKE.docs).some(k=>/^users\\/S1\\//.test(k));
+      o.only=FAKE.writes.slice(n0).every(z=>z===P); return o; })()`);
+    t.ok("messages: sent into the bell and to the phone, an empty one is not", M.empty && M.sent && M.safe, M);
+    t.ok("messages: nothing else in the log changes, and nobody else's", M.same && M.only && M.nolog, M);
+    t.ok("messages: a set his phone saves at that very moment is kept", M.race, M);
+    t.ok("messages: read or not is shown, two taps delete one, only 20 are kept", M.arm && M.del && M.gone && M.cap, M);
 
     /* ---------- 5. deleting a ready program takes two taps ---------- */
     const D = await a.ev(`(async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms));

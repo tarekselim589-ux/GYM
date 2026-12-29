@@ -174,10 +174,11 @@
 
 <script src="follow.js?v=5"></script>
 <script src="push.js?v=1"></script>
+<script src="msgs.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, increment, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, increment, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyCLxD-fduSa6kgqnk8pJj8HwtzY3AYfhIg",authDomain:"tarek-74842.firebaseapp.com",projectId:"tarek-74842",storageBucket:"tarek-74842.firebasestorage.app",messagingSenderId:"179196785540",appId:"1:179196785540:web:d4604f645dbbcc6e5f23d1"});
 const auth=getAuth(app);
@@ -353,6 +354,7 @@ function card(u){
     (follows(u)?FLW.box(u.uid)+'<div class="gchk" data-chk="'+id+'" hidden></div>':'')+
     '<div class="acts">'+
       (trains?'<a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a>':'')+
+      (trains?'<button data-act="ring">🔔 Message</button>':'')+
       (co?'':'<button data-act="renew">Renew</button>')+
       '<button data-act="edit">Edit</button>'+
       '<button data-act="notes">Notes</button>'+
@@ -385,6 +387,7 @@ async function onCard(e){
   if(act==="edit") editPanel(u,pn);
   if(act==="renew") renewPanel(u,pn);
   if(act==="notes") notesPanel(u,pn);
+  if(act==="ring") MSGS.open(pn,{uid:uid,name:u.p.name,where:()=>whereIs(u),edit:editLog});
   if(act==="pays") paysPanel(u,pn);
   if(act==="del") delPanel(u,pn);
 }
@@ -559,6 +562,14 @@ async function whereIs(u){
   const h=await get("users/"+u.uid+"/hold/state");
   return {path:"users/"+u.uid+"/hold/state",data:h,lock:lock};
 }
+
+/* one subscriber's log, read and written in one step: what his phone saves meanwhile is never lost.
+   base: used when the phone is linked but its log is not there yet */
+const editLog=(path,base,fn)=>runTransaction(db,async tx=>{
+  const r=D(path), x=await tx.get(r), s=(x.exists()&&x.data().s)||base; if(!s) throw new Error("nolog");
+  const o=JSON.parse(s); fn(o); o.ts=Math.max(Date.now(),(+o.ts||0)+1);
+  tx.set(r,{s:JSON.stringify(o),ts:o.ts}); return o;
+});
 
 /* ---------- export: the same file the app's own backup makes ---------- */
 /* "ok" when a file was handed to the browser, "none" when there is no log yet */
@@ -806,7 +817,7 @@ $("addForm").addEventListener("submit",async e=>{
   "data waiting for the phone":"بيانات مستنية الموبايل","Search by name":"دوّر بالاسم","Search by name or email":"دوّر بالاسم أو الإيميل","Beginner fat loss":"تخسيس مبتدئين",
   "Delete user":"امسح المستخدم","never":"لسه مفتحش","Coach:":"الكوتش:","1 subscriber":"مشترك واحد","Jan":"يناير","Feb":"فبراير","Mar":"مارس","Apr":"أبريل","May":"مايو","Jun":"يونيو","Jul":"يوليو","Aug":"أغسطس","Sep":"سبتمبر","Oct":"أكتوبر","Nov":"نوفمبر","Dec":"ديسمبر"};
   /* text that was still English in Arabic: renew buttons, the account switch, the delete warning, a ready program's line */
-  var AR3={"🔔 Notify everyone":"🔔 إشعار للكل","For a new version or news. It goes to every phone that turned notifications on.":"لتحديث جديد أو خبر. بيوصل لكل موبايل مشغّل الإشعارات.",
+  var AR3={"🔔 Message":"🔔 ابعت رسالة","🔔 Notify everyone":"🔔 إشعار للكل","For a new version or news. It goes to every phone that turned notifications on.":"لتحديث جديد أو خبر. بيوصل لكل موبايل مشغّل الإشعارات.",
     "Message":"الرسالة","Send notification":"ابعت الإشعار","Write the message first.":"اكتب الرسالة الأول.","Send to everyone? Tap again":"تبعت للكل؟ دوس تاني",
     "No phone has notifications on yet.":"لسه مفيش موبايل مشغّل الإشعارات.","Could not send. Check your internet.":"معرفش يبعت. شوف النت."};
   for(var k3 in AR3) if(AR[k3]===undefined) AR[k3]=AR3[k3];

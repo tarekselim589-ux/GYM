@@ -645,6 +645,23 @@ module.exports = async (a, t) => {
     t.ok("muscle page: still the eleven muscles", r.mu, r); }
   }
 
+  /* ---------- the coach's messages in the bell (msgs.js writes them) ---------- */
+  { const r = await a.T(`(()=>{ const out={}, N=()=>{ const b=$("g4bell").querySelector("b"); return b?+b.textContent:0; }, L=()=>[...document.querySelectorAll(".ntm")];
+      mk(); store.weights=[{d:iso(),v:80}]; store.wrep=[]; API.home(); const n0=N();
+      store.msgs=[{id:"m1",n:"<i>one</i>",at:5000},{id:"m2",n:"two",at:9000},{id:"x');alert(1)//",n:"bad",at:1},null,{id:"m3",n:"  ",at:2}]; API.home();
+      out.count=n0===0&&N()===2; API.ntfOpen(); out.list=L().length===2&&/two/.test(L()[0].textContent)&&L().every(x=>x.classList.contains("new"))&&!document.querySelector(".ntm i");
+      out.seen=store.msgSeen===9000&&N()===0; API.ntfOpen(); out.old=!L().some(x=>x.classList.contains("new"));
+      L()[0].querySelector(".ntdel").click(); out.arm=L().length===2; L()[0].querySelector(".ntdel").click(); out.del=L().length===1&&!store.msgs.some(m=>m&&m.id==="m2");
+      Store.readonly=true; API.ntfOpen(); out.ro=L().length===1&&!document.querySelector(".ntdel"); Store.readonly=false;
+      closeAll(); ACC={mode:"view",uid:"S",name:"Sam"}; store.msgSeen=0; API.ntfOpen(); out.view=store.msgSeen===0; closeAll(); mk();
+      /* two sides at once: the coach deletes one and adds one while he logs and reads */
+      const b={msgs:[{id:"a",n:"a",at:1},{id:"b",n:"b",at:2}],w:1}, l={msgs:b.msgs,w:2,msgSeen:2}, c={msgs:[b.msgs[1],{id:"c",n:"c",at:3}],w:1}, m=merge3(b,l,c);
+      out.merge=m.msgs.map(x=>x.id).join()==="b,c"&&m.w===2&&m.msgSeen===2;
+      out.last=!("msgs" in merge3({msgs:[b.msgs[0]]},{msgs:[b.msgs[0]],msgSeen:1},{})); return out; })()`);
+    t.ok("coach's messages: a red number, the newest first, opening the bell reads them", r.count && r.list && r.seen && r.old, r);
+    t.ok("coach's messages: he can delete one with two taps; read only and the coach looking in change nothing", r.arm && r.del && r.ro && r.view, r);
+    t.ok("coach's messages: a delete or a new one from the coach meets his own changes with nothing lost", r.merge && r.last, r); }
+
   /* ---------- notifications on the phone (push.js), with a pretend service ---------- */
   { const r = await a.T(`(async()=>{ const out={}, W=ms=>new Promise(r=>setTimeout(r,ms)), V=window.VP, keep=Object.assign({},V), C=[];
       const fb=window.FB, st=started, hold=Store.hold; const H=()=>document.querySelector("#g4main").textContent, card=()=>!!document.querySelector(".pnc");
@@ -677,7 +694,7 @@ module.exports = async (a, t) => {
         let order=[]; on=true; const ob=window.FB.signOut; window.FB.signOut=()=>order.push("out"); V.turnOff=async()=>{ order.push("off"); on=false; };
         const b=document.createElement("button"); b.setAttribute("data-arm","1"); API.signOut(b); await W(30); out.signout=order.join()==="off,out"; outHand=false;
         /* a tap on a notification */
-        pnGo("bell"); out.bell=!!document.querySelector(".ntl"); closeAll();
+        await pnGo("bell"); out.bell=!!document.querySelector(".ntl"); closeAll();
         /* the coach's save: only what this save changed */
         V.call=async(p,x)=>{ C.push([p,x.uid,x.text]); return {n:1}; };
         ACC={mode:"view",uid:"S9",name:"Sam"}; pnHas=null; API.home(); await W(30); out.stat=C.length===1&&C[0][0]==="/stat"&&/(إشعاراته شغالة|Notifications are on)/.test(H()); C.length=0;

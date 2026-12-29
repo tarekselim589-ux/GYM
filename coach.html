@@ -118,10 +118,11 @@
 
 <script src="follow.js?v=5"></script>
 <script src="push.js?v=1"></script>
+<script src="msgs.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyCLxD-fduSa6kgqnk8pJj8HwtzY3AYfhIg",authDomain:"tarek-74842.firebaseapp.com",projectId:"tarek-74842",storageBucket:"tarek-74842.firebasestorage.app",messagingSenderId:"179196785540",appId:"1:179196785540:web:d4604f645dbbcc6e5f23d1"});
 const auth=getAuth(app);
@@ -200,11 +201,20 @@ const isOld=u=>!u.p.free&&Date.now()>=ms(u.p.until)+GRACE;
 function oldPaint(n){ $("oldWrap").hidden=!n; $("oldN").textContent="("+n+") "+($("oldBox").hidden?"▾":"▴"); }
 $("oldBtn").onclick=()=>{ const b=$("oldBox"); b.hidden=!b.hidden; $("oldBtn").setAttribute("aria-expanded",String(!b.hidden)); paint(); };
 const subCard=u=>
-    '<div class="user st-'+u.st.cls+'"><div class="uhead"><div class="uname"><b>'+esc(u.p.name||"(no name)")+'</b>'+
+    '<div class="user st-'+u.st.cls+'" data-uid="'+esc(u.uid)+'"><div class="uhead"><div class="uname"><b>'+esc(u.p.name||"(no name)")+'</b>'+
     '<small>'+(u.p.free?"Free":"Last day: "+nice(ms(u.p.until)))+' · Last opened: '+ago(u.seen)+'</small></div>'+
     '<span class="chip '+u.st.chip+'">'+esc(u.st.label)+'</span></div>'+(follows(u)?FLW.box(u.uid):'')+
     '<div class="acts"><a class="btn go" href="index.html?as='+encodeURIComponent(u.uid)+'">Open</a>'+
-    '<a class="btn" href="index.html?as='+encodeURIComponent(u.uid)+'&wz=1">Make a program</a></div></div>';
+    '<a class="btn" href="index.html?as='+encodeURIComponent(u.uid)+'&wz=1">Make a program</a>'+
+    '<button data-ring="1">🔔 Message</button></div><div class="panel" hidden></div></div>';
+/* a message to one of them: it rings on the phone and stays in the bell (msgs.js) */
+const onRing=e=>{
+  const b=e.target.closest("[data-ring]"); if(!b) return;
+  const box=b.closest(".user"), pn=box.querySelector(".panel"), u=SUBS.find(x=>x.uid===box.getAttribute("data-uid")); if(!u) return;
+  pn.hidden=!pn.hidden; if(pn.hidden) return;
+  MSGS.open(pn,{uid:u.uid,name:u.p.name,where:()=>whereIs(u.uid),edit:editLog});
+};
+$("list").addEventListener("click",onRing); $("oldList").addEventListener("click",onRing);
 function paint(){
   const q=$("search").value.trim().toLowerCase();
   const all=SUBS.slice().sort((a,b)=>a.st.rank-b.st.rank), old=all.filter(isOld);
@@ -243,6 +253,14 @@ async function whereIs(uid){
   }
   return {path:"users/"+uid+"/hold/state",data:await held()};
 }
+
+/* one subscriber's log, read and written in one step: what his phone saves meanwhile is never lost.
+   base: used when the phone is linked but its log is not there yet */
+const editLog=(path,base,fn)=>runTransaction(db,async tx=>{
+  const r=D(path), x=await tx.get(r), s=(x.exists()&&x.data().s)||base; if(!s) throw new Error("nolog");
+  const o=JSON.parse(s); fn(o); o.ts=Math.max(Date.now(),(+o.ts||0)+1);
+  tx.set(r,{s:JSON.stringify(o),ts:o.ts}); return o;
+});
 
 /* ---------- ready programs ----------
    Each one is a small log of its own (s), so the app's own editor can open it
