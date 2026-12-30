@@ -196,6 +196,11 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
     font-size:15px; line-height:1.5; min-height:100vh; -webkit-text-size-adjust:100%;
   }
+  /* large text (Settings, this phone only): everything grows, and the smallest text grows more (bigText) */
+  html.big{zoom:1.15}
+  html.big #g4 .hdr{zoom:.88}
+  html.big #g4 .wd em{letter-spacing:0;text-transform:none}
+  html.big body,html.big #g4{min-height:calc(100vh / 1.15)}
   #g4 *,#g4 *::before,#g4 *::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* the shared glass surface: translucent, blurred, with a lit top edge */
   #g4 .ex,#g4 .tile,#g4 .hero,#g4 .frow,#g4 .locked,#g4 .rowq,#g4 .sheetc,#g4 .wkline,
@@ -1571,6 +1576,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 #g4 .pleta b{color:var(--chalk);font-size:17px;font-weight:800;letter-spacing:-.3px}
 #g4 .pleta span{color:var(--muted);font-size:12px}
 #g4 .pleta i{font-style:normal;color:var(--aqua);font-weight:750;font-size:12.5px}
+#g4 .pleta p b{font-size:inherit;letter-spacing:0}
 #g4 .plchip{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.9px;
   text-transform:uppercase;border-radius:6px;padding:4px 8px;margin-bottom:8px;
   background:rgba(0,0,0,.22);color:var(--amber);border:1px solid rgba(236,176,83,.45)}
@@ -1643,6 +1649,28 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 /* .hint is a call-out elsewhere; here it is only a caption under a heading */
 #g4 .plh+.hint{background:none;border:none;padding:0;margin:0 0 9px;color:var(--muted);
   font-size:12px;line-height:1.55}
+
+/* a part that opens with a tap: its name, and what it is set to now */
+#g4 .plar .plout:first-child,#g4 .plen .plout:first-child{margin-top:0}
+#g4 .plreal{margin-top:16px}
+#g4 .plf{margin-top:10px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2)}
+#g4 .plfh{width:100%;min-height:50px;display:flex;align-items:center;gap:10px;padding:12px 13px;background:none;border:none;
+  font-family:inherit;color:var(--chalk);text-align:start;cursor:pointer}
+#g4 .plfh b{font-size:14.5px;font-weight:700;flex:1;min-width:0}
+#g4 .plfh span{font-size:12.5px;color:var(--aqua);text-align:end}
+#g4 .plfh i{font-style:normal;color:var(--muted);font-size:13px}
+#g4 .plfb{padding:4px 13px 14px}
+#g4 .plf .plwf input,#g4 .plf .plbig input,#g4 .plf .plseg button,#g4 .plf .wd{background:rgba(0,0,0,.18)}
+#g4 .plf .plseg button[aria-pressed="true"]{background:var(--aqua)}
+#g4 .plfb>.hint:first-child{background:none;border:none;padding:0;margin:0 0 9px;color:var(--muted);font-size:12px;line-height:1.55}
+#g4 .plf .wk{gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
+#g4 .plf .wd{padding:8px 0;min-width:0}
+html.big #g4 .plf .wk .wd b,html.big #g4 .plf .wk .wd em{font-size:10.5px}
+#g4 .plrv+.plrg{margin-top:11px}
+#g4 .plmini{margin-top:13px;padding:11px 12px;border-radius:11px;border:1px solid rgba(76,220,214,.4)}
+#g4 .plmini>b{display:block;font-size:19px;font-weight:800;color:var(--chalk)}
+#g4 .plmini>span{font-size:12.5px;color:var(--muted)}
+#g4 .plmore{background:none;border:none;padding:10px 0 2px;min-height:38px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--aqua);cursor:pointer}
 
 /* ---------- the Plan screen reads right to left ---------- */
 #g4 .plar{direction:rtl;text-align:right}
@@ -2009,7 +2037,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.30-7";
+const APP_V="2026.12.31-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2134,7 +2162,51 @@ function langPick(){
 }
 const isAR=()=>LANG==="ar";
 /* the English text exactly as it was, or its Egyptian Arabic */
-const tr=(en,ar)=>LANG==="ar"?ar:en;
+const tr=(en,ar)=>LANG==="ar"?fem(ar):en;
+/* The Arabic is written to a man. A woman reading her own account gets the same sentence
+   said to her: whole words only, and only words that speak to the reader, so what someone
+   typed and what is said about "the weight" or "the muscle" stay as they are. */
+const FEM_ADD="انت إنت وانت وإنت ابعت ابعته اتأكد اتمرن وتمرّن احفظ احفظهم احكم اختار واختار اخرج ادخل وادخل ارتاح ارجع وارجع استخدم اسحب اعرض اعرف واعرف "+
+ "اعمل افتح افتحه افتحها وافتح اقفل اقفله اكتب اكتبه اكتبها واكتب واكتبها الصق والصقه امسح امسحه انزل انقل انقله وانقل اوزن اتوزن اتصل اضغط اربط اسمح اطلب اطلبه انسخ "+
+ "بدّل بدّله بدّلهم بص بُص فبص ثبّت ثبّتها جاوب جدّد جرّب وجرّب حاول حدد فحددهم حدّث حط حطه حطّه حوّل حوّله خد خليك دوس ودوس دوّر راجع راجعه راجعهم رجّع رجّعه رجّعها روح "+
+ "زوّد وزوّدها سجّل سجّله فتسجّلها سهّل سيب سيبه سيبها وسيبها شغّل شوف شوفه شيل شيله شيلها ضيف ضيفه ضيفها وضيف فضيفها عدّل عدّله علّم علّمه علّمهم غيّر غيّره غيّرها "+
+ "قرّب قلّل قول قيس كرّر كلّم كلّمه كمّل وكمّل كمل كُل نزّل وجّه وقّف وقّفه واعتمد فاعتبر "+
+ "تاكل تاخده تبدّله تتكلم تتمرن تثبت تجدّد تجيب تحافظ تحب تخسر تدفع تدمجهم تحوّله ترجع ترجّعه ترفع تزوّده تزيد تستخدم تسجّل تسجل تشد تشغّل تشغّلها تشوف وتشوف تشوفه تشوفها تشوفهم تشيل تشيله تشيلها "+
+ "تضخم تضيفه تضيفها تعدّله تعلّم تعمل تغيّر تغيّره تغيّرها تفتح تفتحه تفصل تقدر وتقدر تقفل تقفله تقلله تكسر تكمّل تأكد تلعب تلف تمسح تمسحها تنشف توافق توزن توصله توفّره توقّفه "+
+ "بتاكل بتاخده بتحرق بتخس بتخف بتدفع بتزيد بتستريح بتسحب بتضيف بتعيد بتكتب وبتكتبه بتنزل بتنشف هتاكله هتختاره هتروح هتعرف هتعرفه هتوصل "+
+ "متقدرش متقلقش متقللش متنزلش ومتفتحش "+
+ "أخدت أكلت أكلته أكلتها اتمرنت اتمرنته اخترته اشتريت حبيت حسيت حفظته خططته خلّصت دوست رجّعت رفعته سجلت سجلته سجّلته سجلتها شغّلته شلت شلته وشلته عملت عملته عملتها عملتهم غيّرت قفلت قفلته كنت "+
+ "مسجلتش مسجلتهاش مسحت مضفتش مكنتش موزنتش نسخته نسيت وصلت وصلته وقفت",
+ FEM_ODD="ابدأ:ابدئي وابدأ:وابدئي ازن:اوزني استنى:استني اعملها:اعمليها اعملهم:اعمليهم اقرا:اقري املا:املي املاهم:امليهم تبدأ:تبدئي تقراه:تقريه ومسجلتوش:ومسجلتيهوش عايز:عايزة عايزه:عايزاه عايزها:عايزاها كاتبه:كاتباه كاتبها:كاتباها استشر:استشيري عارف:عارفة "+
+ "قادر:قادرة متأكد:متأكدة مرتاح:مرتاحة ملتزم:ملتزمة تعبان:تعبانة";
+/* words that mean something else elsewhere, so they change only in these places */
+const FEM_AT=[[/اتمرّنت النهارده/g,"اتمرّنتي النهارده"],[/بتاخد (كام|دوا)/g,"بتاخدي $1"],[/بتبدأ تخسر/g,"بتبدئي تخسري"],[/بتفتح فيه/g,"بتفتحي فيه"],
+ [/تبقى متوسط\./g,"تبقي متوسطة."],[/عايز توصل(?= )/g,"عايزة توصلي"],[/وتوصل للهدف/g,"وتوصلي للهدف"],[/وبعدين ترتاح/g,"وبعدين ترتاحي"],[/تكون داخل على/g,"تكوني داخلة على"],
+ [/جاهز ترجع/g,"جاهزة ترجعي"],[/اتخطّى الـ/g,"اتخطّي الـ"],[/الأول اتعلّم/g,"الأول اتعلّمي"],[/ماشي (صح|إزاي)/g,"ماشية $1"],[/مناسب ليك/g,"مناسب ليكي"],[/^مبتدئ$/,"مبتدئة"],[/انت فاتح/g,"انتي فاتحة"],[/يوديك /g,"يوديكي "]];
+/* the coach's own doing, and labels said in the reader's own voice */
+const FEM_NOT=/الكوتش غيّره|وانت موطي|محدش عارف|كمّل يومي|رجّع رقمي أنا|دوّر على برامجي|فحص الدخول خد/g;
+let FEM=null, FEMC=new Map();
+function femOn(){
+  try{
+    if(!store||ACC.mode==="view") return false;
+    const x=store.sex||((store.diet||{}).est||{}).sex||(DS&&DS.sex)||(WZS&&WZS.a&&WZS.a.sex); return x==="f";
+  }catch(e){ return false; }
+}
+function fem(s){
+  if(typeof s!=="string"||!s||!femOn()) return s;
+  const was=FEMC.get(s); if(was!==undefined) return was;
+  if(!FEM){
+    FEM=new Map(FEM_ODD.split(" ").map(x=>x.split(":")));
+    /* the ي goes before an ending: بدّله becomes بدّليه */
+    FEM_ADD.split(" ").forEach(w=>{ const m=/^(.{2,}?)(هاش|هم|ها|ه|ش)$/.exec(w); FEM.set(w,m&&w!=="وجّه"?m[1]+"ي"+m[2]:w+"ي"); });
+  }
+  const keep=[]; let o=s.replace(FEM_NOT,x=>{ keep.push(x); return "\u0001"; });
+  FEM_AT.forEach(a=>{ o=o.replace(a[0],a[1]); });
+  o=o.replace(/[\u0621-\u0652]+/g,w=>FEM.get(w)||w).replace(/\u0001/g,()=>keep.shift());
+  if(FEMC.size>4000) FEMC.clear();
+  if(s.length<3000) FEMC.set(s,o);
+  return o;
+}
 function applyLang(){
   LANG=langPick();
   const r=ROOT(); if(r){ r.setAttribute("dir",isAR()?"rtl":"ltr"); r.setAttribute("lang",isAR()?"ar":"en"); }
@@ -2204,6 +2276,23 @@ const EXAR={"flat bench press":"بنش مستوي بالبار","incline bench p
 "russian twist":"روشن تويست","cable woodchop":"وود تشوب كابل","side plank":"بلانك جانبي","decline sit-up":"بطن على بنش مايل",
 "pallof press":"بالوف بريس","reverse crunch":"كرانش عكسي","landmine squat":"سكوات لاند ماين","dumbbell sumo squat":"سومو سكوات دمبل","dumbbell preacher curl":"باي ارتكاز دمبل","cable rear delt pullback":"كتف خلفي سحب كابل","one-arm overhead extension":"تراي دمبل فوق الراس بإيد واحدة","cross-body triceps extension":"تراي دمبل نايم بإيد واحدة","cable hip abduction":"فتح رجل كابل","dumbbell wrist curl":"ساعد دمبل","barbell wrist curl":"ساعد بالبار","dumbbell reverse wrist curl":"ساعد دمبل عكسي","barbell reverse wrist curl":"ساعد بالبار عكسي","treadmill run":"جري على المشاية","incline treadmill walk":"مشي على المشاية بميل","stationary bike":"عجلة ثابتة","spin bike":"عجلة سبين","recumbent bike":"عجلة بضهر","air bike":"إير بايك","elliptical":"إليبتكال","stepper":"ستيبر","stair climber":"سلم كهربا","chest-supported lateral raise":"رفرفة جانبي نايم على بنش مايل","ez-bar front raise":"رفرفة أمامي بالبار","plate front raise":"رفرفة أمامي بالطارة","plate steering wheel":"دركسيون بالطارة","kneeling cable shoulder press":"ضغط كتف كابل على الركب","cable bent-over row":"سحب كابل وانت موطي","incline dumbbell row":"سحب دمبل نايم على بنش مايل","dumbbell pullover":"بول أوفر دمبل","smith close-grip bench press":"بنش ضيق سميث","bench knee tuck":"ضم ركب على البنش","stability ball pass":"تمرير الكورة","bird dog plank":"بلانك برفع دراع ورجل","dumbbell v-up":"V-Up بالدمبل","dumbbell side bend":"ميل جانبي دمبل","flutter kicks":"رفرفة رجلين","roman chair side bend":"جوانب على الرومان شير"};
 const exKey=n=>String(n||"").toLowerCase().replace(/\s+/g," ").trim();
+/* the app's own day and split names, said in Arabic: only what is shown, what is saved stays
+   as it is, and a name he typed is not in the list */
+const DAY_AR={"Full Body":"الجسم كله",Upper:"الجزء العلوي",Lower:"الجزء السفلي",Push:"دفع",Pull:"سحب",Legs:"رجل",Chest:"صدر",Back:"ضهر",Shoulders:"كتف",Arms:"دراع",
+  "Chest & Back":"صدر وضهر","Shoulders & Arms":"كتف ودراع","Upper / Lower":"علوي / سفلي","Upper / Lower / Full Body":"علوي / سفلي / الجسم كله","Push / Pull / Legs":"دفع / سحب / رجل",
+  "Push / Pull / Legs / Upper":"دفع / سحب / رجل / علوي","Push / Pull / Legs + Upper / Lower":"دفع / سحب / رجل + علوي / سفلي","Upper / Lower + Full Body":"علوي / سفلي + الجسم كله",
+  "Bro Split":"كل عضلة في يوم","Push / Pull / Legs ×2":"دفع / سحب / رجل ×2","Upper / Lower ×3":"علوي / سفلي ×3","Arnold Split":"تقسيمة أرنولد"};
+function labAR(n){
+  n=String(n==null?"":n); if(!isAR()) return n;
+  const m=/^(.+?)(?: ([A-D]))?$/.exec(n), b=m&&Object.prototype.hasOwnProperty.call(DAY_AR,m[1])?DAY_AR[m[1]]:"";
+  return b?b+(m[2]?" "+"أبجد"["ABCD".indexOf(m[2])]:""):n;
+}
+/* "My program · Push / Pull / Legs (2)" */
+function progAR(n){
+  n=String(n==null?"":n); if(!isAR()) return n;
+  const m=/^(My program|برنامجي|Coach program|برنامج الكوتش) · (.+?)( \(\d+\))?$/.exec(n);
+  return m?({"My program":"برنامجي","Coach program":"برنامج الكوتش"}[m[1]]||m[1])+" · "+({"Health & fitness":"صحة ولياقة"}[m[2]]||labAR(m[2]))+(m[3]||""):n;
+}
 const exName=n=>isAR()?(EXAR[exKey(n)]||n):n;
 
 /* ---- phase 2: the rest of the screens, translated on screen ----
@@ -2404,7 +2493,8 @@ const TXRX_AR=[
  [/^, ([\d.]+) kcal · ([\d.]+)P · ([\d.]+)F · ([\d.]+)C\. Fill in the pack size above to save it as one pack instead\.$/,"، $1 سعر · $2 بروتين · $3 دهون · $4 كارب. اكتب حجم العبوة فوق عشان تتحفظ كعبوة واحدة."],
  [/^This day has been open for (\d+) hours\. If you forgot to close it, the totals above are adding up more than one day\.$/,"اليوم ده مفتوح من $1 ساعة. لو نسيت تقفله، الأرقام اللي فوق بتجمع أكتر من يوم."],
  [/^Added (.+)\. Nothing was deleted\.$/,"اتضاف $1. مفيش حاجة اتمسحت."]];
-function txFind(t){
+function txFind(t){ const o=txFind0(t); return o===null||!isAR()?o:fem(o); }
+function txFind0(t){
   if(isAR()){
     if(TX_AR[t]!==undefined) return TX_AR[t];
     const ex=EXAR[exKey(t)]; if(ex) return ex;
@@ -3298,6 +3388,12 @@ function planEta(pc){
   return {kg:Math.abs(diff),wks:Math.max(1,Math.round(wks)),
     when:new Date(Date.now()+Math.round(wks*7)*864e5)};
 }
+/* a far goal gets a near one beside it: where the same pace takes him in 8 weeks */
+function firstStop(kg,tgt,rate,wks){
+  if(!(wks>16)||!(kg>0)||!(rate>0)) return "";
+  const v=r1(kg+(tgt<kg?-1:1)*rate*8);
+  return '<br>'+dtr('Take it in steps. Your first goal: <b>'+AN(v)+' kg</b> in about <b>'+AN(8)+' weeks</b>.','خدها خطوة خطوة. أول هدف ليك: <b>'+AN(v)+' كيلو</b> في حوالي <b>'+AN(8)+' أسابيع</b>.');
+}
 /* What actually happened, which is the only question the rest of the screen
    cannot answer. Shown half-built rather than hidden, because the missing half
    is the nudge: it names what he still owes it. */
@@ -3825,14 +3921,14 @@ function nextLadder(ps,range,wantSets,L,slow){
       return out("slow",x=>x.r>=hi?{w:x.w,r:hi}:more(x));
     const nw=slow?latUp(L,top.w):Math.min(capOf(top.w),Math.max(latUp(L,top.w),top.r>hi?latSnap(L,E(top)/(1+mid/30)):0));
     const left=can(top,nw), all=done.every(x=>x.r>=hi);
-    if(!(left>=lo-1||(all&&left>=lo-2)))
-      return all?out("bridge",x=>({w:x.w,r:x.r+1})):out("fill",x=>x.w===top.w?{w:x.w,r:x.r<=lo-FAR?lo:Math.min(hi,x.r+1)}:more(x));
+    const stay=()=>all?out("bridge",x=>({w:x.w,r:x.r+1})):out("fill",x=>x.w===top.w?{w:x.w,r:x.r<=lo-FAR?lo:Math.min(hi,x.r+1)}:more(x));
+    if(!(left>=lo-1||(all&&left>=lo-2))) return stay();
     const f=nw/top.w;
     /* a set that reached the top only shows a floor of what he has: the strongest set from
        here on (a later one is more tired, so it can only under-say) tells more */
     const Eb=i=>{ let b=0; for(let j=i;j<done.length;j++) b=Math.max(b,E(done[j])); return b; };
     const canAt=(x,i,w)=>x.r>=hi?Math.max(can(x,w),Math.floor((Eb(i)/w-1)*30+1e-6)):can(x,w);
-    return out("stepped",(x,i)=>{
+    const up=out("stepped",(x,i)=>{
       if(x.r<lo) return more(x,nw);              /* a tired set has not earned the step */
       const w=Math.max(x.w,latSnap(L,x.w*f)), c=canAt(x,i,w);
       return c<lo-2?more(x,nw):{w:w,r:inR(c)};
@@ -3851,6 +3947,9 @@ function nextLadder(ps,range,wantSets,L,slow){
       /* the set right after one that went up to its weight is more tired: two reps fewer */
       for(let i=1;i<a.length;i++) if(a[i-1].up&&a[i].w===a[i-1].w){ a[i].r=Math.max(lo,a[i].r-2); a[i].ft=1; }
     });
+    /* with no known stack the step can round up to a weight that is too heavy for every set (20 to 22.5):
+       nothing moved, so it is not a new weight, and the reps go up instead */
+    return up.items.some((y,i)=>y.w>(done[i]||done[done.length-1]).w)?up:stay();
   }
   /* 3. otherwise: same weights, one more rep on every set */
   const o=out("bump",x=>more(x));
@@ -3969,7 +4068,7 @@ function mzCard(){
   const names=low.map(k=>musName(k));
   const lowTxt=!low.length?tr("Every muscle is on target.","كل العضلات مظبوطة.")
     :'<em>'+esc(names.slice(0,3).join(tr(", ","، ")))+(names.length>3?" +"+(names.length-3):"")+'</em> '+tr((low.length===1?"is":"are")+' low.',low.length===1?"ناقصة.":"ناقصين.")+
-      (best?' '+esc(dayName(best))+' · '+esc(best.label)+tr(' trains '+(bn===1?"it":"them")+'.',' بيشغّل'+(bn===1?"ها":"هم")+'.'):'');
+      (best?' '+esc(dayName(best))+' · '+esc(labAR(best.label))+tr(' trains '+(bn===1?"it":"them")+'.',' بيشغّل'+(bn===1?"ها":"هم")+'.'):'');
   return '<button class="mzcard" onclick="GYM4.go(\'mu\')">'+
     '<span class="mzf">'+mzFig("front",46,S)+mzFig("back",46,S)+'</span>'+
     '<span class="mzt"><b>'+tr(on+' of '+MZ.length+' on target',on+' من '+MZ.length+' مظبوطين')+'</b><small>'+lowTxt+'</small></span>'+
@@ -4382,7 +4481,7 @@ const DACT=[[1.2,"No training","مش بتمرن","Mostly sitting","قاعد أغ
   [1.375,"2-3 training days","2-3 أيام تمرين","Desk job","وشغلي قاعد"],
   [1.55,"4-5 training days","4-5 أيام تمرين","Or an active job","أو شغل فيه حركة"],
   [1.725,"6+ training days","6 أيام أو أكتر","Or a physical job","أو شغل بمجهود"]];
-const dtr=(en,ar)=>LANG==="en"?en:ar;
+const dtr=(en,ar)=>LANG==="en"?en:fem(ar);
 function dietDefault(){ const d=store.diet||{}, s=seedDiet(); return +d.k===s.k&&+d.p===s.p&&+d.f===s.f&&+d.b===s.b; }
 /* Clients set up before the one-question screens and the fourth goal, who have
    logged no training, no food and at most the one weight the questions saved, go through them
@@ -4496,7 +4595,7 @@ function dsCalc(){
   /* at the floor, the pace is whatever is left between it and what he burns */
   const real=floor&&goal==="lose"?Math.max(0,(burn-k)*7/7700):rate;
   const wks=(t&&real>=0.05)?Math.max(1,Math.round(Math.abs(t-w)/real)):0;
-  return {burn:burn,k:k,p:p,f:f,b:b,ppk:ppk,rate:rate,slow:rate!==rates[0]&&!floor,floor:floor&&goal==="lose",none:burn-k<100,t:t,wks:wks,F:F};
+  return {burn:burn,k:k,p:p,f:f,b:b,ppk:ppk,rate:rate,real:real,slow:rate!==rates[0]&&!floor,floor:floor&&goal==="lose",none:burn-k<100,t:t,wks:wks,F:F};
 }
 /* One question a screen. The next one slides in from the side the language
    reads towards and the last one drifts back; Back slides the other way. A phone
@@ -4543,7 +4642,7 @@ function dsPage(k){
         (c.floor?'<br><b>'+(c.none?dtr(c.F+' is the least '+(c.F===1500?'a man':'anyone')+' should eat, and that is about all your body burns. Food alone will not bring the weight down: move more, or pick Stay.','الـ '+c.F+' أقل رقم آمن '+(c.F===1500?'للراجل':'لأي حد')+'، وده تقريباً كل اللي جسمك بيحرقه. الأكل لوحده مش هينزّل وزنك: زوّد حركتك أو اختار ثبات.')
           :dtr(c.F+' is the least '+(c.F===1500?'a man':'anyone')+' should eat, so the weight will come down slowly. Moving more speeds it up.','الـ '+c.F+' أقل رقم آمن '+(c.F===1500?'للراجل':'لأي حد')+'، فالنزول هيبقى بطيء. زوّد حركتك عشان يسرع.'))+'</b>':'')+
         (c.wks?'<br>'+dtr('At this pace you reach <b>'+AN(r1(c.t))+' kg</b> in about <b>'+AN(c.wks)+' weeks</b>.',
-          'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.'):'')+
+          'بالسرعة دي هتوصل <b>'+AN(r1(c.t))+' كيلو</b> في حوالي <b>'+AN(c.wks)+' أسبوع</b>.')+firstStop(+DS.w,c.t,c.real,c.wks):'')+
         (DS.goal==="recomp"?'<br>'+dtr('The first 4 weeks the scale may not move, and that is normal. Judge by your waist and your weights in the gym, and train at least 3 times a week.',
           'أول 4 أسابيع الميزان ممكن ميتحركش، وده طبيعي. احكم بالوسط والأوزان في التمرين، وتمرّن 3 مرات في الأسبوع على الأقل.'):'')+
         '<br>'+dtr('This is your starting number. After 10 days of logging food and weight, the app learns your real burn and asks you before changing it.',
@@ -5112,7 +5211,7 @@ function wzPage(k){
     o("by","app",dtr("The app makes it","التطبيق يعمللي برنامج")+'<small>'+dtr("A few questions, and a full program for you","كام سؤال، وبرنامج كامل على مقاسك")+'</small>',"full")+
     o("by","own",dtr("I make it myself","هعمل برنامجي بنفسي")+'<small>'+dtr("Pick your days, then add your exercises","اختار أيامك، وضيف تمارينك")+'</small>',"full")+'</div>';
   if(k==="osplit") return head(dtr("Kind of program","نوع البرنامج"),dtr(AN(A.wd.length)+" days a week. Pick one and each day gets its muscles.",AN(A.wd.length)+" أيام في الأسبوع. اختار نوع، وكل يوم هياخد عضلاته."))+'<div class="dsseg two">'+
-    wzOspOpts().map(k2=>{ const S=WZ.SPLITS[k2]; return o("osp",k2,'<bdi>'+S[0]+'</bdi><small><bdi>'+S[1].map((id,i)=>(S[2]||[])[i]||WZ.DAYS[id][0]).join(" · ")+'</bdi></small>',"full"); }).join("")+
+    wzOspOpts().map(k2=>{ const S=WZ.SPLITS[k2]; return o("osp",k2,'<bdi>'+labAR(S[0])+'</bdi><small><bdi>'+S[1].map((id,i)=>labAR((S[2]||[])[i]||WZ.DAYS[id][0])).join(" · ")+'</bdi></small>',"full"); }).join("")+
     o("osp","free",dtr("No kind, I pick everything","من غير تقسيم، هختار كل حاجة بنفسي"),"full")+'</div>';
   if(k==="own"){
     const days=WZ.wkSort(A.wd), bad=wzBad("own"), any=days.some(d=>wzOwnL(d).length);
@@ -5149,7 +5248,7 @@ function wzPage(k){
     o("lvl","a",dtr("Advanced","متقدم")+'<small>'+dtr("Over 2 years","أكتر من سنتين")+'</small>',"full")+'</div>';
   if(k==="split"){ const L=WZ.opts(jcp(A),wzAge());
     return head(dtr("Split","التقسيم"),dtr(AN(A.wd.length)+" days a week",AN(A.wd.length)+" أيام في الأسبوع"))+'<div class="dsseg two">'+
-      L.map(s=>{ const S=WZ.SPLITS[s]; return o("split",s,'<bdi>'+S[0]+'</bdi><small><bdi>'+S[1].map((id,i)=>(S[2]||[])[i]||WZ.DAYS[id][0]).join(" · ")+'</bdi></small>',"full"); }).join("")+'</div>'; }
+      L.map(s=>{ const S=WZ.SPLITS[s]; return o("split",s,'<bdi>'+labAR(S[0])+'</bdi><small><bdi>'+S[1].map((id,i)=>labAR((S[2]||[])[i]||WZ.DAYS[id][0])).join(" · ")+'</bdi></small>',"full"); }).join("")+'</div>'; }
   if(k==="focus") return head(dtr("Focus","التركيز"),dtr("Up to two muscles, or balanced.","لحد عضلتين، أو متوازن."))+
     '<div class="dsseg two">'+wzMus().map(m=>o("focus",m[0],m[1])).join("")+o("focus","bal",dtr("Balanced","متوازن"))+'</div>'+go();
   if(k==="int"){ const lock=A.lvl==="b"||wzMinor();
@@ -5177,21 +5276,21 @@ function wzPage(k){
     return head(dtr("Summary","الملخص"),wzY("",dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'))+'<div class="wzsum">'+
       r(dtr("You are","النوع"),A.sex==="f"?"Woman":"Man")+
       r(dtr("Training days","أيام التمرين"),WZ.wkSort(A.wd).map(wzDay).join(dtr(", ","، ")))+
-      r(dtr("Split","التقسيم"),'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi>')+r(dtr("Experience","الخبرة"),wzLvN(A.lvl))+
+      r(dtr("Split","التقسيم"),'<bdi>'+labAR(WZ.SPLITS[wzKey()][0])+'</bdi>')+r(dtr("Experience","الخبرة"),wzLvN(A.lvl))+
       r(dtr("Focus","التركيز"),f)+r(dtr("Intensity","الشدة"),wzInN(A.int))+r(dtr("Injuries","الإصابات"),j)+'</div>'+
       '<button type="button" class="dsgo" onclick="GYM4.wzNext()">'+wzY(dtr("See your program","شوف برنامجك"),dtr("See the program","شوف البرنامج"))+'</button>'+
       '<button type="button" class="dsback" onclick="GYM4.wzAgain()">'+dtr("Start over","ابدأ من جديد")+'</button>';
   }
   /* the program, before it starts */
   const P=wzBuild();
-  let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),P.hp?dtr("Health & fitness","صحة ولياقة")+' · '+wzHpS():'<bdi>'+WZ.SPLITS[wzKey()][0]+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
+  let h=head(wzY(dtr("Your program","برنامجك"),dtr("Program for ","برنامج ")+'<bdi>'+esc(wzWho())+'</bdi>'),P.hp?dtr("Health & fitness","صحة ولياقة")+' · '+wzHpS():'<bdi>'+labAR(WZ.SPLITS[wzKey()][0])+'</bdi> · '+wzLvN(P.lv)+' · '+wzInN(P.int));
   /* the start button first on the page, for everyone: many never scroll down (the coach: «Add the program», nothing asked after) */
   h+='<button type="button" class="dsgo wztop" id="g4wzadd" onclick="GYM4.wzStart()">'+(wzCo()?dtr("Add the program","ضيف البرنامج"):wzY(dtr("Start this program","ابدأ البرنامج"),dtr("Send to ","ابعته لـ ")+'<bdi>'+esc(wzWho())+'</bdi>'))+'</button>';
   const inj=A.inj.filter(x=>x!=="none");
-  if(inj.length){ const L=wzAnd(inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]));
+  if(inj.length){ const Lx=inj.map(x=>(wzInj().find(m=>m[0]===x)||[0,x])[1]), L=wzAnd(Lx), LA=wzAnd(Lx.map(x=>"ال"+x));
     h+='<div class="wzwarn">'+wzY(dtr("We took out the exercises that load your "+L.toLowerCase()+" and put others in. If the pain goes on, see your coach or a doctor.",
-      "شلنا التمارين اللي بتضغط على "+L+" وحطينا بدايل. لو الألم مستمر، ارجع للمدرب أو الدكتور."),dtr("The exercises that load the "+L.toLowerCase()+" are out, with others in their place.",
-      "التمارين اللي بتضغط على "+L+" اتشالت، واتحط بدالها بدايل."))+'</div>'; }
+      "شلنا التمارين اللي بتضغط على "+LA+" وحطينا بدايل. لو الألم مستمر، ارجع للمدرب أو الدكتور."),dtr("The exercises that load the "+L.toLowerCase()+" are out, with others in their place.",
+      "التمارين اللي بتضغط على "+LA+" اتشالت، واتحط بدالها بدايل."))+'</div>'; }
   if(P.near.length){
     /* days in a row joined into runs: Sat, Sun and Mon is one run; Sat-Sun and Tue-Wed are two */
     const runs=[]; P.near.forEach(([x,y])=>{ const r=runs.find(r=>r.has(x)||r.has(y)); if(r){ r.add(x); r.add(y); } else runs.push(new Set([x,y])); });
@@ -5205,7 +5304,7 @@ function wzPage(k){
   if(P.hp&&WZS.from===2&&hlV()<0) h+='<div class="wznote">'+dtr("It starts lighter, like the one you are on: one exercise less a day, and 10 minutes at the end.","هينزل خفيف زي برنامجك دلوقتي: تمرين أقل في اليوم، و10 دقايق في الآخر.")+'</div>';
   const vol={};
   P.days.forEach((d,di)=>{
-    h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(d.label)+'</bdi></b><span>'+wzDay(d.wd)+'</span></div>';
+    h+='<div class="wzday"><div class="wzdh"><b><bdi>'+esc(labAR(d.label))+'</bdi></b><span>'+wzDay(d.wd)+'</span></div>';
     d.ex.forEach((e,ei)=>{ if(e.m!=="cardio") vol[e.m]=(vol[e.m]||0)+e.s;
       const rest=Math.floor(e.rest/60)+":"+String(e.rest%60).padStart(2,"0");
       h+='<button type="button" class="wzex" onclick="GYM4.wzEx('+di+','+ei+')"><span class="wzen">'+esc(exName(e.n))+'</span>'+
@@ -5699,7 +5798,22 @@ function weekPRs(){
    All read from the log; nothing new is stored in it. */
 /* the new look is on unless this phone chose the old one (Settings › App look) */
 /* the page wears the look: a class on the app, and the phone's top bar colour */
+const BIG=()=>{ try{ return localStorage.getItem("g4big")==="1"; }catch(e){ return false; } };
+/* text under 12px is hard to read even when everything is larger, so it is lifted to 12 first */
+function bigText(){
+  const on=BIG(); document.documentElement.classList.toggle("big",on);
+  const was=$("g4bigcss"); if(!on){ if(was) was.remove(); return; }
+  if(was) return;
+  let css="";
+  const walk=(L,wrap)=>{ for(const x of L){
+    if(x.selectorText&&x.style){ const f=parseFloat(x.style.fontSize);
+      if(f>0&&f<12&&/px$/.test(x.style.fontSize)&&!/svg|text/.test(x.selectorText)) css+=wrap[0]+x.selectorText+"{font-size:12px"+(x.style.getPropertyPriority("font-size")?" !important":"")+"}"+wrap[1]; }
+    else if(x.media&&x.cssRules) walk(x.cssRules,["@media "+x.media.mediaText+"{","}"]); } };
+  [].slice.call(document.styleSheets).forEach(s=>{ try{ walk(s.cssRules,["",""]); }catch(e){} });
+  const el=document.createElement("style"); el.id="g4bigcss"; el.textContent=css; (document.body||document.head).appendChild(el);
+}
 function nlApply(){
+  bigText();
   const on=NL(), r=$("g4"), m=document.querySelector('meta[name="theme-color"]');
   if(r) r.classList.toggle("nlk",on);
   if(m) m.setAttribute("content",on?"#050B0F":"#1D3B4C");
@@ -6133,7 +6247,7 @@ function dayCard(p){
     ? (sessVol(last)?'<b>'+sessVol(last).toLocaleString()+'</b>'+tr(' kg',' كيلو'):'<b>'+sessSets(last)+'</b>'+tr(' sets',' ستات'))+' · '+fmt(last.date)
     : tr('not logged yet','لسه متسجلش');
   return '<button class="tile'+flag+'" style="--mc:'+mc+'" onclick="GYM4.go(\''+p.id+'\')">'+
-    badge+'<div class="dn">'+esc(dayName(p))+'</div><div class="sp">'+esc(p.label)+'</div>'+
+    badge+'<div class="dn">'+esc(dayName(p))+'</div><div class="sp">'+esc(labAR(p.label))+'</div>'+
     '<div class="ft">'+foot+'</div></button>';
 }
 
@@ -6526,7 +6640,7 @@ function homeView(){
     const did=s?prog.find(p=>p.id===todayId).ex.filter(e=>exDone(s,e)).length:0;
     const tot=todayPlan.ex.length;
     k=(store.dOrd&&!s?tr("Next up · ","اللي عليه الدور · "):tr("Today · ","النهارده · "))+esc(dayName(todayPlan));
-    h2=esc(todayPlan.label);
+    h2=esc(labAR(todayPlan.label));
     sub=s&&s.closed ? tr("Closed for today. "+sessVol(s).toLocaleString()+" kg moved.","اليوم اتقفل. شلت "+sessVol(s).toLocaleString()+" كيلو.")
       : did ? tr("<b>"+did+" of "+tot+"</b> exercises done.","خلّصت <b>"+did+" من "+tot+"</b> تمارين.")
       : tr(tot+" exercises waiting.",tot+" تمارين مستنياك.");
@@ -6543,10 +6657,10 @@ function homeView(){
       if(a>wa){ wa=a; worst=p; } });
     k=tr("Today · "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][gymNow().getDay()],"النهارده · "+WEEK_AR[gymNow().getDay()]);
     h2=tr("Rest day","يوم راحة"); rest=" rest";
-    sub=worst?(tr("Next up is ","اللي عليه الدور ")+"<b>"+esc(dayName(worst))+" · "+esc(worst.label)+"</b>"+
+    sub=worst?(tr("Next up is ","اللي عليه الدور ")+"<b>"+esc(dayName(worst))+" · "+esc(labAR(worst.label))+"</b>"+
         (ahead?(ahead===1?tr(" — tomorrow."," — بكرة."):tr(" — in "+ahead+" days."," — بعد "+arDays(ahead)+"."))
           :wa<900?tr(" — "+wa+" days since the last one."," — من "+wa+" يوم آخر مرة."):".")):tr("Nothing scheduled.","مفيش حاجة متحددة.");
-    cta=worst?(tr("Open ","افتح ")+esc(dayName(worst))+" · "+esc(worst.label)):"";
+    cta=worst?(tr("Open ","افتح ")+esc(dayName(worst))+" · "+esc(labAR(worst.label))):"";
     ctaId=worst?worst.id:null;
   }
   const C=2*Math.PI*35, pc=prog.length?doneWk/prog.length:0;
@@ -6654,7 +6768,7 @@ function dayArchView(){
       const l=lastReal(p.id), n=(((store.days||{})[p.id]||{}).sessions||[]).filter(sessHas).length;
       return '<div class="benchrow plain">'+
         '<span class="bq" style="background:'+(p.ex&&p.ex.length?mcol(p.ex[0]):"#A9C1CD")+'"></span>'+
-        '<span class="bt"><b>'+esc(dayName(p))+' · '+esc(p.label)+'</b><em>'+
+        '<span class="bt"><b>'+esc(dayName(p))+' · '+esc(labAR(p.label))+'</b><em>'+
           (l?tr(n+' session'+(n===1?"":"s")+' · last '+fmt(l.date),n+' تمرين · آخر مرة '+fmt(l.date)):tr('never logged','عمره ما اتسجل'))+'</em></span>'+
         '<button class="bgo" onclick="GYM4.dayBack(\''+p.id+'\')">'+tr("Bring back","رجّعه")+'</button></div>';
     }).join("");
@@ -6673,7 +6787,7 @@ function daysBody(){
       :tr("Each day has its weekday, and Home opens it on that weekday.","كل يوم ليه يوم في الأسبوع، والشاشة الرئيسية بتفتحه في اليوم ده."))+'</p>'+
     P.map((p,i)=>'<div class="dyrow">'+
       (ord?'<span class="dyn">'+tr("Day ","يوم ")+(i+1)+'</span>':'')+
-      '<input class="ftext" type="text" value="'+esc(p.label||"")+'" onchange="GYM4.daysSet('+i+',\'label\',this.value)" aria-label="'+tr("Day name","اسم اليوم")+'">'+
+      '<input class="ftext" type="text" value="'+esc(labAR(p.label))+'" onchange="GYM4.daysSet('+i+',\'label\',this.value)" aria-label="'+tr("Day name","اسم اليوم")+'">'+
       (ord
         ?'<button class="ebtn" onclick="GYM4.daysMove('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
          '<button class="ebtn" onclick="GYM4.daysMove('+i+',1)" '+(i===P.length-1?"disabled":"")+' aria-label="Move down">▼</button>'
@@ -6688,16 +6802,16 @@ function dayEditView(p){
     WEEK.map((w,i)=>'<option value="'+i+'"'+(p.wd===i?' selected':'')+'>'+(isAR()?WEEK_AR[i]:w)+'</option>').join("");
   const only=(store.program||[]).length<=1;
   return '<h3 class="benchsec">'+tr("This day","اليوم ده")+'</h3>'+
-    '<p class="clab">'+tr("Name","الاسم")+'</p><input class="ftext" type="text" value="'+esc(p.label)+'" '+
+    '<p class="clab">'+tr("Name","الاسم")+'</p><input class="ftext" type="text" value="'+esc(labAR(p.label))+'" '+
       'onchange="GYM4.daySet(\'label\',this.value)" aria-label="Day name">'+
     /* in order the weekday means nothing, so it is not asked */
     (store.dOrd?'':'<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" onchange="GYM4.daySet(\'wd\',this.value)" '+
       'aria-label="Day of the week">'+opts+'</select>')+
     (confirmId==="day:"+p.id
       ? '<section class="ex"><div class="confirm">'+
-        tr('<p>Take <b>'+esc(dayLab(p))+' · '+esc(p.label)+'</b> out of the program? Every session it has '+
+        tr('<p>Take <b>'+esc(dayLab(p))+' · '+esc(labAR(p.label))+'</b> out of the program? Every session it has '+
         'is kept, and it waits on the home screen in case you want it back.</p>',
-        '<p>تشيل <b>'+esc(dayName(p))+' · '+esc(p.label)+'</b> من البرنامج؟ كل تمارينه هتتحفظ، وهيستناك في الرئيسية لو حبيت ترجّعه.</p>')+
+        '<p>تشيل <b>'+esc(dayName(p))+' · '+esc(labAR(p.label))+'</b> من البرنامج؟ كل تمارينه هتتحفظ، وهيستناك في الرئيسية لو حبيت ترجّعه.</p>')+
         '<div class="row"><button class="yes" onclick="GYM4.dayRemove()">'+tr("Take it out","شيله")+'</button>'+
         '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>'
       : only
@@ -6783,7 +6897,7 @@ function closedView(p,s){
   }).join("");
   const did=sessSets(s);
   return '<div class="locked'+(did?'':' none')+'"><div class="hl2"><span>'+(did?'✓':'—')+'</span>'+
-    tr(esc(dayLab(p))+' · '+esc(p.label)+' is closed',esc(dayName(p))+' · '+esc(p.label)+' اتقفل')+'</div>'+
+    tr(esc(dayLab(p))+' · '+esc(labAR(p.label))+' is closed',esc(dayName(p))+' · '+esc(labAR(p.label))+' اتقفل')+'</div>'+
     '<div class="s">'+(did
       ? tr('Logged '+fmt(s.date)+(hh?" at "+hh:"")+(mins?" · "+mins+" minutes":"")+
         '. Nothing here can change by accident any more.',
@@ -6859,7 +6973,7 @@ function render(){
       : (pc.goal==="hold"?"\u062b\u0627\u0628\u062a":pc.goal==="gain"?"\u062a\u0636\u062e\u064a\u0645":pc.goal==="recomp"?"تنشيف وبناء":"\u062a\u0646\u0634\u064a\u0641")+
         (pc.rate?' \u00b7 '+AN(pc.rate)+' \u0643\u062c\u0645 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639':'');
     if(LANG!=="en"){ $("g4h1").setAttribute("dir","rtl"); $("g4h2").setAttribute("dir","rtl"); }
-    m.innerHTML=warn+backupBanner()+planView(); return;
+    m.innerHTML=warn+backupBanner()+fem(planView()); return;
   }
   if(day==="bd"){
     $("g4h1").textContent="Body";
@@ -6898,7 +7012,7 @@ function render(){
   }
 
   const p=plan();
-  $("g4h1").innerHTML=esc(dayName(p))+' <em>'+esc(p.label)+'</em>';
+  $("g4h1").innerHTML=esc(dayName(p))+' <em>'+esc(labAR(p.label))+'</em>';
   if(editing){
     $("g4h2").textContent=tr("Editing, "+p.ex.length+" exercises","تعديل، "+p.ex.length+" تمارين");
     const T=ssTags(p.ex), U=ssUnits(p.ex);
@@ -7379,7 +7493,7 @@ function startTxt(e){
 function progDays(P,k){
   const g=k&&k!=="now"?progsOf().find(x=>x.id===k):null;
   return (P||[]).map(p=>{ const T=ssTags(p.ex||[]);
-    return '<h3 class="qh">'+esc(dayName(p))+' · <bdi>'+esc(p.label||"")+'</bdi> · <bdi>'+progSets([p])+'</bdi>'+tr(" sets"," ست")+'</h3>'+
+    return '<h3 class="qh">'+esc(dayName(p))+' · <bdi>'+esc(labAR(p.label))+'</bdi> · <bdi>'+progSets([p])+'</bdi>'+tr(" sets"," ست")+'</h3>'+
       (p.ex||[]).map((e,i)=>{ const L=k?progLogs(g,p.id,e.id):[], s=L[0];
         return (s?'<button class="rowq pgr" onclick="GYM4.progLog(\''+k+'\',\''+p.id+'\',\''+e.id+'\')">':'<div class="rowq">')+(T[i]?'<span class="sslab">'+T[i]+'</span>':'')+'<span class="nm">'+esc(exName(e.n))+
           (s?'<em>'+fmt(s.date)+' · '+sessTxt(e,s,e.id)+'</em>':'')+'</span><span class="rs'+tgL(e)+'">'+tgTxt(e,+e.s||0)+
@@ -7416,7 +7530,9 @@ function logView(e,ei,pv,s,tag){
         :L.mode==="slow"?'<span class="nb">'+tr('the weight goes up once every set reaches '+repMax(e.r),'الوزن هيزيد لما كل المجاميع توصل '+repMax(e.r))+'</span>'
         :L.mode==="wait"?'<span class="nb">'+tr('the lighter sets go up together once the heaviest reaches '+repMax(e.r),'المجاميع الأخف هتزيد وزن مع بعض لما الأتقل توصل '+repMax(e.r))+'</span>'
         :L.mode==="hleased"?'<span class="nb">'+tr('a little lighter, the program was made easier','أخف شوية، عشان البرنامج اتسهّل')+'</span>'
-        :L.mode==="stepped"?'<span class="nb">'+tr('new weight — fewer reps is normal, build them back up','وزن جديد — طبيعي العدّات تقل، وزوّدها واحدة واحدة')+'</span>'
+        :L.mode==="stepped"?'<span class="nb">'+tr('new weight — fewer reps is normal, build them back up','وزن جديد — طبيعي العدّات تقل، وزوّدها واحدة واحدة')+
+          /* its weights are not known yet (they are learned from three different ones) */
+          (LT&&LT.step>0?'':tr('. If the gym has no such weight, take the nearest one','. لو الوزن ده مش موجود عندك، خد أقرب وزن ليه'))+'</span>'
         :L.mode==="fill"?'<span class="nb">'+tr('the next weight is a big jump — bring every set up first','الوزن اللي بعده فرقه كبير — زوّد عدّات كل الستات الأول')+'</span>'
         :L.mode==="bridge"?'<span class="nb">'+tr('the next weight is a big jump — add reps until it is in reach','الوزن اللي بعده فرقه كبير — زوّد عدّات لحد ما تقدر عليه')+'</span>'
         :L.mode==="capped"?'<span class="nb">'+tr('the machine tops out here — add reps, not weight','الجهاز آخره كده — زوّد عدّات، مش وزن')+'</span>'
@@ -7731,8 +7847,7 @@ function planCycleView(){
   const g=dietBase();
   const C=loadCount(), T=C.hi, R=C.lo, sh=Math.max(0,+g.shift||0);
   const WK=dayLoad();
-  let h='<h3 class="plh">توزيع الكارب</h3>'+
-    '<div class="hint">أيامك التقيلة بتاخد كارب زيادة، والخفيفة بترجّعه، '+
+  let h='<div class="hint">أيامك التقيلة بتاخد كارب زيادة، والخفيفة بترجّعه، '+
     'والأسبوع يفضل زي ما هو. دوس على أي يوم عشان تغيّره.</div>';
   h+='<div class="rate">'+[0,30,50,70].map(v=>
       '<button aria-pressed="'+(sh===v)+'" onclick="GYM4.fdShift('+v+')">'+
@@ -7762,8 +7877,8 @@ function planCycleView(){
 function planRealView(pc){
   const R=planReal(), c=fdCalib(), needD=Math.max(0,5-R.days), needW=Math.max(0,2-R.weighs);
   const ED=n=>AN(n)+(n===1?" day":" days"), D=n=>dtr(ED(n),arDays(n));
-  let h='<div class="plreal'+((needD||needW)?" thin":"")+'">'+
-    '<div class="plrt">'+dtr("What really happened · last "+ED(21),"الوضع الحقيقي · آخر "+arDays(21))+'</div><div class="plrg">'+
+  const head='<div class="plreal'+((needD||needW)?" thin":"")+'"><div class="plrt">'+dtr("What really happened · last "+ED(21),"الوضع الحقيقي · آخر "+arDays(21))+'</div>';
+  let h='<div class="plrg">'+
     '<div><b>'+(R.days?AN(Math.round(R.avg).toLocaleString()):"—")+'</b>'+
       '<span>'+(R.days?dtr("kcal eaten a day","كالوري أكلتهم في اليوم"):dtr("nothing logged yet","لسه مسجلتش حاجة"))+'</span></div>'+
     '<div><b class="'+(R.dkg===null?"":R.dkg<0?"dn":R.dkg>0?"up":"")+'">'+
@@ -7775,7 +7890,7 @@ function planRealView(pc){
     const want=[];
     if(needD) want.push(dtr("<b>"+ED(needD)+" more</b> logged","<b>"+arDays(needD)+" كمان</b> مسجلة"));
     if(needW) want.push(dtr("<b>"+AN(needW)+" more weigh-in"+(needW>1?"s":"")+"</b>","<b>"+arWeighs(needW)+" كمان</b>"));
-    v=want.join(dtr(" and "," و"))+dtr(", and I will tell you if the plan below is working."," وأقولك الخطة اللي تحت ماشية ولا لأ.");
+    v=want.join(dtr(" and "," و"))+dtr(", and I will tell you if your plan is working."," وأقولك خطتك ماشية ولا لأ.");
   }else if(pc.ok){
     const gap=Math.round(R.avg-pc.kcal), over=gap>0;
     const flat=pc.goal==="hold"||pc.goal==="recomp", want=flat?0:(pc.goal==="lose"?-1:1)*pc.rate*R.span/7;
@@ -7795,7 +7910,6 @@ function planRealView(pc){
     else v=dtr("You are eating <b>"+g+" kcal "+(over?"more":"less")+"</b> than the plan, which pulls against what you chose.",
         'إنت بتاكل <b>'+g+' كالوري '+(over?"زيادة":"أقل")+'</b> عن هدفك، وده بيشد عكس اللي إنت اخترته.');
   }
-  if(v) h+='<p class="plrv">'+v+'</p>';
   /* the evidence behind the burn number */
   const row=(a,b)=>'<div class="plrr"><span>'+a+'</span><b>'+b+'</b></div>', kg7=curKg(), A7=fdAvg7();
   let x="";
@@ -7816,7 +7930,9 @@ function planRealView(pc){
       ?dtr("Your food and your weight do not add up to a possible burn, so it is not used. Check for a wrong weigh-in or days not fully logged.","أكلك ووزنك مش راكبين على بعض، فمستخدمتش الرقم. راجع لو في وزن مكتوب غلط أو أيام مش متسجلة كاملة.")
       :dtr("Too many days are missing between your weigh-ins: "+AN(n.days)+" logged of "+AN(n.span)+". Keep closing your days.","أيام كتير ناقصة بين وزنتين: "+AN(n.days)+" مسجلة من "+AN(n.span)+". كمّل قفل أيامك."))+'</p>';
   }
-  return h+'</div>';
+  const on=!!plOpen.real;
+  return head+(v?'<p class="plrv">'+v+'</p>':'')+(on?h:'')+
+    '<button type="button" class="plmore" aria-expanded="'+on+'" onclick="GYM4.plTog(\'real\')">'+(on?dtr("Hide the numbers","اقفل الأرقام")+' \u25b4':dtr("Show the numbers","شوف الأرقام")+' \u25be')+'</button></div>';
 }
 /* ---------- the Plan screen ---------- */
 /* training days with something done in the last two weeks (two on one day = one) */
@@ -7840,12 +7956,27 @@ function recompNote(){
       (n<6?dtr(" Muscle needs at least 3 a week."," العضل محتاج 3 مرات في الأسبوع على الأقل."):"")+
       (L?dtr(" "+AN(L)+" exercise"+(L===1?"":"s")+" stalled."," و"+AN(L)+(L===1?" تمرين واقف.":" تمارين واقفة.")):"")+'</p>';
 }
+/* the parts of the Plan screen that are open now (this visit only, nothing saved) */
+const plOpen={};
 function planView(){
   /* cl: a subscriber's phone, the plain screen; the burn mode, the protein per kg and
      a pace of his own are set by the coach from admin (or by the owner on his own) */
   const pc=planCalc(), g=dietBase(), B=pc.burn, cl=ACC.mode==="user";
   const kg=pc.kg, tgt=+g.tgtkg||0;
-  let h=(LANG==="en"?'<div class="plen" dir="ltr">':'<div class="plar" dir="rtl">')+planRealView(pc);
+  /* The parts are written one by one into h and put in order at the end: what to eat,
+     his weight, is it working, and then the parts that open with a tap. */
+  let h="";
+  const take=()=>{ const x=h; h=""; return x; };
+  const same=pc.ok&&Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
+             Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b;
+  const apply=pc.ok&&!same&&!pc.no?'<button class="plapply" onclick="GYM4.plApply()">خليهم أهدافي</button>':'';
+  /* the new numbers again, beside what he has just changed */
+  const mini=pc.ok&&!same?'<div class="plmini"><b>'+AN(pc.kcal.toLocaleString())+dtr(" kcal"," كالوري")+'</b><span>'+
+      dtr("protein "+AN(pc.p)+" · fat "+AN(pc.f)+" · carbs "+AN(pc.b),"بروتين "+AN(pc.p)+" · دهون "+AN(pc.f)+" · كارب "+AN(pc.b))+'</span>'+apply+'</div>':'';
+  const isOpen=k=>!!plOpen[k]||(k==="burn"&&pc.warn==="burn");
+  const fold=(k,title,sub,body)=>{ const on=isOpen(k);
+    return '<div class="plf'+(on?' on':'')+'"><button type="button" class="plfh" aria-expanded="'+on+'" onclick="GYM4.plTog(\''+k+'\')">'+
+      '<b>'+title+'</b><span>'+sub+'</span><i aria-hidden="true">'+(on?'\u25b4':'\u25be')+'</i></button>'+(on?'<div class="plfb">'+body+'</div>':'')+'</div>'; };
 
   /* ---- him ---- */
   h+='<h3 class="plh">إنت</h3><div class="plwrow">'+
@@ -7864,19 +7995,21 @@ function planView(){
     else if(eta.wrongway) h+='<div class="pleta"><b>فاضل '+AN(r1(eta.kg))+' كيلو</b>'+
       ' — بس في الاتجاه المعاكس للهدف اللي اخترته.</div>';
     else h+='<div class="pleta"><b>فاضل '+AN(r1(eta.kg))+' كيلو</b> · حوالي '+
-      '<i>'+arWeeks(eta.wks)+'</i> بسرعتك الحالية — التاريخ بيتحرك وإنت بتخف.</div>';
+      '<i>'+arWeeks(eta.wks)+'</i> بسرعتك الحالية — التاريخ بيتحرك وإنت بتخف.'+firstStop(kg,tgt,pc.rate,eta.wks).replace(/^<br>([\s\S]+)$/,'<p class="plsrc">$1</p>')+'</div>';
   }
 
-  /* ---- the plan ---- */
-  h+='<h3 class="plh">خطتك</h3>';
-  h+='<span class="plchip'+(B.src==="own"?" on":"")+'">● شغال على '+
-     (B.src==="own"?"أرقامك إنت":"رقمك إنت")+'</span>';
+  const secMe=take();
+
+  /* ---- his burn ---- */
+  h+='<span class="plchip'+(B.src==="own"?" on":"")+'">● '+
+     (B.src==="own"?dtr("From your own log","شغال على أرقامك إنت"):dtr("From your own number","شغال على رقمك إنت"))+'</span>';
   h+='<span class="pllbl">بتحرق كام في اليوم</span>'+
     '<div class="plbig"><input type="text" inputmode="numeric" value="'+
       (B.v?Math.round(B.v):"")+'" placeholder="--" '+
       (B.src==="own"||(cl&&B.v)?'readonly ':'')+'onchange="GYM4.plSet(\'burn\',this.value)">'+
       '<span class="u">كالوري</span></div>';
-  if(B.jump) h+='<p class="plwarn">'+dtr("Your measured burn jumped to "+AN(B.jump)+" in one week. That is usually water or one odd weigh-in, so the plan stays on "+AN(B.v)+".",
+  let jump="";
+  if(B.jump) jump='<p class="plwarn">'+dtr("Your measured burn jumped to "+AN(B.jump)+" in one week. That is usually water or one odd weigh-in, so the plan stays on "+AN(B.v)+".",
       "حرقك المحسوب قفز لـ "+AN(B.jump)+" في أسبوع واحد. ده غالباً مية أو وزنة مش مظبوطة، فالخطة لسه على "+AN(B.v)+".")+
     (rpCan()?' <button class="pllink" onclick="GYM4.plBurnUse()">'+dtr("Use "+AN(B.jump),"استخدم "+AN(B.jump))+'</button>':'')+'</p>';
   if(B.src==="own")
@@ -7888,13 +8021,16 @@ function planView(){
       (B.ready&&!cl?' <button class="pllink" onclick="GYM4.plBurnMode(\'auto\')">'+
         'استخدم '+AN(Math.round(B.measured))+' المحسوب</button>':'')+'</p>';
 
-  h+='<span class="pllbl" style="margin-top:15px">عايز إيه</span><div class="plseg">'+
+  const secBurn=take();
+
+  /* ---- the goal and the pace ---- */
+  let paceWarn="";
+  h+='<span class="pllbl">عايز إيه</span><div class="plseg">'+
     [["lose","أنشّف"],["hold","أثبت"],["gain","أزيد"],["recomp","أنشّف وأبني"]].map(x=>
       '<button aria-pressed="'+(pc.goal===x[0])+'" onclick="GYM4.plSet(\'goal\',\''+x[0]+'\')">'+
       x[1]+'</button>').join("")+'</div>';
 
-  if(pc.goal==="recomp") h+=recompNote();
-  else if(pc.goal!=="hold"){
+  if(pc.goal!=="hold"&&pc.goal!=="recomp"){
     const RS=planRates();
     h+='<span class="pllbl" style="margin-top:15px">بأي سرعة</span><div class="plseg sm">'+
       RS.map(r=>{
@@ -7910,26 +8046,33 @@ function planView(){
       'onchange="GYM4.plSet(\'rate\',this.value)"><span class="u">'+dtr("kg a week","كجم في الأسبوع")+'</span></div></div>';
     const pct=kg?pc.rate/kg*100:0, fast=pc.goal==="lose"?pct>1:pct>0.5&&pc.rate>0.25;
     const hotSel=pc.goal==="lose"&&kg&&pct>=0.8;
-    if(fast) h+='<p class="plwarn">'+(pc.goal==="lose"
+    if(fast) paceWarn='<p class="plwarn">'+(pc.goal==="lose"
       ?dtr("This is "+AN(pct.toFixed(1)+"%")+" of your weight a week. Past "+AN("1%")+" you start to lose muscle. For your weight, up to "+AN(Math.floor(kg)/100)+" kg is safer.",
         "دي "+AN(pct.toFixed(1)+"%")+" من وزنك في الأسبوع. أكتر من "+AN("1%")+" بتبدأ تخسر عضل. على وزنك، لحد "+AN(Math.floor(kg)/100)+" كيلو أأمن.")
       :dtr("This is "+AN(pct.toFixed(1)+"%")+" of your weight a week. Past "+AN("0.5%")+" most of the extra is fat. For your weight, up to "+AN(Math.floor(kg/2)/100)+" kg is better.",
         "دي "+AN(pct.toFixed(1)+"%")+" من وزنك في الأسبوع. أكتر من "+AN("0.5%")+" معظم الزيادة بتبقى دهون. على وزنك، لحد "+AN(Math.floor(kg/2)/100)+" كيلو أحسن."))+'</p>';
-    else if(hotSel) h+='<p class="plwarn">'+dtr(AN(pc.rate)+' kg a week is '+AN(pct.toFixed(2)+"%")+' of your weight — the most that still keeps muscle. If the gym starts to feel heavy, drop to '+AN(pc.rate>0.5?"0.5":"0.25")+' kg.',
+    else if(hotSel) paceWarn='<p class="plwarn">'+dtr(AN(pc.rate)+' kg a week is '+AN(pct.toFixed(2)+"%")+' of your weight — the most that still keeps muscle. If the gym starts to feel heavy, drop to '+AN(pc.rate>0.5?"0.5":"0.25")+' kg.',
       AN(pc.rate)+' كجم في الأسبوع دي '+AN(pct.toFixed(2)+"%")+' من وزنك — أعلى حد يحافظ على العضل. '+
       'لو حسيت الجيم بقى تقيل، انزل للـ '+AN(pc.rate>0.5?"0.5":"0.25")+' كجم.')+'</p>';
   }
 
+  h+=paceWarn;
+  if(pc.ok) h+=(cl?'':'<div class="plpkl">البروتين لكل كيلو من وزنك</div><div class="plpk">'+
+        PPKS.map(v=>'<button aria-pressed="'+(Math.abs(v-pc.ppk)<0.001)+
+          '" onclick="GYM4.plSet(\'ppk\','+v+')">'+v.toFixed(1)+'</button>').join("")+'</div>');
+  const secGoal=take();
+
   /* ---- what comes out ---- */
   if(pc.warn==="burn")
-    h+='<div class="plgap">اكتب بتحرق كام في اليوم والباقي هيتملي لوحده. '+
-      'لو مش عارف، '+AN(30)+' لـ '+AN(33)+' كالوري لكل كيلو من وزنك هو التخمين المعتاد — '+
-      (kg?'يعني حوالي '+AN(Math.round(kg*31))+' ليك.':'ازن نفسك فوق وهيقولك.')+'</div>';
+    h+='<div class="plgap">'+dtr("Write how much you burn a day and the rest fills itself. If you do not know, "+AN(30)+" to "+AN(33)+" kcal per kg of your weight is the usual guess. "+
+        (kg?"That is about "+AN(Math.round(kg*31))+" for you.":"Weigh yourself above and it will tell you."),
+      'اكتب بتحرق كام في اليوم والباقي هيتملي لوحده. لو مش عارف، '+AN(30)+' لـ '+AN(33)+' كالوري لكل كيلو من وزنك هو التخمين المعتاد — '+
+      (kg?'يعني حوالي '+AN(Math.round(kg*31))+' ليك.':'ازن نفسك فوق وهيقولك.'))+'</div>';
   else if(pc.warn==="weigh")
-    h+='<div class="plgap">ازن نفسك فوق الأول. البروتين والدهون بيتحسبوا لكل كيلو من وزنك، '+
-      'فمن غير وزن مفيش حاجة نبني عليها.</div>';
+    h+='<div class="plgap">'+dtr("Weigh yourself above first. Protein and fat are counted per kg of your weight, so there is nothing to build on without it.",
+      'ازن نفسك فوق الأول. البروتين والدهون بيتحسبوا لكل كيلو من وزنك، فمن غير وزن مفيش حاجة نبني عليها.')+'</div>';
   else{
-    h+='<div class="plout"><div class="plok">كُل كده في اليوم</div>'+
+    h+='<div class="plout"><div class="plok">'+(same?'كُل كده في اليوم':dtr("Your new numbers","الأرقام الجديدة"))+'</div>'+
       '<div class="plkk">'+AN(pc.kcal.toLocaleString())+'<em>كالوري</em></div>'+
       '<div class="plmac">'+
         '<div class="p"><b>'+pc.p+'</b><span>بروتين جم</span></div>'+
@@ -7937,9 +8080,6 @@ function planView(){
         '<div class="c"><b>'+pc.b+'</b><span>كارب جم</span></div></div>'+
       (cl?'<p class="plnote">'+dtr("Protein "+AN(pc.ppk.toFixed(1))+" g per kg, fat "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" g per kg, and carbs take the rest.",
           "البروتين "+AN(pc.ppk.toFixed(1))+" جم لكل كيلو، والدهون "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" جم لكل كيلو، والكارب بياخد الباقي.")+plFit(pc)+'</p>':
-      '<div class="plpkl">البروتين لكل كيلو من وزنك</div><div class="plpk">'+
-        PPKS.map(v=>'<button aria-pressed="'+(Math.abs(v-pc.ppk)<0.001)+
-          '" onclick="GYM4.plSet(\'ppk\','+v+')">'+v.toFixed(1)+'</button>').join("")+'</div>'+
       '<p class="plnote">الدهون ثابتة '+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+
         ' جم لكل كيلو — حد أدنى للهرمونات. والكارب بياخد الباقي. '+
         'الرقم الوحيد اللي ليك فيه رأي هو البروتين.'+plFit(pc)+'</p>');
@@ -7952,20 +8092,30 @@ function planView(){
       h+='<p class="plwarn">كده الكارب هيبقى '+AN(pc.b)+' جم بس — مش كفاية تلعب بيها.'+
         (pc.fix?' <button class="pllink" onclick="GYM4.plSet(\'rate\','+pc.fix+')">'+
           'جرّب '+AN(pc.fix)+' كجم في الأسبوع</button>':pc.goal==="recomp"?(cl?dtr(' Pick Hold.',' اختار أثبت.'):dtr(' Pick less protein.',' اختار بروتين أقل.')):' اختار سرعة أبطأ.')+'</p>';
-    const same=Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
-               Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b;
+    /* what is written inside a closed part and must be seen anyway */
+    if(!isOpen("goal")) h+=paceWarn;
     if(pc.risk) h+='<p class="plwarn">'+(pc.risk==="teen"
       ?dtr("Under 18 the body is still growing, so losing fat needs a doctor or your coach. Pick Hold or Gain.","تحت 18 سنة الجسم لسه بيكبر، فالتنشيف لازم يكون مع دكتور أو الكوتش. اختار أثبت أو أزيد.")
       :dtr("This weight is already low for your height, so losing is not right. Pick Hold or Gain.","الوزن ده أصلاً قليل على الطول، فالتنشيف مش مناسب. اختار أثبت أو أزيد."))+'</p>';
     if(pc.goal==="lose"&&!pc.risk&&tgt&&tgt<thinKg(+store.height||0)) h+='<p class="plwarn">'+
       dtr("The weight you want to reach is too low for your height. Do not go under "+AN(Math.ceil(thinKg(+store.height)))+" kg.","الوزن اللي عايز توصله قليل أوي على طولك. متنزلش عن "+AN(Math.ceil(thinKg(+store.height)))+" كيلو.")+'</p>';
     h+=same?'<p class="plnote done">✓ دول أهدافك فعلاً.</p>'
-      :pc.no?'':'<button class="plapply" onclick="GYM4.plApply()">خليهم أهدافي</button>';
+      :(+g.k>0?'<p class="plnote">'+dtr("Your target right now: "+AN(Math.round(g.k).toLocaleString())+" kcal, protein "+AN(Math.round(g.p))+" g.","هدفك اللي شغال دلوقتي: "+AN(Math.round(g.k).toLocaleString())+" كالوري، وبروتين "+AN(Math.round(g.p))+" جم.")+'</p>':'')+apply;
     h+='</div>';
   }
 
-  h+=planCycleView();
-  return h+'</div>';
+  if(!isOpen("burn")) h+=jump;
+  const secOut=take();
+
+  const GN={lose:dtr("Lose fat","تنشيف"),hold:dtr("Hold","ثبات"),gain:dtr("Gain","زيادة"),recomp:dtr("Lose fat and build","تنشيف وبناء")};
+  const sh=Math.max(0,+g.shift||0);
+  const fGoal=fold("goal",dtr("Change your plan","غيّر خطتك"),GN[pc.goal]+(pc.rate>0?' · '+dtr(AN(pc.rate)+" kg a week",AN(pc.rate)+" كجم في الأسبوع"):''),secGoal+mini);
+  const fBurn=fold("burn",dtr("Your burn a day","حرقك في اليوم"),B.v?AN(Math.round(B.v).toLocaleString())+dtr(" kcal"," كالوري"):dtr("not set yet","لسه متكتبش"),secBurn+jump+mini);
+  const fCyc=fold("cyc",dtr("Carbs by day","توزيع الكارب على الأيام"),sh?"+"+AN(sh):dtr("off","قافل"),planCycleView());
+  const real=planRealView(pc)+(pc.goal==="recomp"?recompNote():'');
+  /* what is still missing comes first: no weight, no burn */
+  const top=(kg?'':secMe)+(pc.warn==="burn"?fBurn:'')+secOut+(kg?secMe:'');
+  return (LANG==="en"?'<div class="plen" dir="ltr">':'<div class="plar" dir="rtl">')+top+real+fGoal+(pc.warn==="burn"?'':fBurn)+fCyc+'</div>';
 }
 /* The log keeps the last 60 closed days item by item. Older than that, the items
    go and the day's totals stay for good: store.eatSum[date]=[kcal,p,f,c]. */
@@ -8135,7 +8285,7 @@ function statsView(){
           '<div class="sm">'+tr('best '+setHtml(e,pr.w,pr.r)+' · '+S.length+' session'+(S.length>1?'s':''),'أحسن '+setHtml(e,pr.w,pr.r)+' · '+S.length+' مرة')+'</div></div>'+
         '<div class="sv">'+(nameKind(e)==="load"&&last.w?'<bdi dir="ltr">'+last.w+'×'+last.r+'</bdi>':setHtml(e,last.w,last.r))+'</div>'+tag+'</div>';
     });
-    if(inner) rows+='<h3>'+esc(dayLab(p))+' · '+esc(p.label)+'</h3>'+inner;
+    if(inner) rows+='<h3>'+esc(dayLab(p))+' · '+esc(labAR(p.label))+'</h3>'+inner;
   });
 
   if(!any) return '<div class="hint">Nothing logged yet. Once you log a couple of sessions this tab shows your records, weekly volume per muscle, push/pull balance and month-on-month change.</div>';
@@ -8304,8 +8454,8 @@ function cutSafe(h){
   const no=room<100;
   return String(h).replace(/([Cc])ut (about )?(?:200-300|(\d+)) calories (a|per) day(, or add walking| if you want it to move|, or drop 50 g[^.<]*)?/g,(s,c,ab,n,per,z)=>
       no?(c==="C"?"D":"d")+"o not eat less: "+fl+" calories is the least that is safe. Walk more instead":+n>room?c+"ut about "+room+" calories "+per+" day"+(z&&z.indexOf("drop")<0?z:""):s)
-    .replace(/قلّل (?:حوالي )?(\d+) سعر في اليوم(، أو زوّد مشي| لو عايزه يتحرك|، أو شيل 50 جم[^.<]*)?/g,(s,n,z)=>
-      no?"متقللش الأكل: "+fl+" سعر أقل رقم آمن. زوّد مشي بدالها":+n>room?"قلّل حوالي "+room+" سعر في اليوم"+(z&&z.indexOf("شيل")<0?z:""):s);
+    .replace(/قلّلي? (?:حوالي )?(\d+) سعر في اليوم(، أو زوّدي? مشي| لو (?:عايزه|عايزاه) يتحرك|، أو شيلي? 50 جم[^.<]*)?/g,(s,n,z)=>
+      no?fem("متقللش الأكل: "+fl+" سعر أقل رقم آمن. زوّد مشي بدالها"):+n>room?fem("قلّل حوالي ")+room+" سعر في اليوم"+(z&&z.indexOf("شيل")<0?z:""):s);
 }
 function measureReport(cur,ref,days){
   if(!cur) return "";
@@ -8617,7 +8767,7 @@ const spDoseTxt=x=>{ const d=spNum(x.dq), u=spDu(x); return d&&u?spFmt(d)+" "+sp
 const SP_UNITS=["mg","g","mcg","IU"];
 const spIng=x=>Array.isArray(x.ing)?x.ing.filter(g=>g&&typeof g==="object"&&!Array.isArray(g)):[];
 /* f: scale to his dose (the list of templates shows the label's own numbers) */
-const spIngTxt=(x,f)=>spIng(x).filter(g=>String(g.n||"").trim()).map(g=>'<bdi>'+esc(g.n)+
+const spIngTxt=(x,f)=>spIng(x).filter(g=>String(g.n||"").trim()).map(g=>'<bdi>'+esc(progAR(g.n))+
   ((g.q!==""&&g.q!==null&&g.q!==undefined&&isFinite(+g.q))?' '+spFmt(+g.q*(f||1))+' '+esc(SP_UNITS.indexOf(g.u)>=0?g.u:"mg"):'')+'</bdi>').join(" · ");
 /* starting points to pick from; every number stays editable, since brands differ */
 const SP_TPL=[
@@ -10401,7 +10551,7 @@ const API={
     EXLIB.forEach((x,i)=>{ (G[x[1]]=G[x[1]]||[]).push(i); });
     const btn=(i,q)=>{ const n=EXLIB[i][0], on=L.some(e=>e.n===n);
       return '<button type="button" class="wzex'+(on?' on':'')+'" data-i="'+i+'"'+(q?' data-q="'+esc((n+" "+exName(n)).toLowerCase())+'"':'')+' onclick="GYM4.wzOwnPick('+wd+','+i+',this)"><span class="wzen">'+esc(exName(n))+'</span></button>'; };
-    const sug=T?'<div class="wzsug" id="g4wzsug"><p class="wzgh">'+dtr("Suggested for ","مقترح لـ ")+'<bdi>'+esc(wzOwnTN(+wd))+'</bdi></p>'+
+    const sug=T?'<div class="wzsug" id="g4wzsug"><p class="wzgh">'+dtr("Suggested for ","مقترح لـ ")+'<bdi>'+esc(labAR(wzOwnTN(+wd)))+'</bdi></p>'+
       wzSlots(T).map(x=>'<div><p class="wzsh2">'+esc(wzSlotN(x[0]))+'</p>'+wzSlotEx(x[0]).map(n=>btn(EXLIB.findIndex(y=>y[0]===n))).join("")+'</div>').join("")+'</div>'+
       '<button type="button" class="wzall" id="g4wzallb" onclick="GYM4.wzOwnAll()">'+dtr("All exercises","كل التمارين")+'</button>':'';
     const w=document.createElement("div"); w.id="g4wzsh"; w.className="wzsh";
@@ -10478,7 +10628,7 @@ const API={
     store.wiz={own:1,at:gymIso(),t:Date.now()}; delete store.rsW; delete store.wzDraft;
     if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
     save(); API.wzClose(); closeAll(); home=true; render();
-    note(tr("You are on: ","انت دلوقتي على: ")+n);
+    note(tr("You are on: ","انت دلوقتي على: ")+progAR(n));
   },
   wzEx(di,ei){
     const P=WZS.P, d=P&&P.days[di], e=d&&d.ex[ei], el=$("g4wiz"); if(!e||!el) return;
@@ -10518,7 +10668,7 @@ const API={
       /* the food's heavy and light days follow the new training days, only while every day has the same number */
       if(store.diet&&!+store.diet.shift){ const wd=[0,0,0,0,0,0,0]; P.forEach(p=>{ wd[p.wd]=1; }); store.diet.days=wd; }
       save(); API.wzClose(); closeAll(); home=true; render();
-      note(wzCo()?tr("Program added for ","اتضاف البرنامج لـ ")+wzWho():tr("You are on: ","انت دلوقتي على: ")+n);
+      note(wzCo()?tr("Program added for ","اتضاف البرنامج لـ ")+wzWho():tr("You are on: ","انت دلوقتي على: ")+progAR(n));
     };
     /* straight in, nothing asked (26 Dec 2026): the one he was on is kept in the
        history, and each exercise carries on from its last weight */
@@ -10564,7 +10714,7 @@ const API={
     save(); render();
     closeAll();
     /* nothing was logged, so there is nothing to celebrate — just lock it */
-    if(did) fsheet("Session complete",esc(plan().day)+" · "+esc(plan().label)+" · "+fmt(s.date),"",finishBody());
+    if(did) fsheet("Session complete",esc(plan().day)+" · "+esc(labAR(plan().label))+" · "+fmt(s.date),"",finishBody());
   },
   reopenDay(){ const s=todaySess(); delete s.closed; save(); render(); },
   gapGo(ei,si,dj){
@@ -10606,7 +10756,7 @@ const API={
   pastAsk(){
     const p=plan(), t=gymIso(), S=logs(day).sessions.filter(x=>x&&x.date<t&&sessHas(x)).slice(-15).reverse();
     closeAll();
-    fsheet(tr("Past workouts","تمارين أيام فاتت"),esc(dayName(p))+' · '+esc(p.label),'',
+    fsheet(tr("Past workouts","تمارين أيام فاتت"),esc(dayName(p))+' · '+esc(labAR(p.label)),'',
       '<p class="clab">'+tr("A day you did not log","يوم اتمرنته ومسجلتوش")+'</p>'+
       '<input class="ftext" type="date" id="g4pd" max="'+isoPlus(t,-1)+'" value="'+isoPlus(t,-1)+'">'+
       '<p class="scanmsg" id="g4pdm"></p>'+
@@ -10836,7 +10986,7 @@ const API={
       (d.ex||[]).concat(d.bench||[]).forEach(e=>{
         if(!e||!e.n) return;
         const k=K(e.n), l=exLast(d.id,e.id);
-        if(l&&(!last[k]||l.date>last[k].date)) last[k]={date:l.date,t:setTxt(e,r1(+l.w||0),l.r)+' · '+(dayName(d)||d.label||"")};
+        if(l&&(!last[k]||l.date>last[k].date)) last[k]={date:l.date,t:setTxt(e,r1(+l.w||0),l.r)+' · '+(dayName(d)||labAR(d.label)||"")};
         if(!libNames[k]&&!mine[k]) mine[k]={n:e.n,m:e.m||"other",h:e.h||"general",q:"Yours",own:1,tm:e.tm};
       });
     });
@@ -11440,7 +11590,7 @@ const API={
   },
   addAsk(){
     closeAll();
-    fsheet(tr("Add to ","ضيف لـ ")+esc(plan().label||tr("this day","اليوم ده")),tr("One exercise, or two done back to back with no rest between.","تمرين واحد، أو اتنين ورا بعض من غير راحة."),'',
+    fsheet(tr("Add to ","ضيف لـ ")+esc(labAR(plan().label)||tr("this day","اليوم ده")),tr("One exercise, or two done back to back with no rest between.","تمرين واحد، أو اتنين ورا بعض من غير راحة."),'',
       '<button class="benchrow" onclick="GYM4.libOpen()"><span class="bq" style="background:var(--aqua)"></span>'+
         '<span class="bt"><b>'+tr("Single exercise","تمرين واحد")+'</b><em>'+tr("From the library, or type your own","من المكتبة، أو اكتبه بنفسك")+'</em></span></button>'+
       '<button class="benchrow" onclick="GYM4.ssAddNew()"><span class="bq" style="background:#C79BF2"></span>'+
@@ -11911,6 +12061,7 @@ const API={
   },
   /* The plan's own settings. Each one is just a number on store.diet, so the
      screen stays a pure function of what he has set. */
+  plTog(k){ if(plOpen[k]) delete plOpen[k]; else plOpen[k]=1; render(); },
   plSet(key,val){
     store.diet=Object.assign(seedDiet(),store.diet||{});
     if(key==="goal"){
@@ -12078,6 +12229,10 @@ const API={
     r.act="n"; if(wzCo()) r.by="c";
     save(); render(); API.rpOpen(d);
     note(tr("Left as it is","سبناه زي ما هو"));
+  },
+  bigT(){
+    try{ if(BIG()) localStorage.removeItem("g4big"); else localStorage.setItem("g4big","1"); }catch(e){}
+    closeAll(); render(); API.settings();
   },
   wOffT(){
     if(Store.readonly) return;
@@ -12396,6 +12551,7 @@ const API={
       play:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9v6l5-3z"/>',
       bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
       help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>',
+      big:'<path d="M3 19l5.5-14L14 19M5 14.5h7M15.5 19l3-8 3 8M16.6 16.2h3.8"/>',
       spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'};
     /* one row: the label sits in .stl so the old actions that rename their button keep working */
     const row=(icon,label,value,on,cls)=>'<button class="sgr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+ic(icon)+
@@ -12427,6 +12583,7 @@ const API={
       grp(tr("Preferences","التفضيلات"),
         row(I.lang,tr("Language","اللغة"),({mix:"Mix",en:"English",ar:"عربي"})[LANG],"GYM4.langSheet()")+
         row(I.spark,tr("App look","شكل التطبيق"),NL()?tr("New","الجديد"):tr("Classic","القديم"),"GYM4.lookSheet()")+
+        row(I.big,tr("Large text","خط كبير"),BIG()?tr("On","شغال"):tr("Off","مقفول"),"GYM4.bigT()")+
         (pnMay()?row(I.bell,tr("Notifications on the phone","إشعارات الموبايل"),window.VP.on(pnUid())?tr("On","شغالة"):window.VP.denied()?tr("Blocked by the phone","الموبايل مانعها"):tr("Off","مقفولة"),window.VP.on(pnUid())?"GYM4.pnOff()":"GYM4.pnOn(1)"):'')+
         /* the bell's weigh-in reminder: on for everyone unless he turns it off */
         (rpMine()&&!Store.readonly?row(I.bell,tr("Weigh-in reminder","تذكير الوزن"),store.wOff?tr("Off","مقفول"):tr("Every 3 days","كل 3 أيام"),"GYM4.wOffT()"):'')+
@@ -12722,16 +12879,16 @@ const API={
     closeAll(); progFirst();
     const L=progsOf().slice().sort((a,b)=>a.to<b.to?1:a.to>b.to?-1:0), P=store.program;
     fsheet(tr("Program history","سجل البرامج"),tr("The programs you trained on before. Look at any of them, or go back to it.","البرامج اللي اتمرنت عليها قبل كده. تقدر تشوف أي واحد أو ترجّعه."),'',
-      '<div class="pgc"><small>'+tr("You are on","اللي شغال عليه دلوقتي")+'</small><b>'+esc(store.progName||tr("My program","برنامجي"))+'</b><small>'+progInfo(P)+' · '+tr("since ","من ")+fmt(progSince())+'</small>'+
+      '<div class="pgc"><small>'+tr("You are on","اللي شغال عليه دلوقتي")+'</small><b>'+esc(progAR(store.progName)||tr("My program","برنامجي"))+'</b><small>'+progInfo(P)+' · '+tr("since ","من ")+fmt(progSince())+'</small>'+
         '<div class="pgb"><button onclick="GYM4.progView(\'now\')">'+tr("See it","شوفه")+'</button><button onclick="GYM4.progSave()">'+tr("Keep a copy","احفظ نسخة")+'</button></div></div>'+
       (nextWaits()?'<div class="pgc new"><small>'+tr("Ready to start","جاهز تبدأ بيه")+'</small><b>'+esc(nextName())+'</b><small>'+progInfo(nextBuild())+'</small>'+
         '<div class="pgb"><button onclick="GYM4.progView(\'new\')">'+tr("See it","شوفه")+'</button><button class="go" onclick="GYM4.progStart()">'+tr("Start it","ابدأ بيه")+'</button></div></div>':'')+
       '<p class="clab pgl">'+tr("Before","القديم")+'</p>'+
-      (L.length?L.map(g=>'<button class="benchrow" onclick="GYM4.progView(\''+g.id+'\')"><span class="bt"><b>'+esc(g.n)+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
+      (L.length?L.map(g=>'<button class="benchrow" onclick="GYM4.progView(\''+g.id+'\')"><span class="bt"><b>'+esc(progAR(g.n))+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
           '<span class="bgo">'+tr("Open","افتح")+'</span></button>').join("")
         :'<p class="fnone">'+tr("Nothing here yet. When you change the whole program, the old one is kept here by itself.","لسه مفيش حاجة. لما تغيّر البرنامج كله، القديم بيتحفظ هنا لوحده.")+'</p>')+
       (Store.cloud&&!Store.readonly?'<button class="fpin" onclick="GYM4.progFind()">'+tr("Find my older programs","دوّر على برامجي القديمة")+'</button>':'')+
-      (progsGone().length?'<p class="clab pgl">'+tr("Deleted","اتمسح")+'</p>'+progsGone().map(g=>'<div class="benchrow plain"><span class="bt"><b>'+esc(g.n)+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
+      (progsGone().length?'<p class="clab pgl">'+tr("Deleted","اتمسح")+'</p>'+progsGone().map(g=>'<div class="benchrow plain"><span class="bt"><b>'+esc(progAR(g.n))+'</b><em>'+tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</em></span>'+
           '<button class="bgo" onclick="GYM4.progUndel(\''+g.id+'\')">'+tr("Bring back","رجّعه")+'</button></div>').join(""):''));
   },
   /* reads the daily points, only when he asks */
@@ -12760,7 +12917,7 @@ const API={
       (L.length?L.map((g,i)=>{ const nx=i?L[i-1].program:store.program, A=progNames(g.program), N=progNames(nx), ak={}, nk={}; A.forEach(x=>{ ak[x.k]=1; }); N.forEach(x=>{ nk[x.k]=1; });
         /* against the one that came after it: only when they are close */
         const own=A.filter(x=>!nk[x.k]).map(x=>esc(exName(x.n))), gone=N.filter(x=>!ak[x.k]).map(x=>esc(exName(x.n)));
-        return '<div class="pgc'+(i===0?' new':'')+'">'+(i===0?'<small>'+tr("The last one before this","آخر واحد قبل الحالي")+'</small>':'')+'<b>'+esc(g.n)+'</b><small>'+tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</small>'+
+        return '<div class="pgc'+(i===0?' new':'')+'">'+(i===0?'<small>'+tr("The last one before this","آخر واحد قبل الحالي")+'</small>':'')+'<b>'+esc(progAR(g.n))+'</b><small>'+tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program)+'</small>'+
           (i&&own.length+gone.length&&own.length<=6?'<small>'+(own.length?tr("Had: ","كان فيه: ")+own.join(tr(", ","، ")):tr("Without: ","من غير: ")+gone.slice(0,6).join(tr(", ","، ")))+'</small>':'')+
           '<div class="pgb"><button onclick="GYM4.progPeek('+i+')">'+tr("See it","شوفه")+'</button>'+(g.added?'<button disabled>'+tr("Added ✓","اتضاف ✓")+'</button>':'<button class="go" onclick="GYM4.progAdd('+i+')">'+tr("Add it","ضيفه")+'</button>')+'</div></div>'; }).join("")
         :'<p class="fnone">'+tr("Nothing new: every program in the daily copies is already in your history.","مفيش جديد: كل البرامج اللي في النسخ اليومية موجودة في سجلك.")+'</p>')+
@@ -12768,7 +12925,7 @@ const API={
       '<button class="fpin" onclick="GYM4.progSheet()">'+tr("Program history","سجل البرامج")+'</button>');
     w.classList.add("pgf"); if(o){ w.style.animation="none"; w.querySelector(".fsbody").scrollTop=y; }
   },
-  progPeek(i){ const g=(pgF||[])[i]; if(g) fsheet(esc(g.n),tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program),'',progDays(g.program)); },
+  progPeek(i){ const g=(pgF||[])[i]; if(g) fsheet(esc(progAR(g.n)),tr("from ","من ")+fmt(g.from)+tr(" to "," لحد ")+fmt(g.to)+' · '+progInfo(g.program),'',progDays(g.program)); },
   progAdd(i){
     const g=(pgF||[])[i]; if(!g||g.added||ACC.mode!=="owner"||Store.readonly) return;
     const c=jcp(g); c.n=progFree(c.n); store.progs=progsOf(); store.progs.push(c); g.added=1; g.n=c.n; save(); API._pfShow(0); note(tr("Added: ","اتضاف: ")+c.n);
@@ -12782,9 +12939,9 @@ const API={
     const g=k==="now"||k==="new"?null:progsOf().find(x=>x.id===k); if(!g&&k!=="now"&&k!=="new") return;
     const P=g?g.program:k==="now"?store.program:nextBuild(), dr=k==="new"&&nextDrops();
     closeAll();
-    fsheet(g?esc(g.n):k==="now"?esc(store.progName||tr("My program","برنامجي")):esc(nextName()),
+    fsheet(g?esc(progAR(g.n)):k==="now"?esc(progAR(store.progName)||tr("My program","برنامجي")):esc(nextName()),
       (g?tr("from ","من ")+fmt(g.from||g.to)+tr(" to "," لحد ")+fmt(g.to)+' · ':'')+progInfo(P)+(dr?'<br>'+tr("\u2193 is a drop set. They begin on ","علامة \u2193 يعني دروب سيت، وبتبدأ يوم ")+fmt(dr)+'.':''),'',
-      (g?'<input class="pgn" type="text" maxlength="60" value="'+esc(g.n)+'" aria-label="'+tr("Name","الاسم")+'" onchange="GYM4.progName(\''+g.id+'\',this.value)">':'')+
+      (g?'<input class="pgn" type="text" maxlength="60" value="'+esc(progAR(g.n))+'" aria-label="'+tr("Name","الاسم")+'" onchange="GYM4.progName(\''+g.id+'\',this.value)">':'')+
       (k==="new"?'':'<p class="mplnote">'+tr("Tap an exercise to see the numbers you logged on this program.","دوس على أي تمرين تشوف الأرقام اللي سجلتها وقت البرنامج ده.")+'</p>')+
       progDays(P,k==="new"?"":k)+
       '<div class="pgb">'+(g?'<button class="go" onclick="GYM4.progBack(\''+g.id+'\')">'+tr("Go back to it","رجّعه مكان الحالي")+'</button>'
@@ -12804,7 +12961,7 @@ const API={
   },
   progDel(id,yes){
     const g=progsOf().find(x=>x.id===id); if(!g||ACC.mode!=="owner"||Store.readonly) return;
-    if(!yes){ closeAll(); askSure(tr("<b>"+esc(g.n)+"</b> moves to Deleted, at the bottom of Program history, and you can bring it back from there. Your logged weights stay.","<b>"+esc(g.n)+"</b> هينزل تحت في \"اتمسح\" آخر صفحة سجل البرامج، وتقدر ترجّعه من هناك. أوزانك المتسجلة مش هتتأثر."),()=>API.progDel(id,1),()=>API.progView(id),
+    if(!yes){ closeAll(); askSure(tr("<b>"+esc(progAR(g.n))+"</b> moves to Deleted, at the bottom of Program history, and you can bring it back from there. Your logged weights stay.","<b>"+esc(progAR(g.n))+"</b> هينزل تحت في \"اتمسح\" آخر صفحة سجل البرامج، وتقدر ترجّعه من هناك. أوزانك المتسجلة مش هتتأثر."),()=>API.progDel(id,1),()=>API.progView(id),
       [tr("Delete this program?","تمسح البرنامج ده؟"),tr("No, keep it","لأ، سيبه"),tr("Yes, delete it","أيوه، امسحه")]); return; }
     store.progs=progsOf().filter(x=>x.id!==id); store.progsDel=[g].concat(progsGone().filter(x=>x.id!==id)).slice(0,12); save(); API.progSheet(); note(tr("Deleted: ","اتمسح: ")+g.n,()=>API.progUndel(id));
   },
@@ -12813,7 +12970,7 @@ const API={
     const g=k==="now"?null:progsOf().find(x=>x.id===k), P=g?g.program:store.program, p=(P||[]).find(x=>x.id===dayId), e=p&&(p.ex||[]).find(x=>x.id===id);
     if(!e||(k!=="now"&&!g)||ACC.mode!=="owner") return;
     const L=progLogs(g,dayId,id);
-    fsheet(esc(exName(e.n)),esc(g?g.n:store.progName||tr("My program","برنامجي"))+' · '+esc(dayName(p))+' · '+tr(L.length+" time"+(L.length===1?"":"s"),L.length+" مرة"),'',
+    fsheet(esc(exName(e.n)),esc(progAR(g?g.n:store.progName)||tr("My program","برنامجي"))+' · '+esc(dayName(p))+' · '+tr(L.length+" time"+(L.length===1?"":"s"),L.length+" مرة"),'',
       L.map(s=>'<div class="hrow"><span class="d">'+fmt(s.date)+(dlMarked(s,id)?'<br>'+tr("light","خفيف"):'')+'</span><span class="v">'+sessTxt(e,s,id)+'</span></div>').join(""));
   },
   /* the one he is on is kept first, every time; and what he did before either
@@ -12840,7 +12997,7 @@ const API={
         :tr(f+" start afresh, "+(N-f)+" carry on.",f+" يبدأ من جديد، و"+(N-f)+" يكمّل."))+'</p>'+
       '<div class="pgb"><button class="go" onclick="GYM4.progGo(1)">'+tr("Yes, change it","أيوه، غيّره")+'</button><button onclick="GYM4.progGo(0)">'+tr("No, stay on this one","لأ، خليني على الحالي")+'</button></div>'+
       '<p class="clab pgl">'+tr("Or choose for each one","أو اختار لكل تمرين")+'</p>'+
-      A.R.map(r=>{ const on=!!A.fr[r.k], h=r.d!==d?(d=r.d,'<h3 class="qh">'+esc(dayName(r.p))+' · <bdi>'+esc(r.p.label||"")+'</bdi></h3>'):"";
+      A.R.map(r=>{ const on=!!A.fr[r.k], h=r.d!==d?(d=r.d,'<h3 class="qh">'+esc(dayName(r.p))+' · <bdi>'+esc(labAR(r.p.label))+'</bdi></h3>'):"";
         return h+'<div class="rowq"><span class="nm">'+esc(exName(r.e.n))+'<em>'+fmt(r.l.date)+' · '+sessTxt(r.e,r.l.s,r.l.id)+'</em></span>'+
           '<button type="button" class="pgt'+(on?" on":"")+'" aria-pressed="'+on+'" onclick="GYM4.progTog(\''+r.k+'\')">'+(on?tr("Afresh","من جديد"):tr("Carry on","يكمّل"))+'</button></div>'; }).join(""));
     w.classList.add("pga"); if(o){ w.style.animation="none"; w.querySelector(".fsbody").scrollTop=y; }
@@ -12852,7 +13009,7 @@ const API={
     const g=progsOf().find(x=>x.id===id); if(!g||ACC.mode!=="owner"||Store.readonly) return;
     if(!yes){ API.progAsk(g.n,g.program,f=>API.progBack(id,1,f),()=>API.progView(id)); return; }
     const P=jcp(g.program), n=g.n;
-    progKeep(); progPut(P,n,fr); save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
+    progKeep(); progPut(P,n,fr); save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+progAR(n));
   },
   progStart(yes,fr,P){
     if(!nextWaits()||Store.readonly) return;
@@ -12861,7 +13018,7 @@ const API={
     if(!yes){ API.progAsk(nextName(),P,f=>API.progStart(1,f,P),()=>API.progSheet()); return; }
     const n=nextName();
     progKeep(); progPut(P,n,fr); store.mig=store.mig||{}; store.mig.prog=Object.assign({},store.mig.prog,{[NEXT_ID]:1});
-    save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+n);
+    save(); closeAll(); home=true; render(); note(tr("You are on: ","انت دلوقتي على: ")+progAR(n));
   },
   /* Edit: one exercise, at any time, and back again */
   frSet(i,v){

@@ -1,4 +1,11 @@
 {
+ "a new weight always has a heavier set (count of the ones that do not)": {
+  "n": 1,
+  "sha": "d0bca111f8628137",
+  "sample": [
+   0
+  ]
+ },
  "next-weight suggestions (6000 cases)": {
   "n": 6000,
   "sha": "5c963e05e4828f85",

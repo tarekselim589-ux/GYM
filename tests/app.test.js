@@ -80,6 +80,36 @@ module.exports = async (a, t) => {
   t.ok("gain pace by experience: 0.25 / 0.175 / 0.1",
     await a.T('GAINR.b[0]===0.25&&GAINR.i[0]===0.175&&GAINR.a[0]===0.1'));
 
+  /* ---------- 3b. 31 Dec 2026: false «new weight», wording for women, Arabic day names, large text, far goals ---------- */
+  t.ok("20 kg x 12 at 10-12 goes up in reps, not to the same weight called new",
+    await a.T('(()=>{ const o=nextLadder([["20","12",""],["20","12",""],["20","12",""]],"10-12",3,null); return o.mode==="bridge"&&o.items.every(x=>x.w===20&&x.r===13); })()'));
+  t.same("a new weight always has a heavier set (count of the ones that do not)", await a.T(`(()=>{ let bad=0;
+    for(const L of [null,{step:0},{step:2.5},{step:5}]) for(const r of ["5-8","8-12","10-12","10-15","12-15"]) for(let w=2.5;w<=100;w+=2.5) for(const d of [0,2,4]){
+      const top=repMax(r), o=nextLadder([0,1,2].map(()=>[String(w),String(top+d),""]),r,3,L);
+      if(o&&o.mode==="stepped"&&!o.items.some(x=>x.w>w)) bad++; }
+    return bad; })()`));
+  t.ok("a woman is spoken to as a woman; a man, the coach and typed names are not changed", await a.T(`(()=>{ mk(); const s="دوس على أي عضلة", f=()=>tr("",s);
+    store.sex="m"; const m=f(); store.sex="f"; const w=f(), one=fem("أيوه، غيّره")+"|"+fem("وجّه")+"|"+fem("كل عضلة تاخد كفايتها"); ACC.mode="view"; const v=f(); mk();
+    return m===s&&v===s&&w==="دوسي على أي عضلة"&&one==="أيوه، غيّريه|وجّهي|كل عضلة تاخد كفايتها"; })()`));
+  t.ok("day names: shown in Arabic, saved as they are, typed ones untouched", await a.T(`(()=>{ mk(); const was=store.program[0].label; store.program[0].label="Upper A"; store.program[1].label="يوم الوحوش"; render();
+    const txt=$("g4").innerText, ok=labAR("Upper A")==="الجزء العلوي أ"&&labAR("Leg day")==="Leg day"&&labAR("يوم الوحوش")==="يوم الوحوش"&&progAR("برنامجي · Push / Pull / Legs (2)")==="برنامجي · دفع / سحب / رجل (2)"&&store.program[0].label==="Upper A"&&!/Upper A/.test(txt);
+    LANG="en"; const en=labAR("Upper A")==="Upper A"; mk(); return ok&&en; })()`));
+  t.ok("large text: off until picked, on and off again", await a.T(`(()=>{ localStorage.removeItem("g4big"); mk(); const H=document.documentElement, o=[H.classList.contains("big")]; API.bigT(); o.push(H.classList.contains("big"),!!$("g4bigcss")); API.bigT(); o.push(H.classList.contains("big"),!!$("g4bigcss")); mk(); return o.join()==="false,true,true,false,false"; })()`));
+  t.ok("a far goal gets a first stop, a near one does not",
+    await a.T('/>86</.test(firstStop(88,70,0.25,72))&&/>72</.test(firstStop(70,80,0.25,40))&&firstStop(88,85,0.25,12)===""'));
+
+  t.ok("Plan: calories first, then the weight; the rest opens with a tap, and nothing is lost", await a.T(`(()=>{ mk(); store.weights=[{d:gymIso(),v:88}]; Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2600,tgtkg:75}); render(); API.go("pl");
+    const T=()=>$("g4").innerHTML, at=x=>T().indexOf(x), o=[];
+    o.push(at("plkk")>0&&at("plkk")<at("g4pw")&&at("g4pw")<at("plreal")&&at("plreal")<at("plTog('goal')"));
+    o.push(at("plSet('goal'")<0&&at("fdShift")<0&&at("plrg")<0);
+    ["goal","burn","cyc","real"].forEach(k=>API.plTog(k));
+    o.push(["plSet('goal'","plSet('rate'","plSet('burn'","fdShift","fdDayLoad","plrg"].every(x=>at(x)>0));
+    API.plSet("goal","hold"); o.push(document.querySelectorAll("#g4 .plapply").length===3);
+    API.plApply(); o.push(!document.querySelector("#g4 .plapply")&&store.diet.k===2600);
+    ["goal","burn","cyc","real"].forEach(k=>API.plTog(k)); store.diet.burn=0; render(); o.push(at("plSet('burn'")>0&&at("plSet('burn'")<at("g4pw"));
+    store.weights=[]; render(); o.push(at("g4pw")<at("plSet('burn'"));
+    API.home(); mk(); return o.join(); })()`)==="true,true,true,true,true,true,true");
+
   /* ---------- 4. the calculations, against the baseline ---------- */
   t.same("next-weight suggestions (6000 cases)", await a.T(`(()=>{ let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const ranges=["8-12","6-10","10-15","12-15","5-8"], Ls=[null,{step:2},{step:2.5},{step:5},{step:10}], res=[];
