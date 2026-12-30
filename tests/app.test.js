@@ -804,6 +804,115 @@ module.exports = async (a, t) => {
     t.ok("a back injury still gets its abs, with the back straight", r.back.includes("Pallof Press") && r.back50.includes("Pallof Press") && !r.back50.includes("Abdominal Machine"), [r.back, r.back50]);
     t.ok("food details and the barcode page are in Arabic", r.ar.every(x => x && /[\u0600-\u06ff]/.test(x)), r.ar); }
 
+  /* ---------- 31 Dec 2026, the team review: each fix has its check ---------- */
+  { const r = await a.T(`(async()=>{ const out={}, W=n=>new Promise(r=>setTimeout(r,n)), fb=window.FB, st=started, keep={cloud:Store.cloud,hold:Store.hold,noLocal:Store.noLocal}, sy=Object.assign({},SY); try{
+      /* a slow answer from the account: nothing is sent blind */
+      mk(); const sent=[]; window.FB={user:{uid:"t"},write:async(s,t)=>{ sent.push(t); },readSrv:async()=>null}; started=true; Store.cloud=true; Store.hold=false;
+      Object.assign(SY,{at:1,ts:1,fly:0,wait:false,ask:null,raw:"",sent:[],due:false}); store.ts=Date.now();
+      SY.busy=Promise.resolve("slow"); await pushCloud(); out.slow=sent.length===0&&SY.due===true;
+      SY.busy=Promise.resolve("same"); await pushCloud(); out.then=sent.length===1&&!SY.due; SY.busy=null;
+      /* the coach leaves at once: the change still on its way goes first */
+      Store.noLocal=true; Object.assign(ACC,{mode:"view"}); SY.at=Date.now(); store.ts=Date.now()+5; await Store.write(JSON.stringify(store)); out.owes=syOwes();
+      out.flushed=await syFlush(3000)&&sent.length===2&&!syOwes(); await W(850); out.once=sent.length===2;
+      /* it cannot be sent: he is asked before it is lost */
+      window.FB.write=async()=>{ throw {code:"unavailable"}; }; store.ts=Date.now()+50; await Store.write(JSON.stringify(store)); await API.leave("about:blank#x"); await W(20);
+      out.asks=!!$("g4sure")&&/هيضيع/.test($("g4sure").textContent)&&location.hash!=="#x"; closeAll();
+    } finally { if($("g4sure")) $("g4sure").remove(); clearTimeout(Store._t); Store._p=false; Object.assign(Store,keep); if(fb===undefined) delete window.FB; else window.FB=fb; Object.keys(SY).forEach(k=>delete SY[k]); Object.assign(SY,sy); started=st; mk(); } return out; })()`);
+    t.ok("sync: a slow answer sends nothing, the next good one does", r.slow && r.then, r);
+    t.ok("coach: leaving waits for the last change, and asks when it cannot be sent", r.owes && r.flushed && r.once && r.asks, r); }
+
+  { const r = await a.T(`(()=>{ const out={}, at=SY.at; try{
+      /* a program from the coach before the first open */
+      mk(); SY.at=1; delete store.rsN; delete store.wiz; store.give={n:"C",days:[{id:"q1",day:"Sunday",label:"A",wd:0,ex:[{id:"q2",n:"Leg Press",s:3,r:"8-12",m:"quads"}]}],t:5};
+      giveIn(); rsAsk(); out.coach=!store.rsW&&store.rsF===1&&!wzNeed()&&store.program[0].id==="q1";
+      mk(); delete store.rsN; delete store.wiz; rsAsk(); out.self=store.rsW===1&&wzNeed();
+      /* waiting for the coach */
+      mk(); store.wzBy="c"; delete store.wiz; let h=homeView(); out.wait=wzWait()&&/بيجهزلك/.test(h)&&!/dayNew|class="bh|class="hero/.test(h)&&/go\\('fd'\\)/.test(h);
+      addSess(0,isoAgo(3),[[20,10]]); out.trains=!wzWait()&&/dayNew/.test(homeView());
+      mk({acc:{mode:"view"}}); store.wzBy="c"; delete store.wiz; out.btn=/wzReady/.test(wzCoCard()); const p0=JSON.stringify(store.program); API.wzReady(); out.ready=wzFromC()&&JSON.stringify(store.program)===p0; ACC.mode="user"; LANG="ar"; out.sees=!wzWait()&&/عملك برنامج/.test(wzCoCard());
+    } finally { SY.at=at; mk(); } return out; })()`);
+    t.ok("a coach's program given before the first open is not asked over", r.coach && r.self, r);
+    t.ok("waiting for the coach: no start button on days that are not his; one who trains keeps them", r.wait && r.trains, r);
+    t.ok("the coach can say the days he made by hand are ready", r.btn && r.ready && r.sees, r); }
+
+  { const r = await a.T(`(()=>{ const out={}; try{
+      mk(); store.wiz={a:{inj:["knee"]}}; const p=store.program[0]; day=p.id; p.ex[0]={id:"lp",n:"Leg Press",s:3,r:"8-12",m:"quads",h:"general"}; p.bench=[]; render();
+      const names=()=>xlRows.map(x=>x.n), bad=new Set(WZ.NOPE.knee); API.swapAsk(0); out.knee=names().filter(n=>bad.has(n)); out.empty=/مفيش بديل تاني لنفس العضلة/.test($("g4").parentNode.innerHTML+document.body.innerHTML); closeAll(); p.ex[0].n="Back Squat"; API.swapAsk(0); out.knee=out.knee.concat(names().filter(n=>bad.has(n))); out.some=names().length; closeAll(); p.ex[0].n="Leg Press";
+      API.libOpen(0); out.tag=(($("g4xl")||{}).innerHTML||"").split("بيضغط على الركبة").length-1; closeAll();
+      store.wiz={a:{inj:["none"]}}; API.swapAsk(0); out.free=names().some(n=>bad.has(n)); API.libOpen(0); out.noTag=!/بيضغط على/.test($("g4xl").innerHTML); closeAll();
+      out.lib=Object.keys(WZ.NOPE).every(k=>WZ.NOPE[k].every(n=>EXLIB.some(x=>x[0]===n)||["Dips (Chest)"].indexOf(n)>=0));
+      const B=(inj,g,hp,o)=>WZ.build(Object.assign({sex:"m",wd:[6,1,3],split:null,lvl:"i",focus:["bal"],int:"m",inj:inj,hp:hp},o||{}),hp?60:30,g,0).days.reduce((a,d)=>a.concat(d.ex),[]), N=L=>L.map(e=>e.n);
+      const b=B(["back"],"hold"), k=N(B(["knee"],"lose")), k5=B(["knee"],"hold","h"), s=B(["shoulder"],"hold");
+      out.back=!N(b).some(n=>/Squat$/.test(n)&&n!=="Bulgarian Split Squat")&&b.some(e=>e.n==="Leg Press"&&/المسند/.test(e.why));
+      out.kn=k.includes("Stationary Bike")&&!k.includes("Incline Treadmill Walk"); out.bk=N(B(["back"],"lose")).includes("Recumbent Bike"); out.ok=N(B(["none"],"lose")).includes("Incline Treadmill Walk");
+      out.k50=k5.filter(e=>e.cardio===15).every(e=>e.n==="Stationary Bike"); out.sh=s.filter(e=>/Lateral/.test(e.n)).every(e=>/مستوى الكتف/.test(e.why))&&!N(s).includes("Assisted Pull-up");
+      /* under 18 */
+      mk(); store.diet.est={sex:"m",age:16}; WZS.a={wd:[0,1,2,3,4],inj:[],focus:[]}; out.t5=wzBad("wdays")==="x"; WZS.a.wd=[0,1,3,4]; out.t4=wzBad("wdays")===""; store.diet.est.age=30; WZS.a.wd=[0,1,2,3,4,6]; out.a6=wzBad("wdays")===""; delete store.diet.est.age; WZS.age=""; out.noAge=wzMaxD()===6;
+    } finally { closeAll(); WZS.a=null; mk(); } return out; })()`);
+    t.ok("swap: nothing his injury rules out is offered, the library says so", !r.knee.length && r.some > 0 && r.empty && r.tag >= 8 && r.free && r.noTag, r);
+    t.ok("injuries: back without squats, knee on the upright bike, shoulder raises stop at the shoulder", r.back && r.kn && r.bk && r.ok && r.k50 && r.sh && r.lib, r);
+    t.ok("under 18: 4 days a week at most, everyone else as before", r.t5 && r.t4 && r.a6 && r.noAge, r); }
+
+  { const r = await a.T(`(async()=>{ const out={}, at=SY.at, W=n=>new Promise(r=>setTimeout(r,n)); try{
+      /* his own program and the food questions, closed half way */
+      mk(); SY.at=1; delete store.wiz; delete store.wzBy; WZS.a=null; API.wzOpen(0); Object.assign(WZS.a,{by:"own",wd:[0,2],osp:"free"}); WZS.i=3; wzDraw(0);
+      const i=EXLIB.findIndex(x=>x[0]==="Leg Press"); API.wzOwnPick(0,i); API.wzOwnSet(0,0,"s","5"); const dr=JSON.parse(JSON.stringify(store.wzDraft)); API.wzClose(); WZS.a=null; WZS.own={}; store.wzDraft=dr; API.wzOpen(0);
+      out.own=(WZS.own[0]||[]).map(e=>e.n+e.s).join()==="Leg Press5"&&wzQs()[WZS.i]==="own"; out.junk=JSON.stringify(wzOwnBack({0:[{n:"<img>"},{n:"Leg Press",s:99,r:"x"},{n:"Leg Press"}],9:[1],1:"z"})); API.wzClose(); WZS.a=null; WZS.own={};
+      mk(); SY.at=1; delete store.dietSet; store.diet=seedDiet(); delete store.sex; DSK.forEach(k=>delete DS[k]); DS.i=0; DS.busy=false; $("g4diet")&&$("g4diet").remove(); dietAsk();
+      DS.sex="f"; API.dsNext(); await W(450); DS.age="30"; API.dsNext(); await W(450); const d=JSON.parse(JSON.stringify(store.dsDraft)); out.draft=d;
+      $("g4diet").remove(); DSK.forEach(k=>delete DS[k]); DS.i=0; dietAsk(); out.back=DS.i===2&&DS.sex==="f"&&DS.age==="30";
+      $("g4diet").remove(); DSK.forEach(k=>delete DS[k]); DS.i=0; store.dsDraft={i:6,sex:"zz",age:"-4"}; dietAsk(); out.bad=DS.i===0&&!DS.sex&&!DS.age;
+      Object.assign(DS,{sex:"f",age:"30",h:"165",w:"60",act:1.375,goal:"hold"}); DS.i=6; API.dsSave(); out.gone=!("dsDraft" in store)&&store.dietSet===1;
+    } finally { SY.at=at; DSK.forEach(k=>delete DS[k]); DS.i=0; WZS.a=null; WZS.own={}; $("g4wiz")&&$("g4wiz").remove(); $("g4diet")&&$("g4diet").remove(); mk(); } return out; })()`);
+    t.ok("his own program: a closed app keeps the exercises, and only good ones come back", r.own && JSON.parse(r.junk)[0].length === 1 && JSON.parse(r.junk)[0][0].s === 3, r);
+    t.ok("food questions: a closed app goes on from the same question", r.back && r.bad && r.gone, r); }
+
+  { const r = await a.T(`(()=>{ const out={}, now=Date.now; try{
+      /* the safe floor on Home and in the time left */
+      mk(); store.sex="f"; store.height=155; store.weights=[{d:isoAgo(0),v:55}]; Object.assign(store.diet,{goal:"lose",rate:.25,burn:1270,k:1200,p:120,tgtkg:50,est:{sex:"f",age:60}});
+      const pc=planCalc(); out.pc=[pc.kcal,pc.no]; out.eta=planEta(pc).wks; out.tile=/<b>1,200<\\/b> سعر/.test(homeView())&&!/<b>995/.test(homeView()); store.diet.burn=1210; out.none=planEta(planCalc()).wks===0&&/ببطء جداً/.test(planView());
+      /* a new program keeps the weeks and the records; a swap keeps the sets */
+      mk(); for(let w=1;w<=5;w++) [1,3].forEach((d,j)=>addSess(j,isoPlus(iso(weekStart(w)),d),[[20+(6-w)*2,10]])); const g=()=>medals().map(m=>m.have).join(), a0=g(), b0=wkBest(), v0=wkFacts(1).prs.length;
+      store.archive=store.archive||[]; store.archive=store.archive.concat(store.program); store.program=[{id:"new1",day:"Sunday",label:"N",wd:0,ex:[{id:"nx",n:"Leg Press",s:3,r:"8-12",m:"quads"}],bench:[]}]; day="new1"; render();
+      out.medals=a0===g()&&b0===wkBest()&&b0>=5&&v0>0&&wkFacts(1).prs.length===v0;
+      mk(); const P=store.program[0], e=P.ex[0], m=e.m; addSess(0,isoAgo(1),[[20,10],[20,10],[20,10],[20,10]]); const n0=weeklyVolume(now())[m].total; P.ex.splice(0,1); P.bench=[e]; render(); out.swap=n0===4&&(weeklyVolume(now())[m]||{}).total===4;
+      /* one verdict on the Body page and in the report */
+      out.same=[["hold",.5,.6],["hold",.5,.8],["lose",.25,-.8],["lose",.5,-2],["gain",.25,.2],["recomp",.5,-.8]].map(x=>{ const want=r1((x[0]==="lose"?-1:x[0]==="gain"?1:0)*x[1]*2), rep=rpVerdict({goal:x[0],want:want,dk:x[2]});
+        mk(); Object.assign(store.diet,{goal:x[0],rate:x[1],k:2500}); store.weights=[1,3].map(i=>({d:isoAgo(i),v:r1(80+x[2]/2*1)})).concat([9,11].map(i=>({d:isoAgo(i),v:80}))); const b=bodyView(); const good=/ماشي صح|<b>ثابت\\.|On target/.test(b.split("wrows")[0]); return [x.join(),rep,(rep==="ok")===good]; });
+      /* a record open for two days is two days, one with food missing is none */
+      mk(); const day0=n=>{ const d=new Date(isoAgo(n)+"T06:00:00"); return +d; }; const row=k=>[{n:"x",q:1,k:k,p:0,f:0,b:0}]; const sk=sumRows(row(2000)).k;
+      store.eatLog=[8,7,6,5,4].map(n=>({d:isoAgo(n),start:day0(n),end:day0(n)+12*36e5,rows:row(2000)})).concat({d:isoAgo(3),start:day0(3),end:day0(3)+40*36e5,rows:row(4000)},{d:isoAgo(1),rows:row(100),part:1}); const A=fdAvg7(); out.avg=[Math.round(A.k),A.n,sk]; out.months=/2000<em>/.test(fdMonths());
+      /* protein per kilo as the plan counts it; the day left out is said */
+      mk(); store.height=170; store.weights=[{d:isoAgo(0),v:120}]; out.ppk=(Math.round(protKg(120,170)*2.2/5)*5/protKg(120,170)).toFixed(1);
+      store.eatLog=[7,6,5,4,3,2,1].map((n,i)=>({d:isoAgo(n),rows:row(i?2000:600)})); const E=rpEat(isoAgo(7),isoAgo(1)); out.low=[E.low,E.fd]; out.lowTxt=/شكله ناقص/.test(rpBody(Object.assign({goal:"hold",rate:0,want:0,dk:null,tk:2000,tp:100,pts:[],vol:0,vol0:0,tn:0,pn:4,prs:0},E)));
+      /* half past midnight after a Saturday workout is still Saturday's week */
+      Date.now=()=>+new Date(2026,11,27,0,30); out.week=iso(weekStart())==="2026-12-20"; Date.now=()=>+new Date(2026,11,27,5,30); out.week2=iso(weekStart())==="2026-12-27";
+    } finally { Date.now=now; mk(); } return out; })()`);
+    t.ok("under the safe floor: 1200 on the tile, about 79 weeks", r.pc[1] && r.tile && Math.abs(r.eta - 79) <= 1 && r.none, r);
+    t.ok("a new program keeps the medals, the weeks in a row and the records", r.medals, r);
+    t.ok("a swapped exercise keeps its sets in the week's count", r.swap, r);
+    t.ok("the Body page and the weekly report give one verdict", r.same.every(x => x[2]), r.same);
+    t.ok("food average: a record over two days is two days, a day missing food is none", r.avg[0] === r.avg[2] && r.avg[1] === 7 && r.months, r.avg);
+    t.ok("report: protein per kilo as planned, a half-logged day is said", r.ppk === "2.2" && r.low[0] === 1 && r.low[1] === 7 && r.lowTxt, r);
+    t.ok("the week turns at 5am, with the gym day", r.week && r.week2, r); }
+
+  { await a.ev(fs.readFileSync(path.join(__dirname, "..", "follow.js"), "utf8") + ";true");
+    const r = await a.T(`(()=>{ const out={}; let sd=7; const R=n=>{ sd=(sd*16807)%2147483647; return sd%n; }; try{
+      out.bw=EXLIB.filter(x=>x[3]==="Bodyweight").every(x=>{ mk(); store.program=[{id:"p",ex:[{id:"e",n:x[0],s:3,r:"8-12",m:x[1]}],bench:[]}]; store.days={p:{sessions:[5,3,1].map((n,i)=>({date:isoAgo(n),ex:{e:[["0",String(8+i),""]]}}))}}; latCache={}; return stallList().length===FLW.read(store).st.length; });
+      let bad=[], some=0; const NM=["Leg Press","Pull-up","Plank","Assisted Pull-up","Incline Treadmill Walk","Back Squat","Push-up"];
+      for(let c=0;c<400;c++){ mk(); store.weights=R(2)?[{d:isoAgo(2),v:60+R(50)}]:[]; store.program=[{id:"p",bench:[],ex:NM.map((n,i)=>Object.assign({id:"e"+i,n:n,s:3,r:"8-12",m:i===4?"cardio":"quads"},R(6)?{}:{fr:isoAgo(R(12))},R(8)?{}:{tm:R(2)}))}];
+        store.days={p:{sessions:[14,11,8,5,2].map(n=>{ const s={date:isoAgo(n),ex:{}}; NM.forEach((x,i)=>{ if(R(5)) s.ex["e"+i]=[0,1,2].map(()=>R(9)?[String(R(3)?20+R(4)*5:0),String(6+R(5)),""]:["","",""]); }); if(!R(6)) s.dl={p:1,x:["e0","e1"]}; return s; })}}; latCache={};
+        const A=stallList().map(x=>x.e.n).join(), B=FLW.read(store).st.join(); if(A) some++; if(A!==B) bad.push([c,A,B]); }
+      out.bad=bad.slice(0,3); out.nbad=bad.length; out.some=some; store.deload={from:isoAgo(3),to:isoPlus(gymIso(),3)}; out.dl=FLW.read(store).st.length===0;
+    } finally { mk(); } return out; })()`);
+    t.ok("coach page: the stalled exercises are the ones the client sees (400 random logs)", r.bw && !r.nbad && r.some > 100 && r.dl, r); }
+
+  { const r = await a.T(`(()=>{ const out={}; try{ mk();
+      out.ar=["Keep it","Delete the combo","Normal during a return from a layoff or a heavy work stretch. Watch it again in two weeks.","Recovery is the first thing to check: sleep, food, then training volume.","Acceptable, but do not let it drift further."].map(txFind);
+      store.sex="f"; FEMC.clear(); out.f=["تمرين واحد مبدأتوش","3 تمارين مبدأتهمش","بتقف بدري؟","متمرنتش","بتتقدّم"].map(fem).join("|"); store.sex="m"; FEMC.clear(); out.m=fem("بتقف بدري؟");
+    } finally { FEMC.clear(); mk(); } return out; })()`);
+    t.ok("no English left in these places, and a woman is spoken to as one", r.ar.every(x => x && !/[A-Za-z]/.test(x)) && r.f === "تمرين واحد مبدأتيهوش|3 تمارين مبدأتيهمش|بتقفي بدري؟|متمرنتيش|بتتقدّمي" && r.m === "بتقف بدري؟", r); }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };

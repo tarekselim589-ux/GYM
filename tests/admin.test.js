@@ -23,6 +23,13 @@ module.exports = async (t, root) => {
     t.ok("admin page: the service gets each subscription's last day; free is 0, switched off is 1, old ones and coaches stay out",
       r.first === ["S1:Sam:" + (now + 3 * DAY), "S2:Free:0", "S3:Off:1"].join(), r);
     t.ok("admin page: a renewal reaches the service at once", r.again && r.sent === r.saved && r.sent > now + 20 * DAY, r);
+    /* a phone reset while that phone saves one more set: nothing is lost, and the link is gone */
+    const R = await a.ev(`(async()=>{ const W=m=>new Promise(r=>setTimeout(r,m)), o={}, V="users/S1/v/K1";
+      FAKE.docs["devlock/S1"]={k:"K1",t:1}; FAKE.docs[V]={s:"old",ts:5}; FAKE.docs[V+"/snap/d1"]={s:"day",ts:4}; FAKE.go(); await W(400);
+      const card=[...document.querySelectorAll("#list .user")].find(x=>x.textContent.includes("Sam")), b=card.querySelector('[data-act="reset"]');
+      b.click(); await W(20); o.one=!!FAKE.docs[V]; FAKE.race=()=>{ FAKE.docs[V]={s:"new",ts:9}; }; b.click(); await W(500);
+      o.raced=!FAKE.race; o.state=FAKE.docs["users/S1/hold/state"]; o.snap=FAKE.docs["users/S1/hold/d1"]; o.left=Object.keys(FAKE.docs).filter(k=>k==="devlock/S1"||k.indexOf("users/S1/v/")===0); o.name=FAKE.docs["users/S1"].name; return o; })()`);
+    t.ok("admin page: a device reset keeps the last set the old phone saved", R.one && R.raced && R.state && R.state.s === "new" && R.snap && R.snap.s === "day" && !R.left.length && R.name === "Sam", R);
     const left = await a.errors(); t.ok("admin page: no hidden errors", !left.length, left);
   } finally { await a.close(); }
 };

@@ -16,11 +16,11 @@ const doc=(db,p)=>({p:p}), collection=(db,p)=>({p:p});
 const where=(f,op,v)=>({f:f,v:v}), query=(c,...w)=>({p:c.p,w:w});
 const snap=p=>({id:p.split("/").pop(),exists:()=>p in FK.docs,data:()=>cl(FK.docs[p])});
 const getDoc=async r=>snap(r.p);
-const setDoc=async(r,v)=>{ FK.writes.push(r.p); FK.docs[r.p]=cl(v); };
+const setDoc=async(r,v,o)=>{ FK.writes.push(r.p); FK.docs[r.p]=Object.assign(o&&o.merge?cl(FK.docs[r.p]||{}):{},cl(v)); };
 const deleteDoc=async r=>{ FK.writes.push("delete "+r.p); delete FK.docs[r.p]; };
 /* FK.race: something his phone saves in the middle; the real one then starts over, and so does this */
-const runTransaction=async(db,f)=>{ for(;;){ let w=null; const r=await f({get:getDoc,set:(d,v)=>{ w=[d,v]; }});
-  if(FK.race){ const g=FK.race; FK.race=null; g(); continue; } if(w) await setDoc(w[0],w[1]); return r; } };
+const runTransaction=async(db,f)=>{ for(;;){ const w=[]; const r=await f({get:getDoc,set:(d,v)=>{ w.push(()=>setDoc(d,v)); },delete:d=>{ w.push(()=>deleteDoc(d)); }});
+  if(FK.race){ const g=FK.race; FK.race=null; g(); continue; } for(const x of w) await x(); return r; } };
 const getDocs=async q=>{ const pre=q.p+"/", out=[];
   Object.keys(FK.docs).forEach(k=>{ if(k.indexOf(pre)===0&&k.slice(pre.length).indexOf("/")<0&&(q.w||[]).every(w=>FK.docs[k][w.f]===w.v)) out.push(snap(k)); });
   return {forEach:f=>out.forEach(f)}; };
@@ -180,6 +180,13 @@ module.exports = async (t, root) => {
       const o=FLW.read({program:[],diet:{k:2000},eatLog:[{d:dd(2),rows:[{k:2000}]},{d:dd(3),rows:[{k:800}],part:1}]});
       return {food:o.food, kcal:o.kcal}; })()`);
     t.ok("coach page: a day closed as missing food is not in the food average", R7.food === 1 && R7.kcal === 2000, R7);
+
+    /* a ready program given while his phone saves a set: both stay */
+    await start("C1", { "coachTpl/C1/t/T1": { name: "Tpl", s: JSON.stringify({ program: [{ id: "z", label: "A", ex: [{ id: "y", n: "Leg Press", s: 3, r: "8-12" }] }] }) } });
+    const R8 = await a.ev(`(async()=>{ const W=m=>new Promise(r=>setTimeout(r,m)), P="users/S2/v/K2";
+      FAKE.race=()=>{ const o=JSON.parse(FAKE.docs[P].s); o.days.d2.sessions[0].ex.e2.push(["55","8",""]); o.ts=9; FAKE.docs[P]={s:JSON.stringify(o),ts:9}; };
+      const box=document.querySelector('#tpls [data-t="T1"]'); box.querySelector("[data-give]").click(); await W(50); box.querySelectorAll('.panel input[type="checkbox"]').forEach(c=>{ c.checked=c.value==="S2"; }); box.querySelector("[data-apply]").click(); await W(250); const o=JSON.parse(FAKE.docs[P].s); return {sets:o.days.d2.sessions[0].ex.e2.length, give:!!o.give, raced:!FAKE.race}; })()`);
+    t.ok("coach page: a set saved while a ready program is given is kept", R8.sets === 2 && R8.give && R8.raced, R8);
 
     const left = await a.errors();
     t.ok("coach page: no hidden errors", !left.length, left);

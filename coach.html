@@ -116,7 +116,7 @@
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
 </div>
 
-<script src="follow.js?v=5"></script>
+<script src="follow.js?v=6"></script>
 <script src="push.js?v=1"></script>
 <script src="msgs.js?v=1"></script>
 <script type="module">
@@ -358,12 +358,10 @@ $("tpls").addEventListener("click",async e=>{
    their program history, and they are not asked to make a program of their own. */
 async function applyTpl(uid,t){
   const w=await whereIs(uid);
-  let o={}; try{ o=w.data&&w.data.s?JSON.parse(w.data.s):{}; }catch(e){ o={}; }
   const days=daysOf(t);
   if(!days.length) throw new Error("empty program");
-  o.give={n:String(t.data.name||""),days:freshDays(days),t:Date.now()};
-  o.ts=Date.now();
-  await setDoc(D(w.path),{s:JSON.stringify(o),ts:o.ts});
+  /* in one step (editLog), so a set his phone saves meanwhile is kept; a log that cannot be read stops here */
+  await editLog(w.path,(w.data&&w.data.s)||"{}",o=>{ o.give={n:String(t.data.name||""),days:freshDays(days),t:Date.now()}; });
   if(window.VP&&VP.ready()) VP.call("/prog",{uid:uid}).catch(()=>{});
 }
 </script>

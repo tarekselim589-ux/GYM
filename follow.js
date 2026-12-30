@@ -19,6 +19,56 @@
   var avg=function(a){ return a.length?a.reduce(function(x,y){ return x+y; },0)/a.length:null; };
   var r1=function(n){ return Math.round(n*10)/10; };
 
+  /* the days one closed food record covers, as eatDates in index.html: its own date, and any
+     other it ran at least six hours into */
+  function eatDates(x){
+    var out=[x.d], a=+x.start, b=+x.end, H=36e5, seen={}, t;
+    if(!(a>0)||!(b>a)) return out;
+    b=Math.min(b,a+60*DAY);
+    for(t=a-5*H;t<b-5*H;t+=H){ var d=iso(t); seen[d]=(seen[d]||0)+1; }
+    Object.keys(seen).forEach(function(d){ if(d!==x.d&&seen[d]>=6) out.push(d); });
+    return out;
+  }
+  /* ---- exercises whose last three sessions did not move ----
+     The same count the client sees on his Home (stallList in index.html): any change there
+     goes here too, and tests/app.test.js compares the two. BW = the library's body weight ones. */
+  var BW=["push-up","dips (chest)","pull-up","chin-up","back extension","bench dips","crunch","captain's chair knee","lying leg raise","plank","ab wheel rollout","russian twist","side plank","bench knee tuck","flutter kicks","stability ball pass","bird dog plank","roman chair side bend"];
+  function key(n){ return String(n||"").toLowerCase().replace(/\s+/g," ").trim(); }
+  function kind(e){
+    if(e.m==="cardio") return "cardio";
+    var n=String(e.n||""), bw=BW.indexOf(key(n))>=0;
+    var hold=/^(?!.*bird dog).*\bplank\b|\bwall[- ]sit\b|\bdead hang\b|\bhollow hold\b|\bl-sit\b|بلانك/i.test(n);
+    if(e.tm===1) return "hold";
+    if(e.tm===0&&hold) return bw?"bw":"load";
+    return /\bassist|بمساعدة|العقلة بالجهاز|عقلة بالجهاز/i.test(n)?"assist":hold?"hold":bw?"bw":"load";
+  }
+  function stalls(S){
+    var d=S.deload, D=S.days&&typeof S.days==="object"?S.days:{}, out=[];
+    /* a lighter week is on, or ended less than three weeks ago: his Home is quiet about it too */
+    if(d&&isDay(d.to)&&gap(d.to)<=21) return out;
+    var W=(Array.isArray(S.weights)?S.weights:[]).filter(function(w){ return w&&isFinite(+w.v); }).slice().sort(function(a,b){ return a.d<b.d?-1:1; });
+    var B=W.length&&+W[W.length-1].v||75;
+    (Array.isArray(S.program)?S.program:[]).forEach(function(p){ ((p&&p.ex)||[]).forEach(function(e){
+      if(!e||!e.id) return;
+      var k=kind(e), L=((D[p.id]||{}).sessions)||[], z=0, n=0, R=[]; if(k==="cardio") return;
+      L.forEach(function(s){ ((s&&s.ex&&s.ex[e.id])||[]).forEach(function(x){ if(full(x)){ n++; if(+x[0]===0) z++; } }); });
+      var body=k!=="assist"&&k!=="hold"&&(k==="bw"?z>0:z*2>n);
+      L.forEach(function(s){
+        if(!s||!isDay(s.date)||!s.ex||(isDay(e.fr)&&s.date<e.fr)||(s.dl&&Array.isArray(s.dl.x)&&s.dl.x.indexOf(e.id)>=0)) return;
+        var best=null;
+        (s.ex[e.id]||[]).forEach(function(x){
+          if(!full(x)) return; var w=+x[0], r=+x[1]; if(!isFinite(w)||!isFinite(r)) return;
+          var v=k==="assist"?Math.max(5,B-w)*(1+r/30):k==="hold"?(r>0?r*(1+w/B):null):body?(B+w)*(1+r/30):w?w*(1+r/30):null;
+          if(v!==null&&(best===null||v>best)) best=v;
+        });
+        if(best!==null) R.push(best);
+      });
+      R=R.slice(-3);
+      if(R.length===3&&R[2]<=R[0]+0.05) out.push(String(e.n||""));
+    }); });
+    return out;
+  }
+
   /* everything the card says, out of one log */
   function read(S){
     var o={days:0,plan:0,last:null,kg:null,dkg:null,wAgo:null,food:0,kcal:null,goalK:null,foodAgo:null,goal:"lose",why:[],note:null};
@@ -52,19 +102,22 @@
     var g=S.diet&&typeof S.diet==="object"?S.diet:{};
     o.goal=g.goal==="gain"||g.goal==="hold"||g.goal==="recomp"?g.goal:"lose";
     o.goalK=+g.k>0?Math.round(+g.k):null;
-    var E={}, lastE=null;
+    var E={}, M={}, lastE=null;
     (Array.isArray(S.eatLog)?S.eatLog:[]).forEach(function(x){
       if(!x||!isDay(x.d)||!Array.isArray(x.rows)||!x.rows.length) return;
       if(!lastE||x.d>lastE) lastE=x.d;
       /* a day he closed saying food was missing (x.part in index.html) is not an average */
-      if(x.d>=back(7)&&!x.part) E[x.d]=(E[x.d]||0)+x.rows.reduce(function(a,r){ return a+(+(r&&r.k)||0); },0);
+      var ds=eatDates(x), k=x.rows.reduce(function(a,r){ return a+(+(r&&r.k)||0); },0);
+      ds.forEach(function(d){ if(d<back(7)) return; if(x.part) M[d]=1; else E[d]=(E[d]||0)+k/ds.length; });
     });
+    Object.keys(M).forEach(function(d){ delete E[d]; });
     var open=S.eatNow&&Array.isArray(S.eatNow.rows)&&S.eatNow.rows.length&&Date.now()-(+S.eatNow.start||0)<2*DAY;
     var ks=Object.keys(E);
     o.food=Math.min(7,ks.length);
     o.kcal=ks.length?Math.round(avg(ks.map(function(d){ return E[d]; }))):null;
     o.foodAgo=open?0:lastE?Math.max(0,gap(lastE)):null;
 
+    o.st=stalls(S);
     var c=S.cnote; if(c&&typeof c==="object"&&String(c.n||"").trim()) o.note=c.seen?"seen":"new";
 
     /* the weekly report suggests a new target and his coach makes his program: it waits
@@ -100,6 +153,8 @@
       :n(r1(o.kg))+t(" kg"," كيلو")+(o.dkg===null?"":" · "+n((o.dkg>0?"+":"")+o.dkg)+t(" in "+Math.round(o.span/7)+" weeks"," في "+Math.round(o.span/7)+" أسابيع"))+(o.wAgo>=10?" · "+t("weighed "+o.wAgo+" days ago","اتوزن من "+o.wAgo+" يوم"):"")));
     b.push("🍽️ "+(o.kcal===null?t("no food logged this week","مسجلش أكل الأسبوع ده")
       :n(o.food+"/7")+t(" days logged"," أيام متسجلة")+" · "+n(o.kcal)+(o.goalK?t(" of "," من ")+n(o.goalK):"")+t(" kcal"," سعر")));
+    if(o.st&&o.st.length) b.push("🌙 "+(o.st.length===1?t("1 exercise stalled: ","تمرين واقف: "):o.st.length+t(" exercises stalled: "," تمارين واقفة: "))+
+      o.st.slice(0,3).map(n).join(t(", ","، "))+(o.st.length>3?t(" and "+(o.st.length-3)+" more"," و"+(o.st.length-3)+" كمان"):""));
     if(o.sug) b.push("💡 "+t("Weekly report suggests ","تقرير الأسبوع بيقترح ")+n(o.sug.k)+t(" kcal instead of "," سعر بدل ")+n(o.sug.now)+t(": open their account and tap the bell 🔔","، افتح حسابه ودوس على الجرس 🔔"));
     if(o.note) b.push("💬 "+(o.note==="seen"?t("your note was read","قرا رسالتك"):t("your note is not read yet","لسه مقراش رسالتك")));
     return (o.why.length?'<div class="flwhy">📞 '+esc(t("Talk to them: ","كلّمه: ")+o.why.join(t(", ","، ")))+'</div>':'')+b.join("<br>");

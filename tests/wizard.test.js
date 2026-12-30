@@ -50,7 +50,7 @@ module.exports = async (a, t) => {
       if(!!P.hp!==health) add("50+ program only for 50+ who chose it",tag);
       if(!health&&absDays<Math.min(2,P.days.length)) add("abs on two days",tag);
       if(age<18&&(P.lv!=="b"||P.int==="h")) add("under 18: beginner level, not the hardest",tag);
-      if(!health){ const walks=P.days.filter(d=>d.ex.some(e=>e.n==="Incline Treadmill Walk")).length;
+      if(!health){ const walks=P.days.filter(d=>d.ex.some(e=>e.n===(a.inj.includes("knee")?"Stationary Bike":a.inj.includes("back")?"Recumbent Bike":"Incline Treadmill Walk"))).length;
         const want=Math.min(P.days.length,goal==="lose"?3:goal==="recomp"?2:0); if(walks!==want) add("walking after training by goal",tag+" "+walks); }
     };
     let n=0;

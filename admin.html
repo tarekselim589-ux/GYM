@@ -172,7 +172,7 @@
   <p class="foot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>
 </div>
 
-<script src="follow.js?v=5"></script>
+<script src="follow.js?v=6"></script>
 <script src="push.js?v=1"></script>
 <script src="msgs.js?v=1"></script>
 <script type="module">
@@ -648,6 +648,7 @@ async function resetDevice(u,b){
   if(!u.lock){ b.textContent="No phone linked"; setTimeout(()=>{ b.textContent="Reset device"; },2500); return; }
   if(!armed(b,"Reset? Tap again")) return;
   b.disabled=true; b.textContent="Moving…";
+  let gone=false;
   try{
     const k=u.lock.k, B="users/"+u.uid+"/v/"+k, H="users/"+u.uid+"/hold/";
     const cur=await get(B);
@@ -663,15 +664,22 @@ async function resetDevice(u,b){
       const c=await get(H+x.id);
       if(!c||c.s!==x.data.s) throw new Error("snap copy check failed");
     }
-    for(const x of snaps) await deleteDoc(D(B+"/snap/"+x.id));
-    if(cur) await deleteDoc(D(B));
-    await deleteDoc(D("devlock/"+u.uid));
+    /* in one step: what the old phone saved since the copy goes along, then its copy and the link are removed */
+    await runTransaction(db,async tx=>{
+      const x=await tx.get(D(B)), h=await tx.get(D(H+"state")), n=x.exists()?x.data():null, o=h.exists()?h.data():null;
+      if(n&&n.s&&(!o||!o.s||((+n.ts||0)>=(+o.ts||0)&&n.s!==o.s))) tx.set(D(H+"state"),{s:n.s,ts:+n.ts||Date.now()});
+      if(n) tx.delete(D(B));
+      tx.delete(D("devlock/"+u.uid));
+    });
+    gone=true;
+    /* already copied to hold/: one left behind does no harm */
+    for(const x of snaps) try{ await deleteDoc(D(B+"/snap/"+x.id)); }catch(e){}
     noRing(u.uid);
     await setDoc(D("users/"+u.uid),{resets:increment(1)},{merge:true});
     b.textContent="Done ✓";
     await load();
   }catch(e){
-    b.disabled=false; b.textContent="Failed — nothing removed";
+    b.disabled=false; b.textContent=gone?"Phone unlinked — reload the page":"Failed — nothing removed";
     setTimeout(()=>{ b.textContent="Reset device"; },4000);
   }
 }
@@ -811,7 +819,7 @@ $("addForm").addEventListener("submit",async e=>{
   "That does not look like a User UID. Copy it from Authentication → Users.":"ده مش شكل User UID. انسخه من Authentication ← Users.",
   "Could not add. Check your internet.":"معرفش يضيف. شوف النت.","Could not save. Check your internet.":"معرفش يحفظ. شوف النت.","Could not load.":"معرفش يحمّل.",
   "Could not make the backup, so nothing was deleted. Check your internet.":"معرفش يعمل نسخة احتياطية، فمفيش حاجة اتمسحت. شوف النت.","Saving a backup…":"بيحفظ نسخة احتياطية…",
-  "Stopped part way. Tap again to finish. Check your internet.":"وقف في النص. دوس تاني عشان يكمّل. شوف النت.","Failed — nothing removed":"فشل — مفيش حاجة اتشالت",
+  "Stopped part way. Tap again to finish. Check your internet.":"وقف في النص. دوس تاني عشان يكمّل. شوف النت.","Phone unlinked — reload the page":"الموبايل اتفصل — اعمل تحديث للصفحة","Failed — nothing removed":"فشل — مفيش حاجة اتشالت",
   "Added ✓ Send them the app link with their email and password.":"اتضاف ✓ ابعتله لينك التطبيق مع الإيميل والباسورد.","Kept only for their payment log.":"متخزن بس عشان سجل المدفوعات.",
   "No payments recorded yet. They are added when you renew.":"لسه مفيش مدفوعات متسجلة. بتتضاف لما تجدّد.","This cannot be undone.":"ده مينفعش يترجع.",
   "Their log, restore points and your notes are removed. The payment log is kept.":"سجلهم ونقط الاسترجاع وملاحظاتك هيتمسحوا. سجل المدفوعات هيفضل.",
