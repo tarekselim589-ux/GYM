@@ -2037,7 +2037,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.31-1";
+const APP_V="2026.12.31-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -7958,6 +7958,8 @@ function recompNote(){
 }
 /* the parts of the Plan screen that are open now (this visit only, nothing saved) */
 const plOpen={};
+/* he changed the goal, the pace, the protein or the burn himself and has not taken the new numbers yet */
+let plTouch=false;
 function planView(){
   /* cl: a subscriber's phone, the plain screen; the burn mode, the protein per kg and
      a pace of his own are set by the coach from admin (or by the owner on his own) */
@@ -7967,8 +7969,12 @@ function planView(){
      his weight, is it working, and then the parts that open with a tap. */
   let h="";
   const take=()=>{ const x=h; h=""; return x; };
-  const same=pc.ok&&Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
-             Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b;
+  /* the count moves a little with every weigh-in: under 50 kcal and 10 g of protein it is not
+     a new plan, so the target he is on is shown, unless he changed something himself */
+  const near=pc.ok&&!pc.no&&!pc.warn&&!plTouch&&+g.k>0&&Math.abs(g.k-pc.kcal)<50&&Math.abs(g.p-pc.p)<10;
+  const same=near||(pc.ok&&Math.round(g.k)===pc.kcal&&Math.round(g.p)===pc.p&&
+             Math.round(g.f)===pc.f&&Math.round(g.b)===pc.b);
+  const N=near?{k:Math.round(g.k),p:Math.round(g.p),f:Math.round(g.f),b:Math.round(g.b)}:{k:pc.kcal,p:pc.p,f:pc.f,b:pc.b};
   const apply=pc.ok&&!same&&!pc.no?'<button class="plapply" onclick="GYM4.plApply()">خليهم أهدافي</button>':'';
   /* the new numbers again, beside what he has just changed */
   const mini=pc.ok&&!same?'<div class="plmini"><b>'+AN(pc.kcal.toLocaleString())+dtr(" kcal"," كالوري")+'</b><span>'+
@@ -8073,11 +8079,11 @@ function planView(){
       'ازن نفسك فوق الأول. البروتين والدهون بيتحسبوا لكل كيلو من وزنك، فمن غير وزن مفيش حاجة نبني عليها.')+'</div>';
   else{
     h+='<div class="plout"><div class="plok">'+(same?'كُل كده في اليوم':dtr("Your new numbers","الأرقام الجديدة"))+'</div>'+
-      '<div class="plkk">'+AN(pc.kcal.toLocaleString())+'<em>كالوري</em></div>'+
+      '<div class="plkk">'+AN(N.k.toLocaleString())+'<em>كالوري</em></div>'+
       '<div class="plmac">'+
-        '<div class="p"><b>'+pc.p+'</b><span>بروتين جم</span></div>'+
-        '<div class="f"><b>'+pc.f+'</b><span>دهون جم</span></div>'+
-        '<div class="c"><b>'+pc.b+'</b><span>كارب جم</span></div></div>'+
+        '<div class="p"><b>'+N.p+'</b><span>بروتين جم</span></div>'+
+        '<div class="f"><b>'+N.f+'</b><span>دهون جم</span></div>'+
+        '<div class="c"><b>'+N.b+'</b><span>كارب جم</span></div></div>'+
       (cl?'<p class="plnote">'+dtr("Protein "+AN(pc.ppk.toFixed(1))+" g per kg, fat "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" g per kg, and carbs take the rest.",
           "البروتين "+AN(pc.ppk.toFixed(1))+" جم لكل كيلو، والدهون "+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+" جم لكل كيلو، والكارب بياخد الباقي.")+plFit(pc)+'</p>':
       '<p class="plnote">الدهون ثابتة '+AN(pc.goal==="lose"?"0.8":pc.goal==="recomp"?"0.9":"1.0")+
@@ -12097,6 +12103,7 @@ const API={
       store.diet.tgtkg=(isFinite(v)&&v>0)?v:0;
     }
     else return;
+    if(key!=="tgtkg") plTouch=true;
     save(); render();
   },
   plBurnMode(m){
@@ -12120,7 +12127,7 @@ const API={
     if(!pc.ok||pc.no) return;
     store.diet=Object.assign(seedDiet(),store.diet||{});
     store.diet.k=pc.kcal; store.diet.p=pc.p; store.diet.f=pc.f; store.diet.b=pc.b;
-    save(); render();
+    plTouch=false; save(); render();
   },
   cnOpen(v){ cnEdit=!!v; render(); const t=$("g4cn"); if(t) t.focus(); },
   cnSave(){

@@ -110,6 +110,13 @@ module.exports = async (a, t) => {
     store.weights=[]; render(); o.push(at("g4pw")<at("plSet('burn'"));
     API.home(); mk(); return o.join(); })()`)==="true,true,true,true,true,true,true");
 
+  t.ok("Plan: a small drift shows the target he is on; a real gap or his own change shows the new numbers", await a.T(`(()=>{ mk(); plTouch=false; store.weights=[{d:gymIso(),v:88}]; Object.assign(store.diet,{goal:"lose",rate:0.5,burn:2600,tgtkg:75}); render(); API.go("pl");
+    const o=[], btn=()=>!!document.querySelector("#g4 .plapply"), big=()=>document.querySelector("#g4 .plkk").textContent.replace(/[^0-9]/g,"")*1, c=planCalc();
+    const set=(k,p)=>{ Object.assign(store.diet,{k:c.kcal+k,p:c.p+p,f:c.f,b:c.b}); render(); };
+    set(40,5); o.push(!btn()&&big()===c.kcal+40); set(50,0); o.push(btn()&&big()===c.kcal); set(0,10); o.push(btn());
+    set(20,0); const was=JSON.stringify(store.diet); render(); o.push(!btn()&&JSON.stringify(store.diet)===was);
+    API.plSet("burn","2610"); o.push(btn()); API.plApply(); o.push(!btn()&&!plTouch); API.home(); mk(); return o.join(); })()`)==="true,true,true,true,true,true");
+
   /* ---------- 4. the calculations, against the baseline ---------- */
   t.same("next-weight suggestions (6000 cases)", await a.T(`(()=>{ let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const ranges=["8-12","6-10","10-15","12-15","5-8"], Ls=[null,{step:2},{step:2.5},{step:5},{step:10}], res=[];
