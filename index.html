@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
 <meta charset="utf-8">
+<!-- the browser must not translate it: it took the Arabic for English and garbled it (Android) -->
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ventor</title>
 <meta name="theme-color" content="#1D3B4C">
@@ -103,6 +105,9 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
 .lgbox a.lgbtn{display:block;text-align:center;text-decoration:none}
 .lglink{display:block;margin:2px 0 0;text-align:center;color:#A9C1CD;font-size:13px;background:none;border:0;font-family:inherit;cursor:pointer;text-decoration:none}
 .lglink b{color:#4CDCD6;font-weight:600}
+.lglang{align-self:flex-end;min-height:40px;padding:7px 18px;border-radius:999px;border:1px solid #4CDCD6;background:none;color:#4CDCD6;font:700 15px inherit;font-family:inherit;cursor:pointer}
+#vinst .lglang{display:block;margin:0 0 10px auto}
+#vinst[dir=rtl] .lglang{margin:0 auto 10px 0}
 .lgsteps{margin:0;padding-left:20px;color:#F1F7F9;font-size:14px;line-height:1.6}
 /* install: the button, and the steps that open from it */
 .lginst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:14px 0 4px;padding:12px;border-radius:12px;
@@ -652,6 +657,7 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .xleq{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:var(--muted);
     border:1px solid var(--line);border-radius:6px;padding:1px 6px}
   #g4 .injt{color:var(--amber);font-weight:700}
+  .foct{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;border:1px solid #ECB053;color:#ECB053;font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
   #g4 .xlin{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--amber)}
   #g4 .mzcred{color:#6F8FA3;font-size:10.5px;text-align:center;margin-top:14px}
   /* deload: amber, the colour the app already uses for "ease off" */
@@ -2038,7 +2044,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2026.12.31-3";
+const APP_V="2027.01.01-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -2212,6 +2218,7 @@ function fem(s){
 function applyLang(){
   LANG=langPick();
   const r=ROOT(); if(r){ r.setAttribute("dir",isAR()?"rtl":"ltr"); r.setAttribute("lang",isAR()?"ar":"en"); }
+  const pl=LANG==="en"?"en":"ar"; if(document.documentElement.lang!==pl) document.documentElement.lang=pl;      /* what the browser is told the page is in */
   const n=$("g4note"); if(n) n.setAttribute("dir",isAR()?"rtl":"ltr");
   const sv=$("g4saved"); if(sv) sv.textContent=tr("Saved","اتحفظ");
   txWatch();
@@ -2530,6 +2537,7 @@ let txObs=null;
 function txLogin(){
   let l="mix"; try{ l=localStorage.getItem("ventor.lang")||"mix"; }catch(e){}
   if(l!=="ar") return;
+  document.documentElement.lang="ar";
   const run=el=>{ if(!el) return; const was=LANG; LANG="ar"; try{ txNode(el); }finally{ LANG=was; } };
   [$("lg"),$("vgate")].forEach(el=>{ if(!el) return; el.setAttribute("dir","rtl"); run(el);
     if(window.MutationObserver) new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(x=>run(x.nodeType===3?x.parentNode:x)))).observe(el,{childList:true,subtree:true}); });
@@ -4990,6 +4998,19 @@ function fillOld(a,age,P){
   return {n:n,int:int,days:days};
 }
 
+/* a focus muscle trains twice a week, so its second time can land on a day that is not its own (legs on
+   the chest day): the line under the exercise says why it is there, and focTag marks it from that line */
+const FO_N={legs:["the legs","الرجل"],glutes:["the glutes","المؤخرة"],chest:["the chest","الصدر"],back:["the back","الضهر"],delts:["the shoulders","الكتف"],arms:["the arms","الدراع"]};
+function extraWhy(days,FO){
+  days.forEach(d=>{
+    if(!DAYS[d.id]||/^Full Body/.test(d.label)) return;
+    const own=new Set(DAYS[d.id][1].filter(x=>x[1]>=5).map(x=>S[x[0]].m)), up=[...own].some(m=>UPM.has(m));
+    const F=FO.filter(f=>FO_N[f]&&!FOCUS_OF[f].some(m=>own.has(m))), of=e=>F.find(f=>FOCUS_OF[f].indexOf(e.m)>=0);
+    const X=d.ex.filter(e=>!tailM(e)&&e.m!=="traps"&&(of(e)||(half(e.m)==="up")!==up));
+    if(!F.length||!X.some(of)) return;
+    X.forEach(e=>{ const n=FO_N[of(e)||F.find(f=>half(FOCUS_OF[f][0])===half(e.m))||F[0]]; e.why+=" · "+dtr("Extra, for the focus on "+n[0],"زيادة عشان التركيز على "+n[1]); });
+  });
+}
 /* the walk after training; a knee or a back that hurts gets a bike, as in the 50+ program */
 const cardioN=()=>A.inj.indexOf("knee")>=0?"Stationary Bike":A.inj.indexOf("back")>=0?"Recumbent Bike":"Incline Treadmill Walk";
 function build(){
@@ -5085,6 +5106,7 @@ function build(){
   /* Full Body A, B, C keep their letters in week order after a move */
   if(best!==id){ const g={}; days.forEach(d=>{ const m=/^(.*) ([A-D])$/.exec(d.label); if(m) (g[m[1]]=g[m[1]]||[]).push(d); });
     Object.values(g).forEach(L=>{ const ls=L.map(d=>d.label.slice(-1)).sort(); L.forEach((d,i)=>d.label=d.label.slice(0,-1)+ls[i]); }); }
+  extraWhy(days,FO);
   /* still the same muscle on two days in a row (full body, mostly): say so */
   const near=[]; pairs.forEach(([i,j])=>{ const a=mu(days[i]), b=mu(days[j]), ms=Object.keys(a).filter(k=>a[k].c&&b[k]&&b[k].c); if(ms.length) near.push([days[i].wd,days[j].wd,ms]); });
   /* cutting (or recomp) in the Plan: 15 minutes of incline walking after training, on 3 (or 2) days, the non-leg days first */
@@ -5467,6 +5489,8 @@ function wzAlts(d,e){
   if(L.length<2) L=from(null).filter(n=>!no.has(n)&&!here.has(n));
   return L;
 }
+/* an exercise that is on this day only for the focus (extraWhy wrote it in its line) */
+const focTag=e=>/زيادة عشان التركيز على|Extra, for the focus on/.test(e.why||"")?' <span class="foct">'+tr("Focus","تركيز")+'</span>':"";
 /* the program as the app keeps it: ids of its own, the muscle and part from the
    library, a time for cardio, and the machine steps he already typed for the same
    exercise */
@@ -6945,7 +6969,7 @@ function liveBits(p,s){
 function miniView(e,ei,s,tag){
   const open='onclick="GYM4.openOne(\''+e.id+'\')"';
   /* a tap anywhere on it, the name too, only opens it: the clip has its own button once open */
-  const nm='<span class="nm">'+esc(exName(e.n))+'</span>';
+  const nm='<span class="nm">'+esc(exName(e.n))+focTag(e)+'</span>';
   if(isSkipped(s,e))
     return '<section class="ex sk" style="--mc:'+mcol(e)+'" '+open+'>'+
       '<div class="up">'+(tag?'<span class="sslab">'+tag+'</span>':'<span class="idx">—</span>')+nm+
@@ -10511,6 +10535,7 @@ const API={
     closeAll(); save(); render();
     note(tr("Moved to ","اتنقل لـ ")+fmt(v));
   },
+  lgLang(){ try{ localStorage.setItem("ventor.lang",instAR()?"mix":"ar"); }catch(e){} location.reload(); },
   /* the language: kept with the account, or on this phone while viewing someone */
   setLang(l,fromSettings){
     l=(l==="en"||l==="ar")?l:"mix";
@@ -13534,8 +13559,12 @@ addEventListener("appinstalled",function(){ instEvt=null; instPaint(); const g=$
 /* before sign-in there is no account yet: the language last picked on this phone */
 function instAR(){ if(LANG==="ar") return true; let l=""; try{ l=localStorage.getItem("ventor.lang")||""; }catch(e){} return l==="ar"; }
 const itr=(en,ar)=>instAR()?ar:en;
+/* one tap to Arabic (and back) on sign-in and the install steps: kept on this phone only,
+   the account's own language is asked after signing in as before */
+const lgBtnH=()=>'<button type="button" class="lglang" onclick="GYM4.lgLang()">'+(instAR()?"English":"عربي")+'</button>';
 function instPaint(){
   const f=$("lgForm"); if(!f) return;
+  if(!f.querySelector(".lglang")) f.insertAdjacentHTML("afterbegin",lgBtnH());
   let b=$("lgInst");
   if(isStandalone()){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement("button"); b.type="button"; b.id="lgInst"; b.className="lginst";
@@ -13569,7 +13598,7 @@ function instGuide(first){
   const old=$("vinst"); if(old) old.remove();
   const one=!!instEvt;
   const w=document.createElement("div"); w.id="vinst"; if(instAR()) w.setAttribute("dir","rtl");
-  w.innerHTML='<div class="ib"><h2>'+itr(isIOS()?"Install Ventor on your iPhone":"Install Ventor on your phone",isIOS()?"ثبّت Ventor على الآيفون":"ثبّت Ventor على موبايلك")+'</h2>'+
+  w.innerHTML='<div class="ib">'+(started?'':lgBtnH())+'<h2>'+itr(isIOS()?"Install Ventor on your iPhone":"Install Ventor on your phone",isIOS()?"ثبّت Ventor على الآيفون":"ثبّت Ventor على موبايلك")+'</h2>'+
     '<p class="is">'+itr("It opens from its own icon, full screen, like any app.","هيفتح من الأيقونة بتاعته، شاشة كاملة، زي أي تطبيق.")+'</p>'+
     (one?'<button class="ig" type="button">📲 '+itr("Install the app","ثبّت التطبيق")+'</button>':instSteps())+
     '<button class="ic" type="button">'+(instFirst?itr("Continue in the browser","كمّل من المتصفح"):itr("Got it","تمام"))+'</button></div>';
@@ -13590,6 +13619,7 @@ function gate(title,body,opt){
     (opt.out?'<button type="button" class="lgghost" id="vgOut">Sign out</button>':'')+
     (opt.coach?'<button type="button" class="lglink" id="vgCoach">Owner — <b>sign in here</b></button>':'')+
     FOOT;
+  if(!started) $("vgateBox").insertAdjacentHTML("afterbegin",lgBtnH());
   $("lg").hidden=true; $("vgate").hidden=false;
   const o=$("vgOut"); if(o) o.onclick=function(){ o.disabled=true; outByHand("btn"); };
   const c=$("vgCoach"); if(c) c.onclick=function(){ $("vgate").hidden=true; $("lg").hidden=false; };

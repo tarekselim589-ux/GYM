@@ -88,6 +88,11 @@ module.exports = async (a, t) => {
   for (const [k, name] of rules) t.ok("wizard (" + r.n + " programs): " + name, !r.bad[k], r.bad[k]);
   const other = Object.keys(r.bad).filter(k => !rules.some(x => x[0] === k));
   t.ok("wizard: no other rule broken", !other.length, other);
+  /* legs on the chest day only because he asked for the focus: the name and the line say so */
+  { const r = await a.T(`(()=>{ const B=f=>WZ.build({sex:"m",wd:[6,0,2,3,5],split:"BRO",lvl:"i",focus:f,int:"h",inj:[]},30,"gain",0).days, c=B(["legs"]).find(d=>/^Chest/.test(d.label)), n=B(["bal"]).find(d=>/^Chest/.test(d.label));
+      const x=c.ex.filter(e=>e.m==="quads"||e.m==="hams"); return {l:c.label, x:x.length>0&&x.every(e=>/focus on the legs|التركيز على الرجل/.test(e.why)), o:c.ex.filter(e=>e.m==="chest").every(e=>!/focus on|التركيز/.test(e.why)), n:n.label, no:!n.ex.some(e=>["quads","hams","glutes"].includes(e.m))}; })()`);
+    t.ok("a focus move on a day that is not its own is said under the exercise, and the day keeps its name", r.l==="Chest" && r.x && r.o && r.n==="Chest" && r.no, r); }
+
   t.same("wizard programs (exercises, sets, reps, rest)", r.out);
 
   /* ---------- 2. the wizard screens, start to end, like a subscriber ---------- */

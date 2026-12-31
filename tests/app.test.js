@@ -913,6 +913,17 @@ module.exports = async (a, t) => {
     } finally { FEMC.clear(); mk(); } return out; })()`);
     t.ok("no English left in these places, and a woman is spoken to as one", r.ar.every(x => x && !/[A-Za-z]/.test(x)) && r.f === "تمرين واحد مبدأتيهوش|3 تمارين مبدأتيهمش|بتقفي بدري؟|متمرنتيش|بتتقدّمي" && r.m === "بتقف بدري؟", r); }
 
+  /* ---------- 1 Jan 2027: the browser's translation, Arabic before sign-in, a day with a focus move ---------- */
+  t.ok("no page lets the browser translate it", ["index.html", "coach.html", "admin.html"].every(f => { const h = fs.readFileSync(path.join(__dirname, "..", f), "utf8").slice(0, 1500);
+    return /<html lang="en" translate="no" class="notranslate">/.test(h) && h.includes('<meta name="google" content="notranslate">'); }));
+  { const r = await a.T(`(()=>{ const out={}, st=started, was=localStorage.getItem("ventor.lang"), l0=LANG; try{ mk(); out.lang=document.documentElement.lang;
+      mk({lang:"en"}); out.en=document.documentElement.lang; mk(); started=false; LANG="mix"; localStorage.setItem("ventor.lang","mix"); instGuide(); out.a=$("vinst").querySelector(".lglang").textContent; out.t1=/Install Ventor/.test($("vinst").textContent); $("vinst").remove();
+      localStorage.setItem("ventor.lang","ar"); instGuide(); out.b=$("vinst").querySelector(".lglang").textContent; out.t2=/ثبّت Ventor/.test($("vinst").textContent); $("vinst").remove(); started=true; instGuide(); out.in=!$("vinst").querySelector(".lglang"); $("vinst").remove();
+      LANG="ar"; store.program[0].ex[1].why="وقّف قبل الفشل بتكرار · زيادة عشان التركيز على الرجل"; day=store.program[0].id; home=false; openId=store.program[0].ex[0].id; render(); out.n=[...document.querySelectorAll("#g4main .foct")].map(x=>x.textContent).join("|"); out.form=document.querySelectorAll("#lgForm .lglang").length;
+    } finally { started=st; LANG=l0; if(was===null) localStorage.removeItem("ventor.lang"); else localStorage.setItem("ventor.lang",was); if($("vinst")) $("vinst").remove(); mk(); } return out; })()`);
+    t.ok("the page says its real language, and Arabic is one tap before sign-in", r.lang === "ar" && r.en === "en" && r.a === "عربي" && r.t1 && r.b === "English" && r.t2 && r.in && r.form === 1, r);
+    t.ok("an exercise there for the focus carries one small mark, the others none", r.n === "تركيز", r.n); }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };
