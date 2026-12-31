@@ -88,6 +88,27 @@ module.exports = async (a, t) => {
   for (const [k, name] of rules) t.ok("wizard (" + r.n + " programs): " + name, !r.bad[k], r.bad[k]);
   const other = Object.keys(r.bad).filter(k => !rules.some(x => x[0] === k));
   t.ok("wizard: no other rule broken", !other.length, other);
+  /* starting over from the Days page */
+  { const r = await a.T(`(async()=>{ const out={}, W=n=>new Promise(r=>setTimeout(r,n)), at=SY.at; try{
+      const base=()=>{ mk(); SY.at=1; WZS.a=null; WZS.fresh=0; store.diet.est={sex:"m",age:30,lvl:"b"}; store.wiz={a:{sex:"m",wd:[6,0,1,3,4],split:"BRO",lvl:"i",focus:["legs"],int:"h",inj:["knee"]},at:gymIso(),t:1}; addSess(0,isoAgo(2),[[50,10]]); };
+      const btn=()=>/wzFresh\\(\\)/.test(daysBody());
+      base(); const p0=JSON.stringify(store.program), d0=JSON.stringify(store.days), h0=progsOf().length, f0=JSON.stringify(store.diet.est); out.btn=btn(); API.daysOpen(); API.wzFresh();
+      out.q=wzQs()[WZS.i]; out.blank=!WZS.a.by&&!WZS.a.wd.length&&!WZS.a.lvl&&!WZS.a.focus.length&&!WZS.a.inj.length&&!WZS.a.int; out.x=!!document.querySelector("#g4wiz .wzx");
+      /* closed half way: nothing changed, and Settings opens with his old answers, not these */
+      WZS.a.by="app"; WZS.a.wd=[0]; API.wzClose(); out.same=JSON.stringify(store.program)===p0&&store.wiz.a.wd.length===5&&!store.wzDraft; API.wzOpen(); out.old=WZS.a.wd.length===5&&wzQs()[0]!=="who"; API.wzClose();
+      /* four days, made by the app */
+      API.wzFresh(); Object.assign(WZS.a,{by:"app",sex:"m",wd:[6,0,2,3]}); out.lvl=wzQs().includes("lvl"); Object.assign(WZS.a,{lvl:"b",split:"UL4",focus:["bal"],int:"m",inj:["none"]}); WZS.i=99; wzDraw(0); API.wzStart(); await W(30);
+      out.app=store.program.length===4&&store.wiz.a.wd.length===4&&progsOf().length===h0+1&&!$("g4wiz"); out.days=Object.keys(JSON.parse(d0)).every(k=>JSON.stringify(store.days[k])===JSON.stringify(JSON.parse(d0)[k])); out.est=JSON.stringify(store.diet.est)===f0;
+      /* by himself */
+      base(); API.wzFresh(); Object.assign(WZS.a,{by:"own",wd:[0,2],osp:"free"}); const i=EXLIB.findIndex(x=>x[0]==="Leg Press"); WZS.i=3; wzDraw(0); API.wzOwnPick(0,i); API.wzOwnPick(2,i); API.wzOwnGo(); out.own=store.program.length===2&&store.wiz.own===1&&progsOf().length===h0+1;
+      /* a program from the coach, or the coach looking: no button, and the call does nothing */
+      base(); store.wzBy="c"; const n1=btn(); API.wzFresh(); const w1=!!$("g4wiz"); base(); store.wiz.by="c"; const n2=btn(); base(); ACC.mode="view"; const n3=btn(); out.no=!n1&&!w1&&!n2&&!n3;
+      base(); store.sex="f"; FEMC.clear(); out.fem=/ابدئي برنامج من الأول/.test(fem(daysBody()))&&/لو عايزة أيام/.test(fem(daysBody()))&&/أو إنتي بنفسك/.test(fem(daysBody()));
+    } finally { SY.at=at; if($("g4wiz")) $("g4wiz").remove(); WZS.a=null; WZS.fresh=0; WZS.own={}; FEMC.clear(); mk(); } return out; })()`);
+    t.ok("start over: who makes it is asked again, everything blank, and closing it changes nothing", r.btn && r.q==="who" && r.blank && r.x && r.same && r.old && r.lvl, r);
+    t.ok("start over: 4 days by the app, or by himself; the old program is in the history and no number is touched", r.app && r.days && r.est && r.own, r);
+    t.ok("start over: never over a program from the coach", r.no, r); t.ok("start over: a woman is spoken to as one", r.fem, r); }
+
   /* legs on the chest day only because he asked for the focus: the name and the line say so */
   { const r = await a.T(`(()=>{ const B=f=>WZ.build({sex:"m",wd:[6,0,2,3,5],split:"BRO",lvl:"i",focus:f,int:"h",inj:[]},30,"gain",0).days, c=B(["legs"]).find(d=>/^Chest/.test(d.label)), n=B(["bal"]).find(d=>/^Chest/.test(d.label));
       const x=c.ex.filter(e=>e.m==="quads"||e.m==="hams"); return {l:c.label, x:x.length>0&&x.every(e=>/focus on the legs|التركيز على الرجل/.test(e.why)), o:c.ex.filter(e=>e.m==="chest").every(e=>!/focus on|التركيز/.test(e.why)), n:n.label, no:!n.ex.some(e=>["quads","hams","glutes"].includes(e.m))}; })()`);

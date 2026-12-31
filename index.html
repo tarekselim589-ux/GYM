@@ -2044,7 +2044,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2027.01.01-2";
+const APP_V="2027.01.01-3";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5130,7 +5130,7 @@ return {S:S,SPLITS:SPL,DAYS:DAYS,HS:HS,NOPE:NOPE,FOCUS_OF:FOCUS_OF,wkSort:wkSort
    program change: the one he is on is kept in the history, his logged weights
    stay, and he picks carry on or afresh. The answers are kept in store.wiz, so
    after 10 weeks the same answers can give him fresh exercises. */
-const WZS={i:0,a:null,from:0,P:null,sig:"",swp:{},rot:0,busy:false,age:"",alts:null,food:0,forced:0,kS:false,kL:false,back:0};
+const WZS={i:0,a:null,from:0,P:null,sig:"",swp:{},rot:0,busy:false,age:"",alts:null,food:0,forced:0,kS:false,kL:false,back:0,fresh:0};
 const wzOk=()=>(ACC.mode==="user"||wzCo())&&!Store.readonly&&!!store&&Array.isArray(store.program);
 /* the coach (or the owner) with a subscriber open, not a ready program: makes it for him */
 const wzCo=()=>ACC.mode==="view"&&!ACC.tpl;
@@ -5202,8 +5202,11 @@ const wzMN=k=>({chest:dtr("chest","صدر"),back:dtr("back","ظهر"),delts:dtr(
 const wzAnd=L=>L.length>1?L.slice(0,-1).join(dtr(", ","، "))+dtr(" and "," و")+L[L.length-1]:(L[0]||"");
 /* A new subscriber (no program of his own made yet) picks first: the app makes it,
    or he makes it himself (26 Dec 2026). Himself: his training days, then each day
-   empty with "+ Add an exercise" from the library. Never the coach, never again later. */
-const wzOwnOk=()=>ACC.mode==="user"&&!wzCo()&&!store.wiz&&WZS.from!==2;
+   empty with "+ Add an exercise" from the library. Never the coach, and never again later
+   unless he starts over himself (wzFresh). */
+const wzOwnOk=()=>ACC.mode==="user"&&!wzCo()&&(!store.wiz||!!WZS.fresh)&&WZS.from!==2;
+/* «Start a new program» on the Days page: his own phone, and not over a program from the coach */
+const wzFreshOk=()=>wzOk()&&ACC.mode==="user"&&!wzByC()&&!wzFromC();
 /* the questions in order: no sex when he just answered it for the food, no age when the food answers have it */
 function wzQs(){
   const A=WZS.a, who=wzOwnOk()?["who"]:[];
@@ -6914,7 +6917,10 @@ function daysBody(){
         ?'<button class="ebtn" onclick="GYM4.daysMove('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
          '<button class="ebtn" onclick="GYM4.daysMove('+i+',1)" '+(i===P.length-1?"disabled":"")+' aria-label="Move down">▼</button>'
         :'<select class="fsel" onchange="GYM4.daysSet('+i+',\'wd\',this.value)" aria-label="'+tr("Day of the week","يوم الأسبوع")+'">'+opts(p)+'</select>')+
-    '</div>').join("");
+    '</div>').join("")+
+    (wzFreshOk()?'<button type="button" class="addex" onclick="GYM4.wzFresh()">'+tr("↻ Start a new program from the beginning","↻ ابدأ برنامج من الأول")+'</button>'+
+      '<p class="dyhint">'+tr("For different days or exercises: the app makes it, or you make it yourself. Your program now stays as it is until you tap «Start this program», then it is kept in Program history with its numbers.",
+        "لو عايز أيام أو تمارين تانية: التطبيق يعمله، أو إنت بنفسك. برنامجك الحالي مش هيتغيّر غير بعد زرار «ابدأ البرنامج» في الآخر، وساعتها بيتحفظ بأرقامه في سجل البرامج.")+'</p>':'');
 }
 function daysPaint(){ const b=document.querySelector("#g4 .fsheet.dys .fsbody"); if(b) b.innerHTML=daysBody(); }
 /* The day's own settings, at the bottom of Edit: its name, its weekday, and
@@ -10596,23 +10602,26 @@ const API={
   },
   /* ---- "Make me a program" ---- */
   /* from: 1 straight after the food answers (no sex question), else from a button */
-  wzOpen(from){
+  wzOpen(from,fresh){
     if(!wzOk()) return;
     WZS.forced=0;
+    /* started over and closed half way: those answers do not leak into the usual way in */
+    if(WZS.fresh) WZS.a=null;
+    WZS.fresh=fresh?1:0; if(fresh) WZS.a=null;
     const w=store.wiz&&store.wiz.a;
     /* everything from the start again (store.rsW): nothing picked for him */
-    if(!WZS.a||+from===1) WZS.a=w&&(!store.rsW||wzCo())?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
+    if(!WZS.a||+from===1) WZS.a=w&&!fresh&&(!store.rsW||wzCo())?jcp(w):{sex:null,wd:[],split:null,lvl:null,focus:[],int:null,inj:[]};
     const sx=store.sex||(((store.diet||{}).est||{}).sex);
     if((sx==="m"||sx==="f")&&(!WZS.a.sex||+from===1)) WZS.a.sex=sx;
     /* the experience he just gave in the food questions is already in */
     const el=((store.diet||{}).est||{}).lvl;
-    if(!WZS.a.lvl&&(el==="b"||el==="i"||el==="a")) WZS.a.lvl=el;
+    if(!fresh&&!WZS.a.lvl&&(el==="b"||el==="i"||el==="a")) WZS.a.lvl=el;
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
     if(wzEstAge()&&wzEstAge()<50) delete WZS.a.hp;
     WZS.from=+from===1?1:0; WZS.rot=w?(+store.wiz.rot||0):0; WZS.swp={}; WZS.P=null; WZS.sig=""; WZS.i=0; WZS.own={};
     /* answered in the food questions: on his phone those pages are left out (the coach still sees them) */
     WZS.kS=ACC.mode==="user"&&!!wzKnSex()&&WZS.a.sex===wzKnSex();
-    WZS.kL=ACC.mode==="user"&&!!wzKnLvl()&&WZS.a.lvl===wzKnLvl();
+    WZS.kL=!fresh&&ACC.mode==="user"&&!!wzKnLvl()&&WZS.a.lvl===wzKnLvl();
     WZS.back=0;
     /* the app was closed half-way: back at the question he left, with what he had picked */
     const dr=store.wzDraft;
@@ -10622,6 +10631,9 @@ const API={
     }
     wzShow();
   },
+  /* everything about the training asked again from the first question (who makes it: the app or himself).
+     Nothing changes until he taps Start at the end; the one he is on then goes to Program history */
+  wzFresh(){ if(wzFreshOk()) API.wzOpen(0,1); },
   /* the coach: the days in this account are the program, nothing is changed in them */
   wzReady(){
     if(!wzCo()||!wzByC()||wzFromC()) return;
@@ -10631,7 +10643,7 @@ const API={
   /* 10 weeks on: the same answers, the next exercises in each list */
   wzRefresh(){
     const w=store.wiz; if(!wzOk()||!w||!w.a) return;
-    WZS.a=jcp(w.a); WZS.from=2; WZS.rot=(+w.rot||0)+1; WZS.swp={}; WZS.P=null; WZS.sig="";
+    WZS.a=jcp(w.a); WZS.from=2; WZS.fresh=0; WZS.rot=(+w.rot||0)+1; WZS.swp={}; WZS.P=null; WZS.sig="";
     if(wzMinor()&&WZS.a.int==="h") WZS.a.int="m";
     WZS.i=wzQs().indexOf("prev"); wzShow();
   },
