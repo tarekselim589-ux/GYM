@@ -2044,7 +2044,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2027.01.01-1";
+const APP_V="2027.01.01-2";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -5394,7 +5394,7 @@ function wzPage(k){
         (e.sw?'<span class="wztag nw">'+dtr("Swapped","اتبدّل")+'</span>':'')+(e.lead?'<span class="wztag fo">'+dtr("Focus","تركيز")+'</span>':'')+
         (e.ss?'<span class="wztag ss">'+dtr("Superset with the next","سوبر سيت مع اللي بعده")+'</span>':'')+
         (e.drop?'<span class="wztag dr">'+dtr("Drop on the last set · after 4 weeks","دروب في آخر ست · بعد 4 أسابيع")+'</span>':'')+'</span>'+
-        '<span class="wzwhy">'+esc(e.why)+'</span></button>';
+        (whyTxt(e)?'<span class="wzwhy">'+esc(whyTxt(e))+'</span>':'')+'</button>';
     });
     h+='</div>';
   });
@@ -5489,6 +5489,11 @@ function wzAlts(d,e){
   if(L.length<2) L=from(null).filter(n=>!no.has(n)&&!here.has(n));
   return L;
 }
+/* the line under an exercise without the warm-up and how-near-to-failure sentences (the owner asked for
+   them out, everywhere): an injury note, the focus, cardio and anything typed by hand stay.
+   Programs already running keep them saved, so they are left out where the line is shown too. */
+const WHY_OUT=/^(2 light warm-up sets first|First set light, to warm up|Stop [123] reps? before failure|Last set to failure|Stop while you could still do 3 more|ستين تسخين خفاف الأول|أول ست بوزن خفيف للتسخين|وقّف قبل الفشل (بـ 3 تكرارات|بتكرارين|بتكرار)|آخر ست للفشل|وقّف وانت لسه قادر تعمل 3 كمان)$/;
+const whyTxt=e=>String((e&&e.why)||"").split(" · ").map(x=>WHY_OUT.test(x.trim())?"":x.replace(/^[12] warm-up sets?(\. |\.?$)/,"").replace(/^Stop one rep before failure(\. |\.?$)/,"")).filter(x=>x.trim()).join(" · ");
 /* an exercise that is on this day only for the focus (extraWhy wrote it in its line) */
 const focTag=e=>/زيادة عشان التركيز على|Extra, for the focus on/.test(e.why||"")?' <span class="foct">'+tr("Focus","تركيز")+'</span>':"";
 /* the program as the app keeps it: ids of its own, the muscle and part from the
@@ -5501,7 +5506,7 @@ function wzProg(PR){
   return PR.days.map(d=>({id:nid(),day:WEEK[d.wd],short:WEEK[d.wd].slice(0,3),label:d.label,wd:d.wd,...(PR.hp?{hp:1}:{}),
     ex:d.ex.map(e=>{
       const L=EXLIB.find(x=>exKey(x[0])===exKey(e.n))||[e.n,e.m==="cardio"?"cardio":"other","general"];
-      const x={id:nid(),n:L[0],s:e.s,r:e.r,rest:e.rest,why:e.why||"",m:L[1],h:L[2]};
+      const x={id:nid(),n:L[0],s:e.s,r:e.r,rest:e.rest,why:whyTxt(e),m:L[1],h:L[2]};
       if(L[1]==="cardio"){ x.s=1; x.r="8-13"; x.tr=String(e.cardio||15); }
       /* light (and the 50+ program): the weight goes up slowly, see nextLadder */
       else if(PR.int==="l") x.sl=1;
@@ -7497,7 +7502,7 @@ function fill1(){
         if(x.src){ if(+x.src.s!==+x.s){ x.src.s=x.s; n++; } return x.src; }
         const L=EXLIB.find(q=>exKey(q[0])===exKey(x.n))||[x.n,x.m,"general"];
         let id=uid(); while(ids.has(id)) id=uid(); ids.add(id);
-        const e={id:id,n:L[0],s:x.s,r:x.r,rest:x.rest,why:x.why||"",m:L[1],h:L[2]};
+        const e={id:id,n:L[0],s:x.s,r:x.r,rest:x.rest,why:whyTxt(x),m:L[1],h:L[2]};
         if(r.int==="l") e.sl=1;
         n++; return e;
       });
@@ -7697,7 +7702,7 @@ function logView(e,ei,pv,s,tag){
     /* its clip, where it has one: the same page as the name, said plainly */
     (clipHas(e.clip||e.n)?'<button class="exvid" onclick="GYM4.history('+ei+')" aria-label="'+tr("Watch the clip","شوف الفيديو")+'">▶ '+tr("Clip","فيديو")+'</button>':'')+
     '<span class="target'+tgL(e)+'">'+tgTxt(e,dlSets(e))+dropTag(e)+'</span></div>'+
-    (e.why?'<p class="why">'+esc(e.why)+'</p>':'')+startTxt(e)+
+    (whyTxt(e)?'<p class="why">'+esc(whyTxt(e))+'</p>':'')+startTxt(e)+
     '<div class="last">'+chips+'</div>'+other+cue+
     '<div class="sets">'+rows+'</div>'+rtBtn(e)+
     '</section>';

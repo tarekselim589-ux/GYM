@@ -924,6 +924,19 @@ module.exports = async (a, t) => {
     t.ok("the page says its real language, and Arabic is one tap before sign-in", r.lang === "ar" && r.en === "en" && r.a === "عربي" && r.t1 && r.b === "English" && r.t2 && r.in && r.form === 1, r);
     t.ok("an exercise there for the focus carries one small mark, the others none", r.n === "تركيز", r.n); }
 
+  { const r = await a.T(`(()=>{ const out={}, W=w=>whyTxt({why:w}); try{
+      const bad=[], RX=/failure|warm-up set|warm up|3 more|الفشل|للفشل|للتسخين|تسخين خفاف|3 كمان/; let n=0, inj=0, foc=0, car=0;
+      ["ar","en"].forEach(l=>{ mk({lang:l}); ["l","m","h"].forEach(int=>["b","i","a"].forEach(lvl=>[["none"],["back"],["shoulder"]].forEach(ij=>[["bal"],["legs"]].forEach(f=>["m","h"].forEach(hp=>{
+        const P=WZ.build({sex:"m",wd:[6,1,3],split:"PPL3",lvl:lvl,focus:f,int:int,inj:ij,hp:hp},hp==="h"?60:30,"lose",0); wzProg(P).forEach(d=>d.ex.forEach(e=>{ n++; if(RX.test(e.why)||e.why!==whyTxt(e)) bad.push(e.why); if(/مستوى الكتف|shoulder height|المسند|off the pad/.test(e.why)) inj++; if(focTag(e)) foc++; if(e.m==="cardio"&&e.why) car++; })); }))))); });
+      out.n=n; out.bad=bad.slice(0,3); out.keep=[inj>0,foc>0,car>0];
+      out.own=[W("2 warm-up sets. Stop one rep before failure. The weight is for each hand"),W("1 warm-up set"),W("خلي ضهرك مفرود"),W("Stop 1 rep before failure · وقّف قبل ما ضهرك يترفع من المسند.")].join("|");
+      /* a program already running: shown without it, saved as it was */
+      mk(); const p=store.program[0], e=p.ex[0]; e.why="ستين تسخين خفاف الأول · وقّف قبل الفشل بتكرار"; day=p.id; home=false; openId=e.id; render(); out.none=!/الفشل|تسخين خفاف/.test($("g4main").textContent); out.saved=e.why.length>20;
+      e.why+=" · متعدّيش مستوى الكتف."; render(); const L=$("g4main").querySelector(".why:not(.stw)"); out.line=L&&L.textContent;
+    } finally { mk(); } return out; })()`);
+    t.ok("no warm-up or failure sentence in a new program; injury, focus and cardio lines stay", r.n > 1000 && !r.bad.length && r.keep.every(Boolean), r);
+    t.ok("a running program shows none either, keeps the injury note, and what is typed stays", r.none && r.saved && r.line === "متعدّيش مستوى الكتف." && r.own === "The weight is for each hand||خلي ضهرك مفرود|وقّف قبل ما ضهرك يترفع من المسند.", r); }
+
   const left = await a.errors();
   t.ok("no hidden errors during the tests", !left.length, left);
 };
