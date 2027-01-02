@@ -242,6 +242,29 @@ module.exports = async (a, t) => {
     t.ok("in order: ▲▼ changes the order and the numbers follow", r.moved, r);
     t.ok("days page: arrows in order, weekdays otherwise; back to weekday names", r.pageOrd && r.pageWd && r.back, r);
   }
+  /* a delete button beside every day on the Days page */
+  {
+    const r = await a.T(`(()=>{ mk(); const out={}, sh=()=>document.querySelector("#g4 .fsheet.dys .fsbody"), L0=LANG; try{
+      const n=store.program.length, id=store.program[1].id, other=store.program.filter(p=>p.id!==id).map(p=>p.id).join(); addSess(0,isoAgo(3),[[40,10]]); addSess(1,isoAgo(2),[[50,10]]);
+      const P0=JSON.stringify(store.program), D0=JSON.stringify(store.days), day1=JSON.stringify(store.program[1]);
+      API.home(); API.daysOpen(); const xs=()=>[...sh().querySelectorAll(".dyx")]; out.each=xs().length===n;
+      xs()[1].click(); out.ask=sh().querySelectorAll(".confirm").length===1&&sh().querySelector(".confirm").textContent.includes(labAR(store.program[1].label))&&JSON.stringify(store.program)===P0;
+      sh().querySelector(".confirm button:not(.yes)").click(); out.keep=!sh().querySelector(".confirm")&&JSON.stringify(store.program)===P0&&!(store.archive||[]).length;
+      xs()[1].click(); closeAll(); API.daysOpen(); out.reopen=!sh().querySelector(".confirm");
+      xs()[1].click(); sh().querySelector(".confirm .yes").click();
+      out.gone=store.program.map(p=>p.id).join()===other&&store.archive.length===1&&JSON.stringify(store.archive[0])===day1&&JSON.stringify(store.days)===D0;
+      out.open=!!sh()&&xs().length===n-1&&!sh().querySelector(".confirm")&&home===true; out.card=homeView().includes("dayBack('"+id+"')");
+      API.dayBack(id); out.back=store.program.length===n&&!store.archive.length&&JSON.stringify(store.days)===D0;
+      store.dOrd=1; daysPaint(); out.ord=xs().length===n&&sh().textContent.includes(tr("Day ","يوم ")+n); delete store.dOrd;
+      while(store.program.length>1) API.dayRemove(store.program[0].id); daysPaint(); const last=store.program[0].id; out.last=xs().length===0; API.dayRemove(last); out.last=out.last&&store.program.length===1;
+      /* the old way, from the day's own Edit, still goes back to Home */
+      mk(); API.go(store.program[0].id); const e0=store.program[0].id; API.toggleEdit(); API.dayAsk(); const y=[...document.querySelectorAll("#g4 .confirm .yes")].find(b=>/dayRemove\\(\\)/.test(b.getAttribute("onclick"))); out.editAsk=!!y; y.click(); out.edit=home===true&&!store.program.some(p=>p.id===e0)&&store.archive.some(p=>p.id===e0);
+    } finally { LANG=L0; closeAll(); mk(); } return out; })()`);
+    t.ok("days page: every day has a delete button that asks first, and «keep it» changes nothing", r.each && r.ask && r.keep && r.reopen && r.ord, r);
+    t.ok("days page: a deleted day goes to the removed days with every number, and comes back whole", r.gone && r.open && r.card && r.back, r);
+    t.ok("days page: the last day cannot be deleted", r.last, r);
+    t.ok("taking a day out from its Edit works as before", r.editAsk && r.edit, r);
+  }
 
   /* ---------- 8. carb cycling follows the real training day ---------- */
   {

@@ -883,6 +883,8 @@ onAuthStateChanged(auth,u=>{ window.FB.user=u; window.dispatchEvent(new CustomEv
   #g4 .dyrow{display:flex;gap:8px;align-items:center;margin:10px 0}
   #g4 .dyrow .ftext{flex:1;min-width:0}
   #g4 .dyrow .fsel{flex:0 0 38%;min-width:0}
+  #g4 .dyrow .dyx{color:var(--rose);display:grid;place-items:center;padding:0}
+  #g4 .dyrow .dyx svg{width:18px;height:18px}
   #g4 .dyn{flex:none;min-width:46px;color:var(--aqua);font-size:13px;font-weight:700}
   #g4 .dyhint{color:var(--muted);font-size:12.5px;line-height:1.6;margin:8px 0 6px}
   #g4 button.fday{display:block;width:100%;background:none;border:0;font-family:inherit;cursor:pointer;padding:0}
@@ -2044,7 +2046,7 @@ const $=id=>document.getElementById(id);
 /* Ventor accounts. APP_V changes with every release so an open app can tell a
    newer copy is waiting. ACC says who is using it: the owner, a subscriber
    ("user"), or the owner looking at a subscriber ("view"). */
-const APP_V="2027.01.01-3";
+const APP_V="2027.01.02-1";
 const WA="https://wa.me/966557454709";
 const FOOT='<p class="vfoot"><b>Ventor</b> by Tarek Selim<br>&copy; Tarek Selim. All rights reserved.</p>';
 let ACC={mode:"owner"};
@@ -6898,6 +6900,13 @@ function dayArchView(){
         '<button class="bgo" onclick="GYM4.dayBack(\''+p.id+'\')">'+tr("Bring back","رجّعه")+'</button></div>';
     }).join("");
 }
+/* the question before a day leaves the program: in the day's Edit and on the Days page */
+const dayOutAsk=(p,yes,no)=>'<section class="ex"><div class="confirm">'+
+  tr('<p>Take <b>'+esc(dayLab(p))+' · '+esc(labAR(p.label))+'</b> out of the program? Every session it has '+
+  'is kept, and it waits on the home screen in case you want it back.</p>',
+  '<p>تشيل <b>'+esc(dayName(p))+' · '+esc(labAR(p.label))+'</b> من البرنامج؟ كل تمارينه هتتحفظ، وهيستناك في الرئيسية لو حبيت ترجّعه.</p>')+
+  '<div class="row"><button class="yes" onclick="'+yes+'">'+tr("Take it out","شيله")+'</button>'+
+  '<button onclick="'+no+'">'+tr("Keep it","سيبه")+'</button></div></div></section>';
 /* «✎ Days» on Home: by weekday or in order, and every day's name on one page */
 function daysBody(){
   const P=store.program||[], ord=!!store.dOrd;
@@ -6917,7 +6926,10 @@ function daysBody(){
         ?'<button class="ebtn" onclick="GYM4.daysMove('+i+',-1)" '+(i===0?"disabled":"")+' aria-label="Move up">▲</button>'+
          '<button class="ebtn" onclick="GYM4.daysMove('+i+',1)" '+(i===P.length-1?"disabled":"")+' aria-label="Move down">▼</button>'
         :'<select class="fsel" onchange="GYM4.daysSet('+i+',\'wd\',this.value)" aria-label="'+tr("Day of the week","يوم الأسبوع")+'">'+opts(p)+'</select>')+
-    '</div>').join("")+
+      /* the last day left cannot go, so it has no button */
+      (P.length>1?'<button type="button" class="ebtn dyx" onclick="GYM4.daysAsk(\''+p.id+'\')" aria-label="'+tr("Take this day out of the program","شيل اليوم ده من البرنامج")+'">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>':'')+
+    '</div>'+(P.length>1&&confirmId==="dys:"+p.id?dayOutAsk(p,"GYM4.dayRemove(\'"+p.id+"\')","GYM4.daysAsk()"):'')).join("")+
     (wzFreshOk()?'<button type="button" class="addex" onclick="GYM4.wzFresh()">'+tr("↻ Start a new program from the beginning","↻ ابدأ برنامج من الأول")+'</button>'+
       '<p class="dyhint">'+tr("For different days or exercises: the app makes it, or you make it yourself. Your program now stays as it is until you tap «Start this program», then it is kept in Program history with its numbers.",
         "لو عايز أيام أو تمارين تانية: التطبيق يعمله، أو إنت بنفسك. برنامجك الحالي مش هيتغيّر غير بعد زرار «ابدأ البرنامج» في الآخر، وساعتها بيتحفظ بأرقامه في سجل البرامج.")+'</p>':'');
@@ -6936,12 +6948,7 @@ function dayEditView(p){
     (store.dOrd?'':'<p class="clab">'+tr("Day of the week","يوم الأسبوع")+'</p><select class="fsel" onchange="GYM4.daySet(\'wd\',this.value)" '+
       'aria-label="Day of the week">'+opts+'</select>')+
     (confirmId==="day:"+p.id
-      ? '<section class="ex"><div class="confirm">'+
-        tr('<p>Take <b>'+esc(dayLab(p))+' · '+esc(labAR(p.label))+'</b> out of the program? Every session it has '+
-        'is kept, and it waits on the home screen in case you want it back.</p>',
-        '<p>تشيل <b>'+esc(dayName(p))+' · '+esc(labAR(p.label))+'</b> من البرنامج؟ كل تمارينه هتتحفظ، وهيستناك في الرئيسية لو حبيت ترجّعه.</p>')+
-        '<div class="row"><button class="yes" onclick="GYM4.dayRemove()">'+tr("Take it out","شيله")+'</button>'+
-        '<button onclick="GYM4.cancel()">'+tr("Keep it","سيبه")+'</button></div></div></section>'
+      ? dayOutAsk(p,"GYM4.dayRemove()","GYM4.cancel()")
       : only
         ? '<div class="hint">'+tr("This is the only day in the program, so it cannot be taken out.","ده اليوم الوحيد في البرنامج، فمينفعش يتشال.")+'</div>'
         : '<button class="addex" onclick="GYM4.dayAsk()">'+tr("Take this day out of the program","شيل اليوم ده من البرنامج")+'</button>');
@@ -11711,9 +11718,9 @@ const API={
   },
   /* ---- all the days on one page: names, weekday or in order ---- */
   daysOpen(){
-    closeAll();
+    closeAll(); confirmId=null;
     const w=fsheet(tr("Training days","أيام التمرين"),
-      tr("Rename your days, or train them in order. Your numbers stay with each day.","غيّر أسماء الأيام، أو خليها بالترتيب. أرقامك بتفضل مع كل يوم."),'',daysBody());
+      tr("Rename your days, train them in order, or take one out. Your numbers stay with each day.","غيّر أسماء الأيام، أو خليها بالترتيب، أو شيل يوم زيادة. أرقامك بتفضل مع كل يوم."),'',daysBody());
     w.classList.add("dys");
   },
   dOrdSet(v){ if(+v) store.dOrd=1; else delete store.dOrd; save(); render(); daysPaint(); },
@@ -11742,13 +11749,16 @@ const API={
   dayAsk(){ confirmId="day:"+day; render(); },
   /* Out of the program, not out of the file: its sessions stay in store.days
      under its id, and the day itself waits in store.archive. */
-  dayRemove(){
-    const i=store.program.findIndex(p=>p.id===day);
+  daysAsk(id){ confirmId=id?"dys:"+id:null; daysPaint(); },
+  /* no id: the day open in Edit, and back to Home. With an id: from the Days page, which stays open. */
+  dayRemove(id){
+    const i=store.program.findIndex(p=>p.id===(id||day));
     if(i<0||store.program.length<=1) return;
     store.archive=Array.isArray(store.archive)?store.archive:[];
     store.archive.push(store.program.splice(i,1)[0]);
     confirmId=null; editing=false; save();
-    home=true; render(); ROOT().scrollIntoView({block:"start"});
+    home=true; render();
+    if(id) daysPaint(); else ROOT().scrollIntoView({block:"start"});
   },
   dayBack(id){
     const A=Array.isArray(store.archive)?store.archive:[];
